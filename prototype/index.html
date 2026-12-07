@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#fafafa">
+<title>Keyring property prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE   exact, steady, a little warm: a ledger, not a brochure
+   IDEA    the landlord's key cabinet and ledger book: every property is a key tag, every euro a ledger line
+   PICTURE the yearly cash chart, income above the line, costs mirrored below, net drawn in blueprint ink
+   COLOUR and TYPE  graphite neutrals, one blueprint-cobalt accent, green and red only for money; IBM Plex Sans with Plex Mono for codes
+   LAYOUT  app shell: 248 sidebar, fluid content to 1440, bottom tabs on phones */
+:root{color-scheme:light dark;
+--bg:light-dark(#fafafa,#141415);--side:light-dark(#f4f4f5,#0f0f10);--card:light-dark(#fff,#19191b);--raise:light-dark(#f4f4f5,#232325);
+--ink:light-dark(#171717,#ededed);--ink2:light-dark(#525252,#a1a1a6);--mute:light-dark(#737373,#85858b);
+--line:light-dark(rgba(23,23,23,.08),rgba(237,237,237,.08));--line2:light-dark(rgba(23,23,23,.14),rgba(237,237,237,.14));
+--acc:light-dark(#2b55c0,#86a6f5);--accsoft:light-dark(#eef2fc,#1c2233);
+--btn:light-dark(#2b55c0,#ededed);--btnink:light-dark(#fff,#141415);
+--pos:light-dark(#15803d,#4cc38a);--neg:light-dark(#dc2626,#e5484d);--warn:light-dark(#b45309,#e5a54b);
+--bar:light-dark(#52525b,#a1a1a6);--bar2:light-dark(#d4d4d8,#3a3a3e);
+--ease:cubic-bezier(.22,1,.36,1);--mono:'IBM Plex Mono',ui-monospace,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/20px 'IBM Plex Sans',system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p{margin:0}a{color:inherit;text-decoration:none}
+button,input,select{font:inherit;color:inherit}
+svg.lucide{width:16px;height:16px;stroke-width:1.5;flex:none}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.muted{color:var(--mute)}.sec{color:var(--ink2)}.nw{white-space:nowrap}.up{color:var(--pos)}.dn{color:var(--neg)}
+
+.app{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}
+.side{position:sticky;top:0;height:100vh;overflow:auto;background:var(--side);border-right:1px solid var(--line);padding:16px 12px;display:flex;flex-direction:column}
+.brand{display:flex;align-items:center;gap:10px;height:36px;padding:0 10px;font-size:16px;font-weight:600}
+.brand svg{width:20px;height:20px}
+.lbl{display:block;font-size:12px;line-height:16px;color:var(--mute);margin:24px 10px 8px}
+.nav{display:grid;gap:2px}
+.nav a{display:flex;align-items:center;gap:10px;height:36px;padding:0 10px;border-radius:8px;color:var(--ink2);transition:background-color .15s var(--ease),color .15s var(--ease)}
+.nav a:hover{background:var(--raise);color:var(--ink)}
+.nav a[aria-current=page]{background:var(--card);color:var(--ink);box-shadow:0 0 0 1px var(--line),0 1px 2px rgba(0,0,0,.04)}
+.nav .ct{margin-left:auto;font:12px var(--mono);color:var(--mute)}
+.foot{margin-top:auto;padding-top:24px}
+.sel,.inp{height:36px;padding:0 10px;border:1px solid var(--line2);border-radius:8px;background:var(--card)}
+.sel{width:100%}
+.hint{font-size:12px;line-height:16px;color:var(--mute);margin:8px 10px 0}
+
+main{padding:28px 32px 64px;width:100%;max-width:1440px}
+.ph{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:24px}
+.ph h1{font-size:28px;line-height:1.15;font-weight:500;text-wrap:balance}
+.ph p{color:var(--ink2);margin-top:8px;max-width:68ch}
+.acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--line2);background:var(--card);font-weight:500;cursor:pointer;white-space:nowrap;transition:background-color .15s var(--ease),transform .12s var(--ease)}
+.btn:hover{background:var(--raise)}.btn:active{transform:scale(.98)}
+.btn.pri{background:var(--btn);color:var(--btnink);border-color:transparent;box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+.btn.danger{color:var(--neg)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.ib{width:32px;height:32px;display:inline-grid;place-items:center;border:0;background:none;border-radius:8px;color:var(--mute);cursor:pointer;transition:background-color .15s var(--ease),color .15s var(--ease)}
+.ib:hover{background:var(--raise);color:var(--ink)}
+.badge{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:6px;background:var(--raise);color:var(--ink2);font-size:13px}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px}
+.ch{display:flex;justify-content:space-between;align-items:baseline;gap:8px 16px;flex-wrap:wrap;margin-bottom:16px}
+.ch h2{font-size:15px;font-weight:500}.ch .sub{color:var(--mute);font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:12px}
+.stat .k{color:var(--ink2);font-size:13px}
+.stat .v{font-size:28px;line-height:1;font-weight:500;margin:12px 0 8px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stat .d{font-size:12px;line-height:16px;color:var(--mute)}
+.g2{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:12px;margin-bottom:12px}
+.g2.even{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.fig{position:relative;height:320px}.fig.sm{height:220px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12px;color:var(--ink2)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.readout{font:12px var(--mono);color:var(--ink2);min-height:16px;margin-bottom:8px;font-variant-numeric:tabular-nums}
+.c-in{fill:var(--bar)}.c-out{fill:var(--bar2)}.c-neg{fill:var(--neg)}
+.c-net{stroke:var(--acc);fill:none;stroke-width:2;stroke-linejoin:round}.c-dot{fill:var(--acc)}
+.c-grid{stroke:var(--line2)}.c-zero{stroke:var(--mute)}
+.c-t{fill:var(--mute);font:12px var(--mono)}
+.c-in,.c-out,.c-neg,.c-net,.c-dot,.c-t{pointer-events:none}
+.c-hit{fill:transparent}.c-hit:hover{fill:var(--line)}
+
+.rank{display:grid;gap:12px}
+.rank .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;font-size:13px;align-items:baseline}
+.rank .row>span:nth-child(2){font-variant-numeric:tabular-nums;white-space:nowrap}
+.rank .bar{grid-column:1/-1;height:4px;border-radius:2px;background:var(--raise);overflow:hidden}
+.rank .bar b{display:block;height:100%;background:var(--bar);border-radius:2px}
+.dv{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;height:6px}
+.dv span{display:flex}.dv span:first-child{justify-content:flex-end;border-right:1px solid var(--line2)}
+.dv b{height:100%;border-radius:2px;background:var(--bar)}.dv span:first-child b{background:var(--neg)}
+.att a{display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:10px;align-items:start;padding:12px 0;border-top:1px solid var(--line)}
+.att a:first-child{border-top:0;padding-top:0}
+.att .t{font-weight:500}.att .m{color:var(--ink2);font-size:13px}.att svg{color:var(--ink2);margin-top:2px}
+.att a:hover .t{color:var(--acc)}
+
+.tag{display:inline-flex;align-items:center;height:22px;padding:0 8px 0 16px;border:1px solid var(--line2);border-radius:4px 11px 11px 4px;font:500 12px/1 var(--mono);color:var(--ink2);position:relative;white-space:nowrap;background:var(--card)}
+.tag::before{content:'';position:absolute;left:5px;top:50%;width:5px;height:5px;margin-top:-3px;border-radius:50%;border:1px solid var(--mute)}
+.st{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--ink2)}
+.st::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--mute);flex:none}
+.st.ok::before{background:var(--pos)}.st.warn::before{background:var(--warn)}.st.bad::before{background:var(--neg)}
+
+.tbl{width:100%;border-collapse:collapse}
+.tbl th{font-weight:400;font-size:12px;color:var(--mute);text-align:left;padding:0 12px 8px;white-space:nowrap}
+.tbl td{padding:12px;border-top:1px solid var(--line);vertical-align:middle}
+.tbl th:first-child,.tbl td:first-child{padding-left:0}.tbl th:last-child,.tbl td:last-child{padding-right:0}
+.tbl .r{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tbl tr.go{cursor:pointer;transition:background-color .15s var(--ease)}.tbl tr.go:hover{background:var(--raise)}
+.tbl tr.sub td{font-weight:500;color:var(--ink)}
+.tbl tr.grp td{padding-top:20px;color:var(--mute);font-size:12px;border-top:0}
+.pn{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.pn b{font-weight:500}
+.more{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-top:16px;border-top:1px solid var(--line)}
+.empty{padding:48px 20px;text-align:center;color:var(--ink2)}
+
+.toolbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:16px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--line2);background:var(--card);cursor:pointer;color:var(--ink2);font-size:13px;transition:background-color .15s var(--ease),color .15s var(--ease)}
+.chip:hover{background:var(--raise)}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:transparent}
+.chip .n{font-family:var(--mono);font-size:12px;opacity:.7;margin-left:6px}
+.search{position:relative}.search input{padding-left:34px;width:260px}.search svg{position:absolute;left:10px;top:10px;color:var(--mute)}
+.filters{display:flex;flex-wrap:wrap;gap:8px}.filters .sel{width:auto}
+.totals{display:flex;flex-wrap:wrap;gap:4px 24px;font-size:13px;color:var(--ink2);font-variant-numeric:tabular-nums}
+.totals b{font-weight:500;color:var(--ink)}
+
+.back{display:inline-flex;align-items:center;gap:6px;color:var(--ink2);font-size:13px;margin-bottom:16px}
+.back:hover{color:var(--ink)}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:20px;overflow-x:auto}
+.tabs button{height:40px;padding:0 12px;border:0;background:none;color:var(--ink2);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ink)}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:12px}
+.figs .v{font-size:24px}
+.dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 24px;margin:0}
+.dl dt{color:var(--mute)}.dl dd{margin:0}
+.drop{border:1px dashed var(--line2);border-radius:12px;padding:24px;text-align:center;color:var(--ink2);margin-bottom:16px;transition:background-color .15s var(--ease)}
+.drop.on{background:var(--accsoft)}
+.drop button{border:0;background:none;color:var(--acc);cursor:pointer;padding:0;text-decoration:underline;text-underline-offset:3px}
+.log{display:grid}
+.log div{display:grid;grid-template-columns:140px minmax(0,1fr);gap:12px;padding:10px 0;border-top:1px solid var(--line);font-size:13px}
+.log div:first-child{border-top:0}.log time{font:12px/20px var(--mono);color:var(--mute)}
+.lv.l0{color:var(--mute)}.lv.l3{font-weight:500}
+.lvls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:12px}
+.lvls .card{padding:16px}.lvls h3{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:500;margin-bottom:6px}
+.lvls p{font-size:13px;color:var(--ink2)}
+.rolechip{display:inline-block;font-size:12px;line-height:16px;padding:2px 8px;border-radius:6px;background:var(--raise);color:var(--ink2);margin:2px 4px 2px 0;white-space:nowrap}
+.scroll{overflow-x:auto}
+.mx .sel{height:32px;width:auto;min-width:96px}
+.note{font-size:13px;color:var(--ink2);margin-top:16px}
+
+dialog{border:1px solid var(--line);border-radius:16px;padding:0;background:var(--card);color:var(--ink);width:min(560px,calc(100vw - 32px));box-shadow:0 8px 24px rgba(0,0,0,.12)}
+dialog::backdrop{background:rgba(10,10,12,.45)}
+dialog[open]{animation:rise .3s var(--ease)}
+.dform header{display:flex;justify-content:space-between;align-items:center;padding:12px 12px 12px 20px;border-bottom:1px solid var(--line)}
+.dform h2{font-size:16px;font-weight:500}
+.fields{padding:20px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.fields label{display:grid;gap:6px;font-size:13px;color:var(--ink2)}
+.fields .full{grid-column:1/-1}
+.fields input:not([type=checkbox]),.fields select{height:40px;padding:0 10px;border:1px solid var(--line2);border-radius:8px;background:var(--bg);color:var(--ink);font-size:14px}
+.fields input[type=file]{padding:8px 10px;height:auto}
+.fields p{grid-column:1/-1;font-size:13px;color:var(--ink2)}
+.checks{display:grid;gap:8px;grid-column:1/-1}
+.checks label{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:14px}
+.checks input{width:16px;height:16px;accent-color:var(--acc)}
+.dform footer{display:flex;justify-content:flex-end;gap:8px;padding:16px 20px;border-top:1px solid var(--line)}
+.err{color:var(--neg);font-size:13px;grid-column:1/-1}.err:empty{display:none}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,8px);opacity:0;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;transition:opacity .2s var(--ease),transform .2s var(--ease);pointer-events:none;z-index:50;max-width:calc(100vw - 32px)}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+.view{animation:rise .35s var(--ease)}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.top,.tabbar{display:none}
+@media(max-width:1100px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.g2,.g2.even{grid-template-columns:minmax(0,1fr)}.figs{grid-template-columns:repeat(2,minmax(0,1fr))}.lvls{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:860px){
+.app{grid-template-columns:minmax(0,1fr)}.side{display:none}
+.top{display:grid;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--side);position:sticky;top:0;z-index:5}
+.top .row{display:flex;gap:8px;align-items:center}.top .brand{padding:0}
+main{padding:20px 16px 104px}
+.tabbar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;background:var(--side);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom));z-index:5}
+.tabbar a{display:grid;justify-items:center;align-content:center;gap:2px;font-size:12px;color:var(--mute);min-height:52px;border-radius:8px}
+.tabbar a[aria-current=page]{color:var(--ink);background:var(--raise)}
+.btn,.sel,.inp,.chip{min-height:44px}.ib{width:44px;height:44px}
+.fields input:not([type=checkbox]),.fields select,.inp,.sel{font-size:16px}
+.fields{grid-template-columns:minmax(0,1fr)}
+.search,.search input{width:100%;flex:1}.filters .sel{flex:1 1 140px}
+.log div{grid-template-columns:minmax(0,1fr);gap:2px}
+}
+@media(max-width:600px){
+.stats .v{font-size:24px}.figs{grid-template-columns:minmax(0,1fr)}.lvls{grid-template-columns:minmax(0,1fr)}
+.fig{height:260px}
+.stack thead{display:none}.stack tr{display:grid;padding:10px 0;border-top:1px solid var(--line)}
+.stack td{display:flow-root;border:0;padding:3px 0 3px 8em!important;text-align:start!important}
+.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute);font-size:13px}
+.stack td:empty{display:none}
+}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="top" id="top"></div>
+<div class="app">
+  <aside class="side" id="side" aria-label="Navigation"></aside>
+  <main id="main"><p class="empty">Loading the ledger</p></main>
+</div>
+<nav class="tabbar" id="tabbar" aria-label="Sections"></nav>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js" integrity="sha384-hJnF5AwidE18GSWTAGHv3ByzzvfNZ1Tcx5y1UUV3WkauuMCEzBJBMSwSt/PUPXnM" crossorigin="anonymous"></script>
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const EUR=new Intl.NumberFormat('en-GB',{style:'currency',currency:'EUR',maximumFractionDigits:0});
+const money=n=>(Math.round(n)<0?'−':'')+EUR.format(Math.abs(Math.round(n)));
+const signed=n=>(Math.round(n)>0?'+':'')+money(n);
+const short=n=>{const a=Math.abs(n);return(n<0?'−':'')+'€'+(a>=1e6?(a/1e6).toFixed(2)+'M':a>=1e4?Math.round(a/1e3)+'k':Math.round(a).toLocaleString('en-GB'))};
+const pct=n=>Math.round(n*100)+'%';
+const TODAY='2026-12-07';
+const MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const MONTHS=MN.map((_,i)=>`2026-${String(i+1).padStart(2,'0')}`);
+const dnum=s=>{const[y,m,d]=s.split('-').map(Number);return Date.UTC(y,m-1,d)/864e5};
+const days=(a,b)=>Math.round(dnum(b)-dnum(a));
+const fdate=s=>{if(!s)return'';const[y,m,d]=s.split('-');return`${+d} ${MN[m-1]} ${y}`};
+const fmon=s=>{const[y,m]=s.split('-');return`${MN[m-1]} ${y}`};
+let seed=11;const rnd=()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const pick=a=>a[Math.floor(rnd()*a.length)];
+
+/* ---------- sample data ---------- */
+const LV=['Hidden','View','Edit','Full'];
+const portfolios=[{id:'lis',name:'Lisbon long-term'},{id:'alg',name:'Algarve holiday lets'},{id:'por',name:'Porto'}];
+const props=[
+{id:'LIS-01',pf:'lis',name:'Rua da Graça 42, 2º Esq',city:'Lisboa',zip:'1170-165',use:'Long-term',rent:1350,tenant:'Marta Ribeiro',leaseEnd:'2027-02-28',deposit:2700,bought:2019,price:285000,value:352000,loan:168400,rate:3.1,loanPay:742,fixed:{'Condo fees':85,Insurance:28,'Property tax':46},area:78,rooms:'2 bedrooms'},
+{id:'LIS-02',pf:'lis',name:'Av. Almirante Reis 118, 4º Dto',city:'Lisboa',zip:'1150-021',use:'Long-term',rent:1100,tenant:'João and Ana Pires',leaseEnd:'2028-06-30',deposit:2200,bought:2021,price:248000,value:271000,loan:181900,rate:3.6,loanPay:861,fixed:{'Condo fees':60,Insurance:24,'Property tax':38},area:64,rooms:'2 bedrooms',overdue:true},
+{id:'LIS-03',pf:'lis',name:'Rua de São Bento 210, 1º',city:'Lisboa',zip:'1200-821',use:'Vacant',rent:980,vacantSince:'2026-11-01',bought:2016,price:162000,value:238000,loan:0,rate:0,loanPay:0,fixed:{'Condo fees':55,Insurance:21,'Property tax':31},area:52,rooms:'1 bedroom'},
+{id:'ALG-01',pf:'alg',name:'Casa Azul, Rua do Sol 7',city:'Lagos',zip:'8600-512',use:'Airbnb',adr:142,occ:[.22,.28,.41,.58,.69,.86,.97,.98,.83,.57,.31,.34],bought:2022,price:395000,value:428000,loan:276500,rate:3.9,loanPay:1468,fixed:{Insurance:46,'Property tax':62},area:110,rooms:'3 bedrooms'},
+{id:'ALG-02',pf:'alg',name:'Marina Residence 3B',city:'Portimão',zip:'8500-843',use:'Airbnb',adr:96,occ:[.14,.18,.3,.45,.6,.78,.93,.95,.7,.42,.14,.2],bought:2023,price:219000,value:226000,loan:171200,rate:4.2,loanPay:1012,fixed:{'Condo fees':95,Insurance:31,'Property tax':35},area:58,rooms:'1 bedroom'},
+{id:'POR-01',pf:'por',name:'Rua das Flores 55',city:'Porto',zip:'4050-265',use:'Renovation',from:'2026-04',worksBudget:60000,bought:2026,price:310000,value:310000,loan:0,rate:0,loanPay:0,fixed:{Insurance:38,'Property tax':52},area:140,rooms:'Building, 3 units'},
+{id:'POR-02',pf:'por',name:'Rua de Cedofeita 301, 3º',city:'Porto',zip:'4050-181',use:'Long-term',rent:920,tenant:'Diogo Matos',leaseEnd:'2027-01-31',deposit:1840,bought:2020,price:176000,value:214000,loan:98700,rate:2.8,loanPay:512,fixed:{'Condo fees':40,Insurance:22,'Property tax':29},area:61,rooms:'1 bedroom'}];
+
+const tx=[];let nid=1;
+const add=(p,date,type,cat,amt,note='',by='Seed')=>{if(date<=TODAY)tx.push({id:nid++,p,date,type,cat,amt:Math.round(amt*100)/100,note,by})};
+MONTHS.forEach((m,i)=>{for(const p of props){
+  if(p.from&&m<p.from)continue;
+  const d=n=>`${m}-${String(n).padStart(2,'0')}`;
+  if(p.loanPay)add(p.id,d(8),'out','Loan payment',p.loanPay,'Monthly instalment');
+  for(const[c,v]of Object.entries(p.fixed))add(p.id,d(c==='Condo fees'?5:c==='Insurance'?12:20),'out',c,v);
+  const isLet=p.use==='Long-term'||(p.use==='Vacant'&&m<p.vacantSince.slice(0,7));
+  if(isLet&&!(p.overdue&&m==='2026-12')){add(p.id,d(3),'in','Rent',p.rent,p.tenant?'From '+p.tenant:'From previous tenant');if(p.pf==='lis')add(p.id,d(6),'out','Management',p.rent*.08,'Almeida Gestão, 8% of rent')}
+  if(p.use==='Airbnb'){const n=Math.round(30*p.occ[i]),g=n*p.adr,st=Math.max(1,Math.round(n/3.4));add(p.id,d(15),'in','Booking payouts',g,n+' nights');add(p.id,d(15),'out','Platform fees',g*.03,'Host service fee 3%');add(p.id,d(28),'out','Cleaning',st*45,st+' turnovers');add(p.id,d(18),'out','Utilities',70+rnd()*90,'Electricity, water, internet')}
+  if(p.use==='Renovation'&&m>='2026-05')add(p.id,d(25),'out','Renovation',3500+rnd()*4500,pick(['Structural works','Electrical rewiring','Plumbing','Window frames','Kitchen units','Plaster and paint']));
+  if(p.use!=='Renovation'&&rnd()<.22)add(p.id,d(10+Math.floor(rnd()*15)),'out','Repairs',80+rnd()*480,pick(['Boiler service','Leaking tap','Washing machine repair','Door lock replaced','Repainting hallway','Electrician call-out']));
+}});
+
+const docs=[];let did=1;
+const doc=(p,name,cat,date,exp,by='You',size)=>docs.push({id:did++,p,name,cat,date,exp,by,size:size||(0.2+rnd()*3.8).toFixed(1)+' MB'});
+doc('LIS-01','Deed of purchase.pdf','Deed','2019-06-12');doc('LIS-01','Lease, Marta Ribeiro 2025.pdf','Lease','2025-02-20','2027-02-28');doc('LIS-01','Home insurance 2026.pdf','Insurance','2026-03-01','2027-03-01');doc('LIS-01','Energy certificate.pdf','Certificate','2017-01-20','2027-01-20');
+doc('LIS-02','Deed of purchase.pdf','Deed','2021-09-30');doc('LIS-02','Lease, Pires 2023.pdf','Lease','2023-07-01','2028-06-30','Rui Almeida');doc('LIS-02','Home insurance 2026.pdf','Insurance','2026-01-01','2026-12-31');
+doc('LIS-03','Deed of purchase.pdf','Deed','2016-04-18');doc('LIS-03','Listing photos November.pdf','Photo','2026-11-21',null,'Rui Almeida');
+doc('ALG-01','Deed of purchase.pdf','Deed','2022-05-10');doc('ALG-01','Local lodging licence 128341-AL.pdf','Permit','2022-06-02');doc('ALG-01','Insurance with liability cover.pdf','Insurance','2026-01-15','2027-01-15');doc('ALG-01','Cleaning invoice November.pdf','Invoice','2026-12-05',null,'Tiago Faria');
+doc('ALG-02','Deed of purchase.pdf','Deed','2023-03-28');doc('ALG-02','Local lodging licence 140022-AL.pdf','Permit','2023-04-15');doc('ALG-02','Condominium rules.pdf','Other','2023-03-28');
+doc('POR-01','Deed of purchase.pdf','Deed','2026-03-18');doc('POR-01','Building permit, Câmara do Porto.pdf','Permit','2026-04-22','2027-09-30');doc('POR-01','Contractor quote, Obras Norte.pdf','Invoice','2026-04-30');doc('POR-01','Floor plans as built.pdf','Other','2026-05-02',null,'Rui Almeida');
+doc('POR-02','Deed of purchase.pdf','Deed','2020-10-07');doc('POR-02','Lease, Diogo Matos 2024.pdf','Lease','2024-02-01','2027-01-31','Rui Almeida');doc('POR-02','Home insurance 2026.pdf','Insurance','2026-05-10','2027-05-10');
+const DOC_CATS=['Deed','Lease','Insurance','Tax','Invoice','Certificate','Permit','Photo','Other'];
+
+const roles={Owner:{lis:3,alg:3,por:3},'Co-owner':{lis:2,alg:2,por:1},'Property manager':{lis:2,alg:0,por:2},Accountant:{lis:1,alg:1,por:1},'Holiday host':{lis:0,alg:2,por:0}};
+const users=[
+{id:'u1',name:'You',email:'owner@example.com',roles:['Owner']},
+{id:'u2',name:'Inês Costa',email:'ines.costa@example.com',roles:['Co-owner']},
+{id:'u3',name:'Rui Almeida',email:'rui@example.com',roles:['Property manager','Holiday host']},
+{id:'u4',name:'Helena Duarte',email:'helena.duarte@example.com',roles:['Accountant']},
+{id:'u5',name:'Tiago Faria',email:'tiago@example.com',roles:['Holiday host']}];
+const log=[
+{t:'2026-12-06 18:42',who:'Rui Almeida',p:'LIS-02',what:'Noted December rent not received, tenant contacted'},
+{t:'2026-12-05 09:10',who:'Tiago Faria',p:'ALG-01',what:'Uploaded Cleaning invoice November.pdf'},
+{t:'2026-11-28 11:03',who:'You',p:'POR-01',what:'Added renovation expense €6,420'},
+{t:'2026-11-21 16:50',who:'Rui Almeida',p:'LIS-03',what:'Listed for rent at €980 a month'},
+{t:'2026-11-12 08:31',who:'Inês Costa',p:'ALG-01',what:'Changed nightly rate from €135 to €142'},
+{t:'2026-11-03 10:15',who:'You',p:null,what:'Gave Tiago Faria the Holiday host role'}];
+const CATS={in:['Rent','Booking payouts','Deposit received','Other income'],out:['Loan payment','Repairs','Renovation','Cleaning','Utilities','Insurance','Property tax','Condo fees','Management','Platform fees','Furnishing','Legal and accounting','Other expense']};
+
+/* ---------- access ---------- */
+const S={me:'u1',pf:'all',tab:'summary',use:'All',q:'',dcat:'All',lf:{type:'all',p:'all',cat:'all',m:'all'},more:false};
+const me=()=>users.find(u=>u.id===S.me);
+const lvl=(u,pf)=>Math.max(0,...u.roles.map(r=>roles[r]?.[pf]??0));
+const via=(u,pf)=>{let b='',v=-1;for(const r of u.roles){const x=roles[r]?.[pf]??0;if(x>v){v=x;b=r}}return b};
+const L=pf=>lvl(me(),pf);
+const P=id=>props.find(p=>p.id===id);
+const can=(p,n=2)=>!!p&&L(p.pf)>=n;
+const isAdmin=()=>portfolios.every(f=>L(f.id)===3);
+const visPf=()=>portfolios.filter(f=>L(f.id)>0);
+const vis=()=>props.filter(p=>L(p.pf)>0&&(S.pf==='all'||p.pf===S.pf));
+const editable=()=>props.filter(p=>L(p.pf)>=2);
+const pfName=id=>portfolios.find(f=>f.id===id)?.name||'';
+const lockTitle=(p,n=2)=>can(p,n)?'':` title="Your access to ${esc(pfName(p.pf))} is ${LV[L(p.pf)]}"`;
+
+/* ---------- numbers ---------- */
+const txOf=ps=>{const s=new Set(ps.map(p=>p.id));return tx.filter(t=>s.has(t.p))};
+const io=(T,m)=>{let i=0,o=0;for(const t of T)if(!m||t.date.startsWith(m))t.type==='in'?i+=t.amt:o+=t.amt;return{i,o,n:i-o}};
+const series=T=>MONTHS.map(m=>({m,...io(T,m)}));
+const janNov=T=>io(T.filter(t=>t.date<'2026-12'));
+const occ=(p,i)=>p.use==='Airbnb'?(p.occ?.[i]??0):p.use==='Long-term'?1:p.use==='Vacant'?(MONTHS[i]<(p.vacantSince||TODAY).slice(0,7)?1:0):null;
+const occAvg=(ps,i)=>{const v=ps.map(p=>occ(p,i)).filter(x=>x!==null);return v.length?v.reduce((a,b)=>a+b,0)/v.length:0};
+const gross=p=>p.use==='Renovation'||!p.value?null:janNov(tx.filter(t=>t.p===p.id)).i*12/11/p.value;
+const overdue=p=>p.use==='Long-term'&&p.overdue&&!tx.some(t=>t.p===p.id&&t.cat==='Rent'&&t.date>='2026-12-01');
+function status(p){
+  if(p.use==='Long-term')return overdue(p)?['warn',`Rent ${days('2026-12-03',TODAY)} days overdue`]:['ok',`Let to ${p.tenant||'tenant'}${p.leaseEnd?' until '+fmon(p.leaseEnd):''}`];
+  if(p.use==='Airbnb')return['ok',`${pct(p.occ?.[10]??0)} booked in November`];
+  if(p.use==='Vacant')return['bad',`Vacant ${days(p.vacantSince||TODAY,TODAY)} days`];
+  const spent=tx.filter(t=>t.p===p.id&&t.cat==='Renovation').reduce((a,t)=>a+t.amt,0);
+  return['',`Works ${short(spent)} of ${short(p.worksBudget||0)} spent`];
+}
+function attention(ps){
+  const a=[],ids=new Set(ps.map(p=>p.id));
+  for(const p of ps){
+    if(overdue(p))a.push({p,ic:'triangle-alert',t:'Rent not received',m:`${money(p.rent)} was due on 3 Dec from ${p.tenant}`,w:0});
+    if(p.use==='Vacant')a.push({p,ic:'door-open',t:`Vacant for ${days(p.vacantSince,TODAY)} days`,m:`Listed at ${money(p.rent)} a month while fixed costs keep running`,w:1});
+    if(p.use==='Long-term'&&p.leaseEnd){const d=days(TODAY,p.leaseEnd);if(d>=0&&d<=120)a.push({p,ic:'calendar-clock',t:`Lease ends in ${d} days`,m:`${p.tenant}, ${fdate(p.leaseEnd)}. Renew or relist`,w:2})}
+    if(p.use==='Airbnb'){const n=io(tx.filter(t=>t.p===p.id),'2026-11').n;if(n<0)a.push({p,ic:'trending-down',t:`Lost ${money(-n)} in November`,m:`${pct(p.occ[10])} booked, below its running costs`,w:3})}
+  }
+  for(const d of docs)if(d.exp&&d.cat!=='Lease'&&ids.has(d.p)){const n=days(TODAY,d.exp);if(n>=0&&n<=60)a.push({p:P(d.p),ic:'file-clock',t:`${d.cat} expires in ${n} days`,m:d.name,w:2})}
+  return a.sort((x,y)=>x.w-y.w);
+}
+
+/* ---------- charts ---------- */
+const charts=[];
+const nice=v=>{const p=10**Math.floor(Math.log10(v||1)),n=v/p;return(n>=5?5:n>=2?2:1)*p};
+const ro=new ResizeObserver(es=>es.forEach(e=>drawOne(e.target)));
+function drawOne(s){const c=charts[s.dataset.c];const W=s.clientWidth,H=s.clientHeight;if(!c||!W)return;(c.type==='cash'?drawCash:drawNet)(s,c.d,W,H)}
+function axis(W,H,sm,mx){const l=sm?8:60,r=8,t=12,b=28,ih=H-t-b,mid=t+ih/2,k=ih/2/mx,bw=(W-l-r)/12;let g='';const tk=nice(mx*.9);
+  for(const v of[tk,0,-tk]){const y=mid-v*k;g+=`<line class="${v?'c-grid':'c-zero'}" x1="${l}" x2="${W-r}" y1="${y}" y2="${y}"/>`;if(!sm)g+=`<text class="c-t" x="${l-8}" y="${y+4}" text-anchor="end">${short(v)}</text>`}
+  return{l,t,ih,mid,k,bw,g}}
+function hits(d,a,fn){return d.map((x,i)=>`<rect class="c-hit" data-hit="${i}" x="${a.l+a.bw*i}" y="${a.t}" width="${a.bw}" height="${a.ih}"><title>${fn(x,i)}</title></rect>`).join('')}
+const label=(x,i)=>`${MN[i]} 2026${i===11?' to date':''}: in ${money(x.i)}, out ${money(x.o)}, net ${signed(x.n)}`;
+function drawCash(s,d,W,H){const sm=W<520,mx=Math.max(1,...d.map(x=>Math.max(x.i,x.o)))*1.1,a=axis(W,H,sm,mx),w=Math.max(4,a.bw*.5);let g=hits(d,a,label)+a.g;
+  d.forEach((x,i)=>{const cx=a.l+a.bw*i+a.bw/2;g+=`<rect class="c-in" x="${cx-w/2}" y="${a.mid-x.i*a.k}" width="${w}" height="${x.i*a.k}" rx="2"/><rect class="c-out" x="${cx-w/2}" y="${a.mid}" width="${w}" height="${x.o*a.k}" rx="2"/>`;if(!sm||i%2===0)g+=`<text class="c-t" x="${cx}" y="${H-8}" text-anchor="middle">${MN[i]}</text>`});
+  const pts=d.map((x,i)=>[a.l+a.bw*i+a.bw/2,a.mid-x.n*a.k]);
+  g+=`<polyline class="c-net" points="${pts.map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' ')}"/>`+pts.map(([x,y])=>`<circle class="c-dot" cx="${x}" cy="${y}" r="3"/>`).join('');
+  s.innerHTML=g}
+function drawNet(s,d,W,H){const sm=W<520,mx=Math.max(1,...d.map(x=>Math.abs(x.n)))*1.15,a=axis(W,H,sm,mx),w=Math.max(4,a.bw*.5);let g=hits(d,a,label)+a.g;
+  d.forEach((x,i)=>{const cx=a.l+a.bw*i+a.bw/2,h=Math.abs(x.n)*a.k;g+=`<rect class="${x.n<0?'c-neg':'c-in'}" x="${cx-w/2}" y="${x.n<0?a.mid:a.mid-h}" width="${w}" height="${h}" rx="2"/>`;if(!sm||i%2===0)g+=`<text class="c-t" x="${cx}" y="${H-8}" text-anchor="middle">${MN[i]}</text>`});
+  s.innerHTML=g}
+const chart=(type,d,cls='')=>{charts.push({type,d});return`<div class="fig ${cls}"><svg data-c="${charts.length-1}" role="img" aria-label="${type==='cash'?'Monthly income, expenses and net':'Monthly net cash'}, 2026"></svg></div>`};
+
+/* ---------- views ---------- */
+const delta=(a,b,inv)=>{const d=a-b;return`<span class="${Math.round(d)===0?'':(inv?d<0:d>0)?'up':'dn'}">${signed(d)}</span> vs October`};
+const stat=(k,v,d)=>`<div class="card stat"><div class="k">${k}</div><div class="v">${v}</div><div class="d">${d}</div></div>`;
+const tagLink=id=>`<a class="tag" href="#p-${esc(id)}">${esc(id)}</a>`;
+const none=msg=>`<div class="card empty">${msg}</div>`;
+
+function vOverview(){
+  const ps=vis();if(!ps.length)return head('Overview','')+none('You have no properties to see in this portfolio.');
+  const T=txOf(ps),se=series(T),nov=se[10],oct=se[9],yr=io(T),ytd=janNov(T);
+  const value=ps.reduce((a,p)=>a+p.value,0),loans=ps.reduce((a,p)=>a+p.loan,0);
+  const byP=ps.map(p=>({p,n:io(T.filter(t=>t.p===p.id),'2026-11').n})).sort((a,b)=>a.n-b.n);
+  const lead=`Net ${signed(nov.n)} after all costs, ${money(Math.abs(nov.n-oct.n))} ${nov.n>=oct.n?'more':'less'} than October.`+(byP[0].n<0?` ${esc(byP[0].p.name)} cost the most at ${money(-byP[0].n)}.`:'');
+  const cats={};for(const t of T)if(t.type==='out'&&t.date<'2026-12')cats[t.cat]=(cats[t.cat]||0)+t.amt;
+  const cl=Object.entries(cats).sort((a,b)=>b[1]-a[1]);
+  const ranks=ps.map(p=>({p,n:janNov(T.filter(t=>t.p===p.id)).n})).sort((a,b)=>b.n-a.n),rmax=Math.max(1,...ranks.map(r=>Math.abs(r.n)));
+  const att=attention(ps);
+  return head('November 2026',`${lead} ${ps.length} properties worth ${short(value)}, with ${short(value-loans)} of equity.`,`<button class="btn pri" data-act="addtx"${editable().length?'':' disabled'}><i data-lucide="plus"></i>Add transaction</button>`)+
+  `<div class="stats">${stat('Net cash flow',signed(nov.n),delta(nov.n,oct.n))}${stat('Income',money(nov.i),delta(nov.i,oct.i))}${stat('Expenses',money(nov.o),delta(nov.o,oct.o,true))}${stat('Occupancy',pct(occAvg(ps,10)),`${Math.round((occAvg(ps,10)-occAvg(ps,9))*100)>=0?'+':'−'}${Math.abs(Math.round((occAvg(ps,10)-occAvg(ps,9))*100))} points vs October`)}</div>
+  <div class="g2"><section class="card"><div class="ch"><h2>Cash flow 2026</h2><span class="sub">Net ${signed(yr.n)} to date, December to the 7th</span></div>
+    <div class="readout" data-ro>Hover a month for its figures</div>${chart('cash',se)}
+    <div class="legend" style="margin-top:12px"><span><i style="background:var(--bar)"></i>Income</span><span><i style="background:var(--bar2)"></i>Expenses</span><span><i style="background:var(--acc);height:2px;vertical-align:3px"></i>Net</span></div></section>
+  <section class="card"><div class="ch"><h2>Where the money goes</h2><span class="sub">Jan to Nov, ${money(ytd.o)}</span></div><div class="rank">${cl.slice(0,8).map(([c,v])=>`<div class="row"><span>${esc(c)}</span><span>${money(v)} <span class="muted">${pct(v/ytd.o)}</span></span><div class="bar"><b style="width:${v/cl[0][1]*100}%"></b></div></div>`).join('')}</div></section></div>
+  <div class="g2 even"><section class="card"><div class="ch"><h2>Making or losing money</h2><span class="sub">Net Jan to Nov</span></div><div class="rank">${ranks.map(r=>`<div class="row"><a href="#p-${r.p.id}" class="pn"><span class="tag">${r.p.id}</span>${esc(r.p.name)}</a><span class="${r.n<0?'dn':''}">${signed(r.n)}</span><div class="dv"><span>${r.n<0?`<b style="width:${-r.n/rmax*100}%"></b>`:''}</span><span>${r.n>0?`<b style="width:${r.n/rmax*100}%"></b>`:''}</span></div></div>`).join('')}</div></section>
+  <section class="card"><div class="ch"><h2>Needs attention</h2><span class="sub">${att.length} items</span></div><div class="att">${att.length?att.map(x=>`<a href="#p-${x.p.id}"><i data-lucide="${x.ic}"></i><div><div class="t">${esc(x.t)}</div><div class="m">${esc(x.m)}</div></div><span class="tag">${x.p.id}</span></a>`).join(''):'<p class="sec">Nothing open. Rent is in and no documents expire in the next 60 days</p>'}</div></section></div>`;
+}
+
+function head(t,sub,acts=''){return`<div class="ph"><div><h1>${t}</h1>${sub?`<p>${sub}</p>`:''}</div><div class="acts">${acts}</div></div>`}
+
+function vProps(){
+  const all=vis(),q=S.q.trim().toLowerCase(),types=['All','Long-term','Airbnb','Vacant','Renovation'];
+  const ps=all.filter(p=>(S.use==='All'||p.use===S.use)&&(!q||`${p.id} ${p.name} ${p.city} ${p.tenant||''}`.toLowerCase().includes(q)));
+  const T=txOf(all);
+  return head('Properties',`${all.length} properties across ${new Set(all.map(p=>p.pf)).size} portfolios`,`<button class="btn pri" data-act="addprop"${visPf().some(f=>L(f.id)>=2)?'':' disabled'}><i data-lucide="plus"></i>Add property</button>`)+
+  `<div class="toolbar"><div class="chips" role="group" aria-label="Filter by use">${types.map(t=>`<button class="chip" data-act="use" data-v="${t}" aria-pressed="${S.use===t}">${t}<span class="n">${t==='All'?all.length:all.filter(p=>p.use===t).length}</span></button>`).join('')}</div>
+  <label class="search"><i data-lucide="search"></i><span class="vh">Search properties</span><input class="inp" type="search" placeholder="Search" value="${esc(S.q)}" data-in="q"></label></div>
+  <section class="card">${ps.length?`<table class="tbl stack"><thead><tr><th>Property</th><th>Use</th><th>Status</th><th class="r">Net November</th><th class="r">Net Jan to Nov</th><th class="r">Gross yield</th></tr></thead><tbody>${ps.map(p=>{const pt=T.filter(t=>t.p===p.id),n=io(pt,'2026-11').n,y=janNov(pt).n,[c,s]=status(p),gy=gross(p);
+    return`<tr class="go" data-act="open" data-id="${p.id}"><td><div class="pn"><span class="tag">${p.id}</span><a href="#p-${p.id}"><b>${esc(p.name)}</b></a></div><div class="muted" style="margin-top:4px">${esc(p.city)} · ${esc(pfName(p.pf))}</div></td><td>${esc(p.use)}</td><td><span class="st ${c}">${esc(s)}</span></td><td class="r ${n<0?'dn':''}">${signed(n)}</td><td class="r ${y<0?'dn':''}">${signed(y)}</td><td class="r">${gy===null?'<span class="muted">n/a</span>':(gy*100).toFixed(1)+'%'}</td></tr>`}).join('')}</tbody></table>`:'<p class="empty">No property matches. Clear the search or pick another use</p>'}</section>`;
+}
+
+function vProperty(id){
+  const p=P(id);if(!p||L(p.pf)===0)return`<a class="back" href="#properties"><i data-lucide="arrow-left"></i>Properties</a>`+none(`${esc(me().name)} cannot see this property. Its portfolio is hidden for their roles.`);
+  const T=tx.filter(t=>t.p===p.id),[c,s]=status(p),lv=L(p.pf);
+  const tabs=[['summary','Summary'],['money','Money'],['docs','Documents'],['activity','Activity']];
+  const top=`<a class="back" href="#properties"><i data-lucide="arrow-left"></i>Properties</a>
+  <div class="ph"><div><div class="pn"><span class="tag">${p.id}</span><span class="st ${c}">${esc(s)}</span></div><h1 style="margin-top:12px">${esc(p.name)}</h1><p>${esc(p.zip)} ${esc(p.city)} · ${esc(pfName(p.pf))} · ${esc(p.use)}</p></div>
+  <div class="acts">${lv<2?`<span class="badge"><i data-lucide="eye"></i>View only</span>`:''}${lv===3?`<button class="btn danger" data-act="delprop" data-id="${p.id}"><i data-lucide="trash-2"></i>Delete</button>`:''}<button class="btn" data-act="editprop" data-id="${p.id}"${lv<2?' disabled':''}${lockTitle(p)}><i data-lucide="pencil"></i>Edit details</button><button class="btn pri" data-act="addtx" data-p="${p.id}"${lv<2?' disabled':''}${lockTitle(p)}><i data-lucide="plus"></i>Add transaction</button></div></div>
+  <div class="tabs" role="tablist">${tabs.map(([k,n])=>`<button role="tab" aria-selected="${S.tab===k}" data-act="tab" data-v="${k}">${n}${k==='docs'?` <span class="muted">${docs.filter(d=>d.p===p.id).length}</span>`:''}</button>`).join('')}</div>`;
+  if(S.tab==='money'){const y=io(T);return top+`<section class="card"><div class="toolbar"><div class="totals"><span>In <b>${money(y.i)}</b></span><span>Out <b>${money(y.o)}</b></span><span>Net <b class="${y.n<0?'dn':''}">${signed(y.n)}</b></span><span class="muted">2026 to date</span></div></div>${ledger(T,false)}</section>`}
+  if(S.tab==='docs')return top+`<div class="drop" data-drop="${p.id}">${lv>=2?`Drop deeds, leases, invoices or photos here, or <button data-act="upload" data-p="${p.id}">choose files</button>`:'Documents can be opened but not added with View access'}</div><section class="card">${docTable(docs.filter(d=>d.p===p.id),false)}</section>`;
+  if(S.tab==='activity'){const l=log.filter(x=>x.p===p.id);return top+`<section class="card">${l.length?`<div class="log">${l.map(x=>`<div><time>${esc(x.t)}</time><span><b style="font-weight:500">${esc(x.who)}</b> ${esc(x.what)}</span></div>`).join('')}</div>`:'<p class="sec">No changes recorded yet</p>'}</section>`}
+  const yn=janNov(T),gy=gross(p),nov=io(T,'2026-11'),eq=p.value-p.loan;
+  const fig=(k,v,d)=>`<div class="card stat"><div class="k">${k}</div><div class="v">${v}</div><div class="d">${d}</div></div>`;
+  const ten=p.use==='Long-term'?[['Tenant',esc(p.tenant)],['Rent',money(p.rent)+' a month'],['Lease ends',fdate(p.leaseEnd)+` <span class="muted">in ${days(TODAY,p.leaseEnd)} days</span>`],['Deposit held',money(p.deposit||0)],['Rent status',overdue(p)?'<span class="dn">December not received</span>':'Paid to date']]
+    :p.use==='Airbnb'?[['Nightly rate',money(p.adr)],['Booked November',pct(p.occ?.[10]??0)],['Booked 2026 so far',Math.round((p.occ||[]).slice(0,11).reduce((a,b)=>a+b,0)*30)+' nights'],['Best month',MN[(p.occ||[0]).indexOf(Math.max(...(p.occ||[0])))]],['Licence','Local lodging, on file']]
+    :p.use==='Vacant'?[['Asking rent',money(p.rent)+' a month'],['Vacant since',fdate(p.vacantSince)],['Rent missed so far',money(p.rent*Math.max(1,Math.ceil(days(p.vacantSince,TODAY)/30)))]]
+    :[['Works budget',money(p.worksBudget||0)],['Spent',money(T.filter(t=>t.cat==='Renovation').reduce((a,t)=>a+t.amt,0))],['Permit','Valid to Sep 2027']];
+  const dl=r=>`<dl class="dl">${r.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`;
+  return top+`<div class="figs">${fig('Current value',short(p.value),`Bought ${p.bought} for ${short(p.price)}, ${signed(p.value-p.price)}`)}${fig('Equity',short(eq),`${pct(eq/p.value)} of value`)}${fig('Loan balance',p.loan?short(p.loan):'None',p.loan?`${p.rate}% · ${money(p.loanPay)} a month`:'Owned outright')}${fig('Net November',signed(nov.n),`In ${money(nov.i)}, out ${money(nov.o)}`)}${fig('Net Jan to Nov',signed(yn.n),`${money(yn.i)} in, ${money(yn.o)} out`)}${fig('Gross yield',gy===null?'n/a':(gy*100).toFixed(1)+'%','Income Jan to Nov, annualised, on current value')}</div>
+  <div class="g2"><section class="card"><div class="ch"><h2>Net cash by month</h2><span class="sub">2026</span></div><div class="readout" data-ro>Hover a month for its figures</div>${chart('net',series(T),'sm')}</section>
+  <section class="card"><div class="ch"><h2>${p.use==='Airbnb'?'Bookings':p.use==='Renovation'?'Works':'Tenancy'}</h2></div>${dl(ten)}<div style="border-top:1px solid var(--line);margin:16px 0"></div>${dl([['Address',`${esc(p.name)}, ${esc(p.zip)} ${esc(p.city)}`],['Size',`${p.area} m² · ${esc(p.rooms)}`],['Your access',`${LV[lv]} <span class="muted">via ${esc(via(me(),p.pf))}</span>`]])}</section></div>`;
+}
+
+function ledger(T,showP){
+  const rows=[...T].sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id),shown=S.more?rows:rows.slice(0,40);
+  if(!rows.length)return'<p class="empty">No transactions match these filters</p>';
+  return`<table class="tbl stack"><thead><tr><th>Date</th>${showP?'<th>Property</th>':''}<th>Category</th><th>Note</th><th class="r">Amount</th><th><span class="vh">Actions</span></th></tr></thead><tbody>${shown.map(t=>`<tr><td class="nw">${fdate(t.date)}</td>${showP?`<td>${tagLink(t.p)}</td>`:''}<td>${esc(t.cat)}</td><td class="sec">${esc(t.note)}${t.by!=='Seed'?` <span class="muted">· ${esc(t.by)}</span>`:''}</td><td class="r ${t.type==='in'?'up':''}">${t.type==='in'?'+':'−'}${money(t.amt)}</td><td class="r">${can(P(t.p),3)?`<button class="ib" data-act="deltx" data-id="${t.id}" aria-label="Delete transaction"><i data-lucide="trash-2"></i></button>`:''}</td></tr>`).join('')}</tbody></table>`+
+  (rows.length>shown.length?`<div class="more"><span class="muted">Showing ${shown.length} of ${rows.length}</span><button class="btn" data-act="more">Show all</button></div>`:'');
+}
+const filterTx=T=>{const f=S.lf;return T.filter(t=>(f.type==='all'||t.type===f.type)&&(f.p==='all'||t.p===f.p)&&(f.cat==='all'||t.cat===f.cat)&&(f.m==='all'||t.date.startsWith(f.m)))};
+
+function vMoney(){
+  const ps=vis();if(!ps.length)return head('Money','')+none('No properties to show.');
+  const T=txOf(ps),F=filterTx(T),fs=io(F),pfs=visPf().filter(f=>S.pf==='all'||f.id===S.pf);let tot={i:0,o:0,v:0};
+  const row=(name,y,v,cls='')=>`<tr class="${cls}"><td>${name}</td><td class="r">${money(y.i)}</td><td class="r">${money(y.o)}</td><td class="r ${y.n<0?'dn':''}">${signed(y.n)}</td><td class="r">${v?((y.n*12/11)/v*100).toFixed(1)+'%':'n/a'}</td></tr>`;
+  const pl=pfs.map(f=>{const fp=ps.filter(p=>p.pf===f.id);if(!fp.length)return'';const sub={i:0,o:0,n:0},val=fp.reduce((a,p)=>a+p.value,0);
+    const rs=fp.map(p=>{const y=janNov(T.filter(t=>t.p===p.id));sub.i+=y.i;sub.o+=y.o;sub.n+=y.n;return row(`<div class="pn">${tagLink(p.id)}${esc(p.name)}</div>`,y,p.value)}).join('');
+    tot.i+=sub.i;tot.o+=sub.o;tot.v+=val;return`<tr class="grp"><td colspan="5">${esc(f.name)}</td></tr>${rs}${row(esc(f.name)+' total',sub,val,'sub')}`}).join('');
+  const sel=(n,opts)=>`<select class="sel" name="${n}" data-chg="lf" aria-label="${n}">${opts.map(([v,l])=>`<option value="${esc(v)}"${S.lf[n]===v?' selected':''}>${esc(l)}</option>`).join('')}</select>`;
+  const usedCats=[...new Set(T.map(t=>t.cat))].sort();
+  return head('Money',`Profit and loss per property, then every transaction. Net counts the full loan instalment as money out, so it is the cash you actually keep`,`<button class="btn" data-act="csv"><i data-lucide="copy"></i>Copy as CSV</button><button class="btn pri" data-act="addtx"${editable().length?'':' disabled'}><i data-lucide="plus"></i>Add transaction</button>`)+
+  `<section class="card" style="margin-bottom:12px"><div class="ch"><h2>Profit and loss, Jan to Nov 2026</h2><span class="sub">Net yield is annualised net on current value</span></div><div class="scroll"><table class="tbl" style="min-width:640px"><thead><tr><th>Property</th><th class="r">Income</th><th class="r">Expenses</th><th class="r">Net</th><th class="r">Net yield</th></tr></thead><tbody>${pl}${row('All shown',{i:tot.i,o:tot.o,n:tot.i-tot.o},tot.v,'sub')}</tbody></table></div></section>
+  <section class="card"><div class="ch"><h2>Transactions</h2><div class="totals"><span>In <b>${money(fs.i)}</b></span><span>Out <b>${money(fs.o)}</b></span><span>Net <b class="${fs.n<0?'dn':''}">${signed(fs.n)}</b></span></div></div>
+  <div class="filters" style="margin-bottom:16px">${sel('type',[['all','Income and expenses'],['in','Income'],['out','Expenses']])}${sel('p',[['all','All properties'],...ps.map(p=>[p.id,p.id+' '+p.name])])}${sel('cat',[['all','All categories'],...usedCats.map(c=>[c,c])])}${sel('m',[['all','All of 2026'],...MONTHS.map((m,i)=>[m,MN[i]+' 2026'])])}</div>${ledger(F,true)}</section>`;
+}
+
+function docTable(D,showP){
+  if(!D.length)return'<p class="empty">No documents here yet</p>';
+  return`<table class="tbl stack"><thead><tr><th>Document</th>${showP?'<th>Property</th>':''}<th>Category</th><th>Added</th><th>Expires</th><th><span class="vh">Actions</span></th></tr></thead><tbody>${[...D].sort((a,b)=>b.date.localeCompare(a.date)).map(d=>{const n=d.exp?days(TODAY,d.exp):null;
+    return`<tr><td><div class="pn"><i data-lucide="file-text" class="muted"></i><span>${esc(d.name)}</span></div><div class="muted" style="margin-top:2px;font-size:12px">${esc(d.size)}</div></td>${showP?`<td>${tagLink(d.p)}</td>`:''}<td>${esc(d.cat)}</td><td class="nw">${fdate(d.date)} <span class="muted">· ${esc(d.by)}</span></td><td class="nw">${d.exp?`<span class="${n<0?'dn':n<=60?'st warn':''}">${fdate(d.exp)}</span>`:'<span class="muted">n/a</span>'}</td><td class="r">${can(P(d.p),3)?`<button class="ib" data-act="deldoc" data-id="${d.id}" aria-label="Delete ${esc(d.name)}"><i data-lucide="trash-2"></i></button>`:''}</td></tr>`}).join('')}</tbody></table>`;
+}
+function vDocs(){
+  const ids=new Set(vis().map(p=>p.id)),all=docs.filter(d=>ids.has(d.p)),D=all.filter(d=>S.dcat==='All'||d.cat===S.dcat);
+  const soon=all.filter(d=>d.exp&&days(TODAY,d.exp)>=0&&days(TODAY,d.exp)<=60).length;
+  return head('Documents',`${all.length} files across ${ids.size} properties${soon?`, ${soon} expiring within 60 days`:''}`,`<button class="btn pri" data-act="upload"${editable().some(p=>ids.has(p.id))?'':' disabled'}><i data-lucide="upload"></i>Upload</button>`)+
+  `<div class="toolbar"><div class="chips">${['All',...DOC_CATS].filter(c=>c==='All'||all.some(d=>d.cat===c)).map(c=>`<button class="chip" data-act="dcat" data-v="${c}" aria-pressed="${S.dcat===c}">${c}<span class="n">${c==='All'?all.length:all.filter(d=>d.cat===c).length}</span></button>`).join('')}</div></div><section class="card">${docTable(D,true)}</section>`;
+}
+
+function vAccess(){
+  const adm=isAdmin(),pfs=visPf();
+  const LD=[['eye-off','Hidden','Not listed anywhere, and its money is left out of every total'],['eye','View','Sees properties, money and documents. Changes nothing'],['pencil','Edit','Adds income and expenses, uploads documents, edits property details'],['key-round','Full','Everything in Edit, plus deleting and deciding who has access']];
+  let ex='';for(const u of users)if(u.roles.length>1)for(const f of portfolios){const ls=u.roles.map(r=>roles[r][f.id]);if(new Set(ls).size>1&&L(f.id)>0){ex=`${esc(u.name)} is ${u.roles.map((r,i)=>`${esc(r)} (${LV[ls[i]]})`).join(' and ')} on ${esc(f.name)}, so they get ${LV[Math.max(...ls)]} there.`;break}if(ex)break}
+  return head('People and access',`Each person has one or more roles. Each role sets one of four levels per portfolio. When roles disagree, the most generous level wins. ${ex}`,`<button class="btn pri" data-act="person"${adm?'':' disabled title="Only someone with Full access on every portfolio can invite people"'}><i data-lucide="user-plus"></i>Invite person</button>`)+
+  `<div class="lvls">${LD.map(([ic,n,d])=>`<div class="card"><h3><i data-lucide="${ic}"></i>${n}</h3><p>${d}</p></div>`).join('')}</div>
+  <section class="card" style="margin-bottom:12px"><div class="ch"><h2>Roles</h2><span class="sub">${adm?'Change a level and it applies at once':'You can change levels only on portfolios where you have Full'}</span></div><div class="scroll mx"><table class="tbl" style="min-width:${200+pfs.length*170}px"><thead><tr><th>Role</th>${pfs.map(f=>`<th>${esc(f.name)}</th>`).join('')}<th class="r">People</th></tr></thead><tbody>${Object.keys(roles).map(r=>`<tr><td><b style="font-weight:500">${esc(r)}</b></td>${pfs.map(f=>{const v=roles[r][f.id]??0,ed=r!=='Owner'&&L(f.id)===3;return`<td>${ed?`<select class="sel" data-chg="role" data-role="${esc(r)}" data-pf="${f.id}" aria-label="${esc(r)} on ${esc(f.name)}">${LV.map((n,i)=>`<option value="${i}"${i===v?' selected':''}>${n}</option>`).join('')}</select>`:`<span class="lv l${v}">${LV[v]}</span>`}</td>`}).join('')}<td class="r">${users.filter(u=>u.roles.includes(r)).length}</td></tr>`).join('')}</tbody></table></div><p class="note">The Owner role always keeps Full, so nobody can lock the portfolio away from its owner.</p></section>
+  <section class="card" style="margin-bottom:12px"><div class="ch"><h2>People</h2><span class="sub">${users.length} with access</span></div><div class="scroll"><table class="tbl" style="min-width:${360+pfs.length*170}px"><thead><tr><th>Person</th><th>Roles</th>${pfs.map(f=>`<th>${esc(f.name)}</th>`).join('')}<th><span class="vh">Actions</span></th></tr></thead><tbody>${users.map(u=>`<tr><td><b style="font-weight:500">${esc(u.name)}</b><div class="muted" style="font-size:12px">${esc(u.email)}</div></td><td>${u.roles.map(r=>`<span class="rolechip">${esc(r)}</span>`).join('')}</td>${pfs.map(f=>{const v=lvl(u,f.id);return`<td><span class="lv l${v}">${LV[v]}</span>${v&&u.roles.length>1?`<div class="muted" style="font-size:12px">via ${esc(via(u,f.id))}</div>`:''}</td>`}).join('')}<td class="r nw">${adm?`<button class="ib" data-act="person" data-id="${u.id}" aria-label="Edit ${esc(u.name)}"><i data-lucide="pencil"></i></button>${u.id!==S.me?`<button class="ib" data-act="delperson" data-id="${u.id}" aria-label="Remove ${esc(u.name)}"><i data-lucide="trash-2"></i></button>`:''}`:''}</td></tr>`).join('')}</tbody></table></div></section>
+  <section class="card"><div class="ch"><h2>Change log</h2><span class="sub">Every change, who made it and when</span></div><div class="log">${log.filter(x=>!x.p||L(P(x.p)?.pf)>0).slice(0,14).map(x=>`<div><time>${esc(x.t)}</time><span><b style="font-weight:500">${esc(x.who)}</b> ${esc(x.what)}${x.p?` ${tagLink(x.p)}`:''}</span></div>`).join('')}</div></section>`;
+}
+
+/* ---------- shell ---------- */
+const NAV=[['overview','layout-dashboard','Overview','Overview'],['properties','building-2','Properties','Properties'],['money','wallet','Money','Money'],['documents','folder-open','Documents','Docs'],['access','shield-check','People and access','Access']];
+const route=()=>{const h=location.hash.slice(1);if(h.startsWith('p-'))return{v:'property',id:h.slice(2)};return{v:NAV.some(n=>n[0]===h)?h:'overview'}};
+const mark=`<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 3.5h8.5l4 4v9H4z"/><circle cx="8" cy="7.5" r="1.5"/><path d="M7 12h6M7 14.5h4"/></svg>`;
+const userSel=()=>`<select class="sel" data-chg="me" aria-label="Viewing as">${users.map(u=>`<option value="${u.id}"${u.id===S.me?' selected':''}>${esc(u.name)} · ${esc(u.roles.join(', '))}</option>`).join('')}</select>`;
+const pfSel=()=>`<select class="sel" data-chg="pf" aria-label="Portfolio"><option value="all">All portfolios</option>${visPf().map(f=>`<option value="${f.id}"${S.pf===f.id?' selected':''}>${esc(f.name)}</option>`).join('')}</select>`;
+function shell(r){
+  const cur=r.v==='property'?'properties':r.v,ids=new Set(vis().map(p=>p.id));
+  const ct={properties:vis().length,documents:docs.filter(d=>ids.has(d.p)).length};
+  $('#side').innerHTML=`<div class="brand">${mark}Keyring</div><span class="lbl">Portfolio</span>${pfSel()}<span class="lbl">Ledger</span><nav class="nav">${NAV.map(([k,ic,n])=>`<a href="#${k}"${cur===k?' aria-current="page"':''}><i data-lucide="${ic}"></i>${n}${ct[k]!==undefined?`<span class="ct">${ct[k]}</span>`:''}</a>`).join('')}</nav>
+  <div class="foot"><span class="lbl" style="margin-top:0">Viewing as</span>${userSel()}<p class="hint">Switch person to preview what their roles allow. Sample data, changes stay in this tab</p></div>`;
+  $('#top').innerHTML=`<div class="row"><div class="brand">${mark}Keyring</div>${userSel()}</div>${pfSel()}`;
+  $('#tabbar').innerHTML=NAV.map(([k,ic,,s])=>`<a href="#${k}"${cur===k?' aria-current="page"':''}><i data-lucide="${ic}"></i>${s}</a>`).join('');
+}
+const icons=()=>window.lucide&&lucide.createIcons({attrs:{'stroke-width':1.5,width:16,height:16}});
+let last='';
+function render(){
+  const r=route(),key=r.v+(r.id||''),fresh=key!==last;
+  if(fresh){S.tab='summary';S.more=false;if(last)window.scrollTo(0,0)}
+  charts.length=0;ro.disconnect();shell(r);
+  const v={overview:vOverview,properties:vProps,money:vMoney,documents:vDocs,access:vAccess,property:()=>vProperty(r.id)}[r.v]();
+  $('#main').innerHTML=`<div class="${fresh?'view':''}">${v}</div>`;last=key;
+  document.querySelectorAll('svg[data-c]').forEach(s=>ro.observe(s));icons();
+}
+let tt;const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600)};
+const stamp=()=>{const d=new Date();return`${TODAY} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
+const note=(p,what)=>log.unshift({t:stamp(),who:me().name,p,what});
+
+/* ---------- dialogs ---------- */
+const dlg=$('#dlg');let pending=null;
+function openDlg(form,title,body,submit,danger){dlg.innerHTML=`<form class="dform" data-form="${form}"><header><h2>${title}</h2><button type="button" class="ib" data-act="close" aria-label="Close"><i data-lucide="x"></i></button></header><div class="fields">${body}<p class="err" role="alert"></p></div><footer><button type="button" class="btn" data-act="close">Cancel</button><button class="btn ${danger?'danger':'pri'}">${submit}</button></footer></form>`;dlg.showModal();icons();dlg.querySelector('.fields input:not([type=hidden]),.fields select')?.focus()}
+const opt=(v,l,s)=>`<option value="${esc(v)}"${s?' selected':''}>${esc(l)}</option>`;
+const propOpts=(sel,list)=>list.map(p=>opt(p.id,`${p.id} ${p.name}`,p.id===sel)).join('');
+function dlgTx(pid){const eds=editable();if(!eds.length)return;
+  openDlg('tx','Add transaction',`<label class="full">Property<select name="p" required>${propOpts(pid,eds)}</select></label>
+  <label>Category<select name="cat" required><optgroup label="Expense">${CATS.out.map(c=>opt('out|'+c,c,c==='Repairs')).join('')}</optgroup><optgroup label="Income">${CATS.in.map(c=>opt('in|'+c,c)).join('')}</optgroup></select></label>
+  <label>Amount in euros<input name="amt" type="number" inputmode="decimal" min="0.01" step="0.01" required></label>
+  <label>Date<input name="date" type="date" value="${TODAY}" min="2026-01-01" max="2026-12-31" required></label>
+  <label>Note<input name="note" maxlength="120" placeholder="Optional"></label>
+  <label class="full">Receipt or invoice<input name="file" type="file"></label>`,'Add transaction')}
+function dlgProp(id){const p=id?P(id):null,pfs=portfolios.filter(f=>L(f.id)>=2),v=k=>esc(p?.[k]??'');
+  openDlg('prop',p?'Edit property':'Add property',`${p?`<input type="hidden" name="id" value="${p.id}">`:''}
+  <label class="full">Street address<input name="name" required maxlength="80" value="${v('name')}"></label>
+  <label>Postcode<input name="zip" maxlength="12" value="${v('zip')}"></label><label>City<input name="city" required maxlength="40" value="${v('city')}"></label>
+  <label>Portfolio<select name="pf">${pfs.map(f=>opt(f.id,f.name,f.id===p?.pf)).join('')}</select></label>
+  <label>Use<select name="use">${['Long-term','Airbnb','Vacant','Renovation'].map(u=>opt(u,u,u===p?.use)).join('')}</select></label>
+  <label>Monthly rent<input name="rent" type="number" min="0" step="1" value="${v('rent')}"></label><label>Nightly rate<input name="adr" type="number" min="0" step="1" value="${v('adr')}"></label>
+  <label>Tenant<input name="tenant" maxlength="60" value="${v('tenant')}"></label><label>Lease ends<input name="leaseEnd" type="date" value="${v('leaseEnd')}"></label>
+  <label>Purchase price<input name="price" type="number" min="0" step="1000" required value="${v('price')}"></label><label>Current value<input name="value" type="number" min="0" step="1000" required value="${v('value')}"></label>
+  <label>Loan balance<input name="loan" type="number" min="0" step="100" value="${p?p.loan:0}"></label><label>Loan payment a month<input name="loanPay" type="number" min="0" step="1" value="${p?p.loanPay:0}"></label>`,p?'Save changes':'Add property')}
+function dlgUp(pid,files){const eds=editable().filter(p=>vis().includes(p));if(!eds.length)return;
+  openDlg('up','Upload documents',`<label class="full">Property<select name="p">${propOpts(pid,eds)}</select></label>
+  <label>Category<select name="cat">${DOC_CATS.map(c=>opt(c,c,c==='Invoice')).join('')}</select></label><label>Expires<input name="exp" type="date"></label>
+  <label class="full">Files<input name="files" type="file" multiple required accept=".pdf,.jpg,.jpeg,.png,.heic,.doc,.docx,.xls,.xlsx"></label><p>PDF, photos, Word or Excel, up to 25 MB each</p>`,'Upload');
+  if(files?.length)dlg.querySelector('[name=files]').files=files}
+function dlgPerson(id){const u=id?users.find(x=>x.id===id):null;
+  openDlg('person',u?'Edit '+esc(u.name):'Invite person',`${u?`<input type="hidden" name="id" value="${u.id}">`:''}<label>Name<input name="name" required maxlength="60" value="${esc(u?.name||'')}"></label><label>Email<input name="email" type="email" required value="${esc(u?.email||'')}"></label>
+  <p>Roles. The most generous level of the ones ticked applies on each portfolio</p><div class="checks">${Object.keys(roles).map(r=>`<label><input type="checkbox" name="roles" value="${esc(r)}"${u?.roles.includes(r)?' checked':''}>${esc(r)} <span class="muted">${portfolios.map(f=>`${f.name.split(' ')[0]} ${LV[roles[r][f.id]]}`).join(' · ')}</span></label>`).join('')}</div>`,u?'Save':'Send invite')}
+function ask(title,text,fn){pending=fn;openDlg('confirm',title,`<p style="font-size:14px">${text}</p>`,'Delete',true)}
+
+const num=(fd,k)=>{const v=fd.get(k);return v===''||v===null?0:+v};
+const FORMS={
+  tx(fd){const[type,cat]=String(fd.get('cat')).split('|'),amt=+fd.get('amt'),p=P(fd.get('p')),date=String(fd.get('date'));
+    if(!can(p))return'You cannot add money to this property';if(!(amt>0))return'Enter an amount above zero';if(!/^2026-\d\d-\d\d$/.test(date))return'Pick a date in 2026';
+    tx.push({id:nid++,p:p.id,date,type,cat,amt:Math.round(amt*100)/100,note:String(fd.get('note')).trim(),by:me().name});
+    const f=fd.get('file');if(f&&f.size)docs.push({id:did++,p:p.id,name:f.name,cat:type==='in'?'Other':'Invoice',date:TODAY,exp:null,by:me().name,size:(f.size/1048576).toFixed(1)+' MB'});
+    note(p.id,`Added ${cat.toLowerCase()} ${money(amt)}`);toast(`${type==='in'?'Income':'Expense'} of ${money(amt)} added to ${p.id}`)},
+  prop(fd){const id=fd.get('id'),old=id?P(id):null,pf=String(fd.get('pf'));
+    if(old&&!can(old))return'You cannot edit this property';if(L(pf)<2)return'You cannot add to that portfolio';
+    const name=String(fd.get('name')).trim(),city=String(fd.get('city')).trim();if(!name||!city)return'Address and city are required';
+    const nums=['rent','adr','price','value','loan','loanPay'].map(k=>[k,num(fd,k)]);if(nums.some(([,v])=>!(v>=0)))return'Amounts cannot be negative';
+    const use=String(fd.get('use')),d=Object.fromEntries(nums);
+    const p=old||{fixed:{},rate:0,bought:2026,area:0,rooms:'Not set',occ:Array(12).fill(0),id:(()=>{const pre=pf.toUpperCase();let n=1;while(P(`${pre}-${String(n).padStart(2,'0')}`))n++;return`${pre}-${String(n).padStart(2,'0')}`})()};
+    Object.assign(p,d,{name,city,zip:String(fd.get('zip')).trim(),pf,use,tenant:String(fd.get('tenant')).trim(),leaseEnd:String(fd.get('leaseEnd'))});
+    if(use==='Vacant'&&!p.vacantSince)p.vacantSince=TODAY;if(use==='Airbnb'&&!p.occ)p.occ=Array(12).fill(0);
+    if(!old){props.push(p);note(p.id,'Added the property');toast(`${p.id} added`);location.hash='p-'+p.id}else{note(p.id,'Edited property details');toast('Changes saved')}},
+  up(fd,f){const p=P(fd.get('p')),files=[...f.querySelector('[name=files]').files];if(!can(p))return'You cannot upload to this property';if(!files.length)return'Choose at least one file';
+    if(files.some(x=>x.size>25*1048576))return'One file is over 25 MB';
+    for(const x of files)docs.push({id:did++,p:p.id,name:x.name,cat:String(fd.get('cat')),date:TODAY,exp:String(fd.get('exp'))||null,by:me().name,size:(x.size/1048576).toFixed(1)+' MB'});
+    note(p.id,`Uploaded ${files.length===1?files[0].name:files.length+' documents'}`);toast(`${files.length} ${files.length===1?'document':'documents'} added to ${p.id}`)},
+  person(fd){if(!isAdmin())return'Only an owner can change people';const id=fd.get('id'),rs=fd.getAll('roles').map(String),name=String(fd.get('name')).trim(),email=String(fd.get('email')).trim();
+    if(!name)return'Enter a name';if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return'Enter a valid email';if(!rs.length)return'Tick at least one role';
+    if(users.some(u=>u.id!==id&&u.email.toLowerCase()===email.toLowerCase()))return'Someone already has that email';
+    if(!users.some(u=>u.id!==id&&u.roles.includes('Owner'))&&!rs.includes('Owner'))return'Keep at least one Owner';
+    if(id){Object.assign(users.find(u=>u.id===id),{name,email,roles:rs});note(null,`Changed ${name}'s roles to ${rs.join(', ')}`);toast('Saved')}
+    else{users.push({id:'u'+Date.now(),name,email,roles:rs});note(null,`Invited ${name} as ${rs.join(', ')}`);toast(`Invite would be emailed to ${email}`)}},
+  confirm(){pending?.();pending=null}
+};
+
+/* ---------- events ---------- */
+const ACT={
+  close:()=>dlg.close(),more:()=>{S.more=true;render()},tab:d=>{S.tab=d.v;S.more=false;render()},
+  use:d=>{S.use=d.v;render()},dcat:d=>{S.dcat=d.v;render()},open:d=>{location.hash='p-'+d.id},
+  addtx:d=>dlgTx(d.p),addprop:()=>dlgProp(),editprop:d=>dlgProp(d.id),upload:d=>dlgUp(d.p),person:d=>dlgPerson(d.id),
+  deltx:d=>{const t=tx.find(x=>x.id===+d.id);ask('Delete transaction',`${esc(t.cat)} of ${money(t.amt)} on ${fdate(t.date)} leaves every total and chart.`,()=>{if(!can(P(t.p),3))return;tx.splice(tx.indexOf(t),1);note(t.p,`Deleted ${t.cat.toLowerCase()} ${money(t.amt)}`);toast('Transaction deleted')})},
+  deldoc:d=>{const x=docs.find(y=>y.id===+d.id);ask('Delete document',`${esc(x.name)} is removed for everyone with access.`,()=>{if(!can(P(x.p),3))return;docs.splice(docs.indexOf(x),1);note(x.p,`Deleted ${x.name}`);toast('Document deleted')})},
+  delprop:d=>{const p=P(d.id);ask('Delete property',`${esc(p.name)}, its ${tx.filter(t=>t.p===p.id).length} transactions and ${docs.filter(x=>x.p===p.id).length} documents are removed for everyone. In the real app this would be archived first and kept for 30 days.`,()=>{if(!can(p,3))return;props.splice(props.indexOf(p),1);for(let i=tx.length;i--;)if(tx[i].p===p.id)tx.splice(i,1);for(let i=docs.length;i--;)if(docs[i].p===p.id)docs.splice(i,1);note(null,`Deleted property ${p.id} ${p.name}`);toast(`${p.id} deleted`);location.hash='properties'})},
+  delperson:d=>{const u=users.find(x=>x.id===d.id);ask('Remove person',`${esc(u.name)} loses access to every portfolio straight away.`,()=>{if(!isAdmin())return;users.splice(users.indexOf(u),1);note(null,`Removed ${u.name}`);toast(`${u.name} removed`)})},
+  csv:()=>{const T=filterTx(txOf(vis())).sort((a,b)=>a.date.localeCompare(b.date)),q=s=>`"${String(s).replace(/"/g,'""')}"`;
+    const txt=['date,property,type,category,amount,note',...T.map(t=>[t.date,t.p,t.type==='in'?'income':'expense',q(t.cat),(t.type==='in'?'':'-')+t.amt.toFixed(2),q(t.note)].join(','))].join('\n');
+    navigator.clipboard?.writeText(txt).then(()=>toast(`${T.length} transactions copied`),()=>toast('The browser blocked copying')) ?? toast('The browser blocked copying')}
+};
+document.addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(!a||a.disabled)return;if(a.tagName==='TR'&&e.target.closest('a'))return;ACT[a.dataset.act]?.(a.dataset,a)});
+document.addEventListener('submit',e=>{const f=e.target;if(!f.dataset.form)return;e.preventDefault();const err=FORMS[f.dataset.form](new FormData(f),f);if(err){f.querySelector('.err').textContent=err;return}dlg.close();render()});
+document.addEventListener('change',e=>{const el=e.target,c=el.dataset.chg;if(!c)return;
+  if(c==='me'){S.me=el.value;if(S.pf!=='all'&&L(S.pf)===0)S.pf='all';S.lf.p='all';toast(`Now viewing as ${me().name}, ${me().roles.join(' and ')}`)}
+  if(c==='pf'){S.pf=el.value;S.lf.p='all'}
+  if(c==='lf'){S.lf[el.name]=el.value;S.more=false}
+  if(c==='role'){const r=el.dataset.role,f=el.dataset.pf;if(L(f)<3||r==='Owner')return;roles[r][f]=+el.value;note(null,`Set ${r} to ${LV[+el.value]} on ${pfName(f)}`);toast(`${r} now has ${LV[+el.value]} on ${pfName(f)}`)}
+  render()});
+document.addEventListener('input',e=>{if(e.target.dataset.in!=='q')return;S.q=e.target.value;render();const i=$('#main [data-in=q]');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}});
+document.addEventListener('pointerover',e=>{const h=e.target.closest('[data-hit]');if(!h)return;const s=h.closest('svg'),c=charts[s.dataset.c],ro=s.closest('.card').querySelector('[data-ro]');if(c&&ro)ro.textContent=label(c.d[+h.dataset.hit],+h.dataset.hit)});
+document.addEventListener('dragover',e=>{const z=e.target.closest('[data-drop]');if(!z)return;e.preventDefault();z.classList.add('on')});
+document.addEventListener('dragleave',e=>e.target.closest?.('[data-drop]')?.classList.remove('on'));
+document.addEventListener('drop',e=>{const z=e.target.closest('[data-drop]');if(!z)return;e.preventDefault();z.classList.remove('on');if(can(P(z.dataset.drop)))dlgUp(z.dataset.drop,e.dataTransfer.files)});
+window.addEventListener('hashchange',render);
+render();
+}
+</script>
+</body>
+</html>

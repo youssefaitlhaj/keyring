@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.firebase/
+*-debug.log
+.env*
+.superpowers/
+coverage/
+test-results/
+playwright-report/
+functions/lib/
+shared/lib/
