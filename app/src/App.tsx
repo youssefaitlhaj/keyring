@@ -1,26 +1,41 @@
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
-import { Shell } from './ui/Shell';
+import { Shell, NAV } from './ui/Shell';
 import { DialogHost } from './ui/Dialog';
 import { Toaster } from './ui/Toast';
 import { Head } from './ui/bits';
+import { Scope } from './ui/Scope';
+import { StoreProvider, useStore } from './data/Store';
+import { Gate } from './views/Gate';
 
 const Components = lazy(() => import('./views/Components'));
+
+function Routed() {
+  const { me, props, docs, roles, signOut } = useStore();
+  const sub = me?.roles.map(r => roles.find(x => x.id === r)?.name).filter(Boolean).join(', ');
+  return (
+    <Shell counts={{ [NAV[1][0]]: props.length, [NAV[5][0]]: docs.length }} me={me ? { name: me.name, photo: me.photoUrl, sub } : undefined} onSignOut={signOut}>
+      <Suspense fallback={<p className="empty">Loading</p>}>
+        <Routes>
+          <Route path="*" element={<div className="view"><Head title="Overview"><Scope /></Head></div>} />
+        </Routes>
+      </Suspense>
+    </Shell>
+  );
+}
 
 export default function App() {
   return (
     <BrowserRouter>
-      <DialogHost>
-        <Shell>
-          <Suspense fallback={<p className="empty">Loading</p>}>
-            <Routes>
-              {import.meta.env.DEV && <Route path="/ui" element={<Components />} />}
-              <Route path="*" element={<Head title="Overview" />} />
-            </Routes>
-          </Suspense>
-        </Shell>
-        <Toaster />
-      </DialogHost>
+      <StoreProvider>
+        <DialogHost>
+          <Routes>
+            {import.meta.env.DEV && <Route path="/ui" element={<Shell><Suspense fallback={null}><Components /></Suspense></Shell>} />}
+            <Route path="*" element={<Gate><Routed /></Gate>} />
+          </Routes>
+          <Toaster />
+        </DialogHost>
+      </StoreProvider>
     </BrowserRouter>
   );
 }

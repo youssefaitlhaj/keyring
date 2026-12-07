@@ -1,0 +1,130 @@
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
+import { collection, doc, limit, onSnapshot, orderBy, query, where, type DocumentData, type Query } from 'firebase/firestore';
+import { httpsCallable } from 'firebase/functions';
+import type { Booking, Doc, Fx, Level, Portfolio, Property, Role, Tx } from '@keyring/shared';
+import { auth, db, fns } from '../firebase';
+
+export type Member = { id: string; name: string; email: string; phone?: string; photoPath?: string | null; photoUrl?: string; roles: string[]; notif?: Record<string, boolean>; displayCurrency?: string };
+export type Activity = { id: string; at?: { toDate(): Date }; uid: string | null; name: string; pf: string | null; propId: string | null; text: string };
+export type Phase = 'loading' | 'signedOut' | 'joining' | 'noInvite' | 'settingUp' | 'ready';
+
+type State = {
+  phase: Phase; user: User | null; error: string;
+  me: Member | null; levels: Record<string, Level>; admin: boolean;
+  portfolios: Portfolio[]; props: Property[]; txs: Tx[]; bookings: Booking[]; docs: Doc[];
+  roles: Role[]; members: Member[]; activity: Activity[]; fx: Fx | null;
+};
+type Store = State & {
+  level: (pf: string) => Level; curOf: (pf: string) => string; pfName: (pf: string) => string; prop: (code: string) => Property | undefined;
+  scope: string; setScope: (pf: string) => void; displayCur: string; signOut: () => Promise<void>;
+};
+const Ctx = createContext<Store | null>(null);
+export const useStore = () => useContext(Ctx)!;
+export const useLevel = (pf: string) => useStore().level(pf);
+
+const rows = <T,>(s: { docs: { id: string; data(): DocumentData }[] }) => s.docs.map(d => ({ id: d.id, ...d.data() }) as T);
+const chunks = (a: string[]) => Array.from({ length: Math.ceil(a.length / 30) }, (_, i) => a.slice(i * 30, i * 30 + 30));
+
+/** Several `in` queries (30 portfolios each) merged into one list, kept live. */
+function listen<T>(make: (ids: string[]) => Query, ids: string[], set: (v: T[]) => void) {
+  if (!ids.length) { set([]); return () => {}; }
+  const parts: T[][] = chunks(ids).map(() => []);
+  const unsubs = chunks(ids).map((c, i) => onSnapshot(make(c), s => { parts[i] = rows<T>(s); set(parts.flat()); }, e => console.warn('Listener stopped', e.code)));
+  return () => unsubs.forEach(u => u());
+}
+
+const empty: State = { phase: 'loading', user: null, error: '', me: null, levels: {}, admin: false, portfolios: [], props: [], txs: [], bookings: [], docs: [], roles: [], members: [], activity: [], fx: null };
+
+export function StoreProvider({ children }: { children: ReactNode }) {
+  const [s, setS] = useState<State>(empty), [scope, setScope] = useState('all');
+  const patch = (p: Partial<State>) => setS(x => ({ ...x, ...p }));
+
+  useEffect(() => onAuthStateChanged(auth, user => setS({ ...empty, user, phase: user ? 'joining' : 'signedOut' })), []);
+
+  // Access record: present means member. Missing means claim the workspace (first person) or an invite.
+  const uid = s.user?.uid;
+  useEffect(() => {
+    if (!uid) return;
+    let tried = false;
+    const name = sessionStorage.getItem('kr-name') ?? undefined;
+    return onSnapshot(doc(db, 'access', uid), async a => {
+      if (a.exists()) return patch({ levels: a.get('levels') ?? {}, admin: a.get('admin') === true, phase: 'ready' });
+      if (tried) return;
+      tried = true;
+      try {
+        await httpsCallable(fns, 'claimWorkspace')({ name });
+        patch({ phase: 'settingUp' });
+      } catch (e) {
+        if ((e as { code?: string }).code !== 'functions/failed-precondition') return patch({ phase: 'noInvite', error: 'Could not reach the server. Check your connection and reload' });
+        try {
+          await httpsCallable(fns, 'claimInvite')({ name });
+          patch({ phase: 'settingUp' });
+        } catch (x) {
+          patch({ phase: 'noInvite', error: (x as Error).message });
+        }
+      }
+    }, () => patch({ phase: 'noInvite', error: 'Could not load your access' }));
+  }, [uid]);
+
+  const ready = s.phase === 'ready';
+  const visible = useMemo(() => Object.entries(s.levels).filter(([, l]) => l >= 1).map(([pf]) => pf).sort(), [s.levels]);
+  const key = visible.join(',');
+
+  useEffect(() => {
+    if (!ready || !uid) return;
+    const u = [
+      onSnapshot(doc(db, 'members', uid), m => patch({ me: m.exists() ? ({ id: m.id, ...m.data() } as Member) : null })),
+      onSnapshot(doc(db, 'config', 'fx'), f => patch({ fx: f.exists() ? (f.data() as Fx) : null })),
+      onSnapshot(collection(db, 'roles'), r => patch({ roles: rows<Role>(r) })),
+      onSnapshot(collection(db, 'members'), r => patch({ members: rows<Member>(r) })),
+    ];
+    return () => u.forEach(f => f());
+  }, [ready, uid]);
+
+  useEffect(() => {
+    if (!ready) return;
+    const ids = key ? key.split(',') : [], pfs: Record<string, Portfolio> = {};
+    // Portfolios are read one by one: rules can't prove a list query by id.
+    const u = ids.map(id => onSnapshot(doc(db, 'portfolios', id), d => {
+      if (d.exists()) pfs[id] = { id, ...d.data() } as Portfolio; else delete pfs[id];
+      patch({ portfolios: Object.values(pfs).sort((a, b) => a.name.localeCompare(b.name)) });
+    }));
+    const by = (c: string) => (i: string[]) => query(collection(db, c), where('pf', 'in', i));
+    u.push(
+      listen<Property>(by('properties'), ids, props => patch({ props: props.sort((a, b) => a.code.localeCompare(b.code)) })),
+      listen<Tx>(by('transactions'), ids, txs => patch({ txs })),
+      listen<Booking>(by('bookings'), ids, bookings => patch({ bookings })),
+      listen<Doc>(by('documents'), ids, docs => patch({ docs })),
+    );
+    if (!ids.length) patch({ portfolios: [] });
+    return () => u.forEach(f => f());
+  }, [ready, key]);
+
+  // Activity: the visible portfolios, plus changes to people and roles for admins.
+  useEffect(() => {
+    if (!ready) return;
+    const ids = key ? key.split(',') : [];
+    let pfRows: Activity[] = [], people: Activity[] = [];
+    const put = () => patch({ activity: [...pfRows, ...people].sort((a, b) => (b.at?.toDate().getTime() ?? Infinity) - (a.at?.toDate().getTime() ?? Infinity)).slice(0, 300) });
+    const u = [listen<Activity>(i => query(collection(db, 'activity'), where('pf', 'in', i), orderBy('at', 'desc'), limit(300)), ids, r => { pfRows = r; put(); })];
+    if (s.admin) u.push(onSnapshot(query(collection(db, 'activity'), where('pf', '==', null), orderBy('at', 'desc'), limit(100)), r => { people = rows<Activity>(r); put(); }));
+    return () => u.forEach(f => f());
+  }, [ready, key, s.admin]);
+
+  const value = useMemo<Store>(() => {
+    const pfMap = Object.fromEntries(s.portfolios.map(p => [p.id, p]));
+    return {
+      ...s,
+      level: pf => s.levels[pf] ?? 0,
+      curOf: pf => pfMap[pf]?.currency ?? 'EUR',
+      pfName: pf => pfMap[pf]?.name ?? '',
+      prop: code => s.props.find(p => p.code === code),
+      scope: scope !== 'all' && (s.levels[scope] ?? 0) >= 1 ? scope : 'all',
+      setScope,
+      displayCur: s.me?.displayCurrency || 'EUR',
+      signOut: () => signOut(auth),
+    };
+  }, [s, scope]);
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}

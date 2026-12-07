@@ -5,6 +5,11 @@ import { db, caller } from './db';
 import { recompute } from './access';
 import { fetchRates, saveRates } from './fx';
 
+/** The name typed at sign-up (sent with the claim) wins over the token, which may not carry it yet. */
+const nameOf = (data: unknown, token: Record<string, unknown>) => {
+  const n = (data as { name?: unknown })?.name;
+  return typeof n === 'string' && n.trim() ? n.trim().slice(0, 100) : (token.name as string | undefined);
+};
 const profile = (email: string, name: string | undefined, roles: string[]) => ({
   name: name || email.split('@')[0], email, phone: '', photoPath: null, roles, notif: {}, displayCurrency: 'EUR', status: 'active', createdAt: FieldValue.serverTimestamp(),
 });
@@ -18,7 +23,7 @@ export const claimWorkspace = onCall(async req => {
     t.set(db().doc('config/app'), { ownerUids: [uid], createdAt: FieldValue.serverTimestamp() });
     t.set(pf, { name: 'My properties', currency: 'EUR', hasTx: false, propCount: 0, createdAt: FieldValue.serverTimestamp() });
     t.set(db().doc('roles/owner'), { name: 'Owner', levels: { [pf.id]: 3 }, locked: true });
-    t.set(db().doc(`members/${uid}`), profile(email, req.auth!.token.name, ['owner']));
+    t.set(db().doc(`members/${uid}`), profile(email, nameOf(req.data, req.auth!.token), ['owner']));
     t.set(db().doc(`access/${uid}`), { levels: { [pf.id]: 3 }, admin: true, updatedAt: FieldValue.serverTimestamp() });
   });
   try { await saveRates(await fetchRates()); } catch (e) { logger.warn('First exchange rate fetch failed; the daily job will retry', e); }
@@ -36,7 +41,7 @@ export const claimInvite = onCall(async req => {
   const snap = await invite.get();
   if (!snap.exists) throw refused;
   await db().runTransaction(async t => {
-    t.set(db().doc(`members/${uid}`), profile(email, token.name, snap.get('roles') ?? []));
+    t.set(db().doc(`members/${uid}`), profile(email, nameOf(req.data, token), snap.get('roles') ?? []));
     t.delete(invite);
   });
   await recompute(uid);
