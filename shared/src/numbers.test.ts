@@ -1,0 +1,59 @@
+import { describe, it, expect } from 'vitest';
+import { stage, active, paid, owed, nextInst, worth, io, series, pl, occupancy, grossYield, overdue, status } from './numbers';
+import { LIS01, LIS02, LIS03, ALG01, POR01, POR03, ALG03, TXS, BOOKINGS, TODAY, cur } from './fixtures.test-data';
+
+describe('stage and activity', () => {
+  it('reads the stage', () => expect(stage(POR01)).toBe('reno'));
+  it('treats a vacant delivered property as inactive', () => expect(active(LIS03)).toBe(false));
+  it('treats a let delivered property as active', () => expect(active(LIS01)).toBe(true));
+  it('treats a property under works as inactive even with a planned use', () => expect(active(POR01)).toBe(false));
+});
+
+describe('developer payments', () => {
+  it('sums what is still owed', () => expect(owed(ALG03)).toBe(33600000));
+  it('sums what is paid', () => expect(paid(POR03)).toBe(14750000));
+  it('finds the next unpaid instalment', () => expect(nextInst(ALG03)?.due).toBe('2026-12-20'));
+  it('has no next instalment without a schedule', () => expect(nextInst(LIS01)).toBeUndefined());
+});
+
+describe('net worth', () => {
+  it('is value minus loan', () => expect(worth(LIS01)).toBe(35200000 - 16840000));
+  it('also subtracts what is owed to the developer', () => expect(worth(ALG03)).toBe(43600000 - 33600000));
+});
+
+describe('cash', () => {
+  it('sums a month', () => expect(io(TXS.filter(t => t.propId === 'LIS-01'), '2026-11')).toEqual({ i: 135000, o: 74200, n: 60800 }));
+  it('builds 12 months', () => {
+    const s = series(TXS, 2026);
+    expect(s).toHaveLength(12);
+    expect(s[10].m).toBe('2026-11');
+  });
+  it('profit and loss runs from January to the last full month', () =>
+    expect(pl(TXS.filter(t => t.propId === 'LIS-01'), TODAY)).toEqual({ i: 135000, o: 74200, n: 60800 }));
+});
+
+describe('occupancy', () => {
+  it('is null while not delivered', () => expect(occupancy(POR03, BOOKINGS, '2026-11')).toBeNull());
+  it('is null under renovation', () => expect(occupancy(POR01, BOOKINGS, '2026-11')).toBeNull());
+  it('counts a long-term let as full', () => expect(occupancy(LIS01, BOOKINGS, '2026-11')).toBe(1));
+  it('counts a vacant property as empty from its vacancy date', () => {
+    expect(occupancy(LIS03, BOOKINGS, '2026-11')).toBe(0);
+    expect(occupancy(LIS03, BOOKINGS, '2026-10')).toBe(1);
+  });
+  it('counts booked nights inside the month for holiday lets', () =>
+    // 4 nights from 3 Nov, plus 3 of the 5 nights from 28 Nov fall in November
+    expect(occupancy(ALG01, BOOKINGS, '2026-11')).toBeCloseTo(7 / 30));
+});
+
+describe('yield, overdue and status', () => {
+  it('has no yield before delivery', () => expect(grossYield(POR03, TXS, TODAY)).toBeNull());
+  it('annualises income on value', () => expect(grossYield(LIS01, TXS, TODAY)).toBeCloseTo((135000 * 12 / 11) / 35200000));
+  it('flags rent not received after the due day', () => {
+    expect(overdue(LIS02, TXS, TODAY)).toBe(true);
+    expect(overdue(LIS01, TXS, TODAY)).toBe(false);
+  });
+  it('is not overdue before the due day', () => expect(overdue(LIS02, TXS, '2026-12-02')).toBe(false));
+  it('describes overdue rent', () => expect(status(LIS02, TXS, TODAY, cur)).toEqual(['warn', 'Rent 4 days overdue']));
+  it('describes a vacant property', () => expect(status(LIS03, TXS, TODAY, cur)).toEqual(['bad', 'Vacant 36 days']));
+  it('describes renovation spend', () => expect(status(POR01, TXS, TODAY, cur)).toEqual(['', 'Works €6,420 of €60k spent']));
+});

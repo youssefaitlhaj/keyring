@@ -2,3 +2,26 @@
 export type Cur = string;
 /** Exchange rates relative to EUR, as written to config/fx by the refreshRates function. */
 export type Fx = { base: 'EUR'; date: string; rates: Record<Cur, number>; source?: string };
+
+/** 0 Hidden, 1 View, 2 Edit, 3 Full. */
+export type Level = 0 | 1 | 2 | 3;
+export type Stage = 'ready' | 'reno' | 'plan';
+/** For reno and plan this is the planned use once delivered or finished. */
+export type Letting = 'longterm' | 'holiday' | 'none';
+
+export type Portfolio = { id: string; name: string; currency: Cur; hasTx?: boolean; propCount?: number };
+export type Role = { id: string; name: string; levels: Record<string, Level>; locked?: boolean };
+export type Instalment = { due: string; label: string; amount: number; paidAt: string | null };
+
+/** Every amount is integer cents in the portfolio's currency. */
+export type Property = {
+  id: string; pf: string; code: string; name: string; city: string; zip?: string; area?: number; rooms?: string;
+  stage: Stage; letting: Letting;
+  rent?: number; rentDay?: number; tenant?: string; leaseEnd?: string; deposit?: number; adr?: number; vacantSince?: string;
+  price: number; value: number; valuedAt?: string; loan: number; rate?: number; loanPay: number;
+  fixed?: Record<string, number>; worksBudget?: number;
+  developer?: string; signedAt?: string; delivery?: string; sched?: Instalment[];
+};
+export type Tx = { id: string; pf: string; propId: string; date: string; type: 'in' | 'out'; cat: string; amount: number; note?: string; by?: string; receiptDocId?: string };
+export type Booking = { id: string; pf: string; propId: string; checkIn: string; nights: number; guest: string; payout: number };
+export type Doc = { id: string; pf: string; propId: string; name: string; cat: string; date: string; expires?: string | null; by?: string; size?: number; contentType?: string; path?: string };

@@ -1,0 +1,83 @@
+import type { Booking, Cur, Instalment, Property, Tx } from './types';
+import { days, addMonths, addDays, fmon, monthName } from './dates';
+import { short } from './money';
+
+export const stage = (p: Property) => p.stage;
+/** Rented or listed right now. */
+export const active = (p: Property) => p.stage === 'ready' && p.letting !== 'none';
+
+const sum = (a: Instalment[]) => a.reduce((x, s) => x + s.amount, 0);
+export const paid = (p: Property) => sum((p.sched ?? []).filter(s => s.paidAt));
+export const owed = (p: Property) => sum((p.sched ?? []).filter(s => !s.paidAt));
+export const nextInst = (p: Property) => (p.sched ?? []).find(s => !s.paidAt);
+/** Market value minus loan minus what is still owed to the developer. */
+export const worth = (p: Property) => p.value - p.loan - owed(p);
+
+/** Income, expenses and net; optionally only dates starting with a 'YYYY-MM' or 'YYYY' prefix. */
+export const io = (txs: Tx[], prefix?: string) => {
+  let i = 0, o = 0;
+  for (const t of txs) if (!prefix || t.date.startsWith(prefix)) t.type === 'in' ? (i += t.amount) : (o += t.amount);
+  return { i, o, n: i - o };
+};
+export const series = (txs: Tx[], year: number) =>
+  Array.from({ length: 12 }, (_, k) => {
+    const m = `${year}-${String(k + 1).padStart(2, '0')}`;
+    return { m, ...io(txs, m) };
+  });
+
+/** January to the last full month before today. In January, the whole previous year. */
+const plWindow = (today: string) => {
+  const ym = today.slice(0, 7), y = +today.slice(0, 4);
+  return ym.endsWith('-01') ? { from: `${y - 1}-01`, to: `${y - 1}-12`, months: 12 } : { from: `${y}-01`, to: addMonths(ym, -1), months: +ym.slice(5) - 1 };
+};
+export const pl = (txs: Tx[], today: string) => {
+  const w = plWindow(today);
+  return io(txs.filter(t => t.date.slice(0, 7) >= w.from && t.date.slice(0, 7) <= w.to));
+};
+const yieldOf = (p: Property, txs: Tx[], today: string, key: 'i' | 'n') => {
+  if (p.stage !== 'ready' || !p.value) return null;
+  const w = plWindow(today);
+  return (pl(txs.filter(t => t.propId === p.id), today)[key] * 12) / w.months / p.value;
+};
+export const grossYield = (p: Property, txs: Tx[], today: string) => yieldOf(p, txs, today, 'i');
+export const netYield = (p: Property, txs: Tx[], today: string) => yieldOf(p, txs, today, 'n');
+
+/** Share of the month let: null while not delivered or under works. */
+export const occupancy = (p: Property, bookings: Booking[], ym: string): number | null => {
+  if (p.stage !== 'ready') return null;
+  if (p.letting === 'longterm') return 1;
+  if (p.letting === 'none') return p.vacantSince && ym < p.vacantSince.slice(0, 7) ? 1 : 0;
+  const first = `${ym}-01`, next = `${addMonths(ym, 1)}-01`, dim = days(first, next);
+  let nights = 0;
+  for (const b of bookings) {
+    if (b.propId !== p.id) continue;
+    const end = addDays(b.checkIn, b.nights);
+    const from = b.checkIn > first ? b.checkIn : first, to = end < next ? end : next;
+    if (to > from) nights += days(from, to);
+  }
+  return nights / dim;
+};
+
+export const rentDueDate = (p: Property, today: string) => `${today.slice(0, 7)}-${String(p.rentDay ?? 1).padStart(2, '0')}`;
+/** A long-term let with no rent recorded this month after its due day. */
+export const overdue = (p: Property, txs: Tx[], today: string) =>
+  active(p) && p.letting === 'longterm' && today > rentDueDate(p, today) &&
+  !txs.some(t => t.propId === p.id && t.cat === 'Rent' && t.date.startsWith(today.slice(0, 7)));
+
+const pct = (n: number) => Math.round(n * 100) + '%';
+export type Tone = '' | 'ok' | 'warn' | 'bad';
+export const status = (p: Property, txs: Tx[], today: string, cur: (pf: string) => Cur, bookings: Booking[] = []): [Tone, string] => {
+  const c = cur(p.pf);
+  if (p.stage === 'plan') return ['', `${pct(paid(p) / (p.price || 1))} paid, delivery ${p.delivery ? fmon(p.delivery) : 'not set'}`];
+  if (p.stage === 'reno') {
+    const spent = io(txs.filter(t => t.propId === p.id && t.cat === 'Renovation')).o;
+    return ['', `Works ${short(spent, c)} of ${short(p.worksBudget ?? 0, c)} spent`];
+  }
+  if (p.letting === 'longterm')
+    return overdue(p, txs, today) ? ['warn', `Rent ${days(rentDueDate(p, today), today)} days overdue`] : ['ok', `Let to ${p.tenant || 'tenant'}${p.leaseEnd ? ' until ' + fmon(p.leaseEnd) : ''}`];
+  if (p.letting === 'holiday') {
+    const last = addMonths(today.slice(0, 7), -1);
+    return ['ok', `${pct(occupancy(p, bookings, last) ?? 0)} booked in ${monthName(last)}`];
+  }
+  return ['bad', `Vacant ${days(p.vacantSince || today, today)} days`];
+};
