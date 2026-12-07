@@ -1,0 +1,87 @@
+import { afterAll, beforeAll, describe, it } from 'vitest';
+import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
+import { collection, deleteDoc, doc, getDoc, getDocs, query, setDoc, updateDoc, where, type Firestore } from 'firebase/firestore';
+import { setup, type RulesTestEnvironment } from './env';
+
+let env: RulesTestEnvironment, u: Firestore, o: Firestore;
+beforeAll(async () => {
+  env = await setup();
+  u = env.authenticatedContext('u').firestore() as unknown as Firestore;
+  o = env.authenticatedContext('o').firestore() as unknown as Firestore;
+});
+afterAll(() => env.cleanup());
+
+const tx = (pf: string, propId: string, by = 'u') => ({ pf, propId, date: '2026-12-01', type: 'out', cat: 'Repairs', amount: 12000, note: '', lastBy: by });
+
+describe('a Hidden portfolio stays hidden', () => {
+  it('blocks its properties', () => assertFails(getDoc(doc(u, 'properties/ALG-01'))));
+  it('blocks its document records', () => assertFails(getDoc(doc(u, 'documents/dAlg'))));
+  it('blocks a query for its documents', () => assertFails(getDocs(query(collection(u, 'documents'), where('pf', '==', 'alg')))));
+  it('blocks its transactions', () => assertFails(getDoc(doc(u, 'transactions/tAlg'))));
+  it('blocks its activity', () => assertFails(getDoc(doc(u, 'activity/aAlg'))));
+  it('blocks the portfolio itself', () => assertFails(getDoc(doc(u, 'portfolios/alg'))));
+  it('still allows a query over visible portfolios', () => assertSucceeds(getDocs(query(collection(u, 'documents'), where('pf', 'in', ['lis', 'por'])))));
+});
+
+describe('View, Edit and Full', () => {
+  it('lets View read', () => assertSucceeds(getDoc(doc(u, 'properties/POR-01'))));
+  it('stops View adding money', () => assertFails(setDoc(doc(u, 'transactions/t1'), tx('por', 'POR-01'))));
+  it('lets Edit add money', () => assertSucceeds(setDoc(doc(u, 'transactions/t2'), tx('lis', 'LIS-01'))));
+  it('refuses moving a record to another portfolio', () => assertFails(updateDoc(doc(u, 'transactions/t2'), { pf: 'alg', lastBy: 'u' })));
+  it('refuses a transaction filed under a property of another portfolio', () => assertFails(setDoc(doc(u, 'transactions/t3'), tx('lis', 'ALG-01'))));
+  it('refuses writing as someone else', () => assertFails(setDoc(doc(u, 'transactions/t4'), tx('lis', 'LIS-01', 'o'))));
+  it('refuses a non-positive or fractional amount', async () => {
+    await assertFails(setDoc(doc(u, 'transactions/t5'), { ...tx('lis', 'LIS-01'), amount: 0 }));
+    await assertFails(setDoc(doc(u, 'transactions/t6'), { ...tx('lis', 'LIS-01'), amount: 1.5 }));
+  });
+  it('lets Edit change a record without moving it', () => assertSucceeds(updateDoc(doc(u, 'transactions/t2'), { note: 'Boiler', lastBy: 'u' })));
+  it('lets Full delete', () => assertSucceeds(deleteDoc(doc(u, 'transactions/t2'))));
+  it('refuses a document record that points at another portfolio\'s file', () =>
+    assertFails(setDoc(doc(u, 'documents/dX'), { pf: 'lis', propId: 'LIS-01', name: 'x.pdf', cat: 'Other', date: '2026-12-01', path: 'docs/alg/ALG-01/dAlg', lastBy: 'u' })));
+  it('accepts a document record at its own path', () =>
+    assertSucceeds(setDoc(doc(u, 'documents/dY'), { pf: 'lis', propId: 'LIS-01', name: 'y.pdf', cat: 'Other', date: '2026-12-01', path: 'docs/lis/LIS-01/dY', size: 10, contentType: 'application/pdf', lastBy: 'u' })));
+});
+
+describe('server-only records', () => {
+  it('refuses writing access', () => assertFails(setDoc(doc(u, 'access/u'), { levels: { alg: 3 }, admin: true })));
+  it('refuses writing activity', () => assertFails(setDoc(doc(u, 'activity/x'), { pf: 'lis', text: 'x' })));
+  it('refuses writing rates', () => assertFails(setDoc(doc(o, 'config/fx'), { rates: {} })));
+  it('lets a person read only their own access', async () => {
+    await assertSucceeds(getDoc(doc(u, 'access/u')));
+    await assertFails(getDoc(doc(u, 'access/o')));
+  });
+  it('shows people activity to admins only', async () => {
+    await assertFails(getDoc(doc(u, 'activity/aPeople')));
+    await assertSucceeds(getDoc(doc(o, 'activity/aPeople')));
+  });
+});
+
+describe('people, roles and portfolios', () => {
+  it('refuses removing the Owner role from the last owner', () => assertFails(updateDoc(doc(o, 'members/o'), { roles: [] })));
+  it('refuses deleting the last owner', () => assertFails(deleteDoc(doc(o, 'members/o'))));
+  it('lets an admin change roles, and drop an owner once another owner exists', async () => {
+    await assertSucceeds(updateDoc(doc(o, 'members/u'), { roles: ['pm', 'owner'] }));
+    await env.withSecurityRulesDisabled(c => updateDoc(doc(c.firestore() as unknown as Firestore, 'config/app'), { ownerUids: ['o', 'u'] }));
+    await assertSucceeds(updateDoc(doc(o, 'members/u'), { roles: ['pm'] }));
+  });
+  it('refuses changing the Owner role', () => assertFails(updateDoc(doc(o, 'roles/owner'), { 'levels.lis': 1 })));
+  it('lets a person edit their own profile but not their roles', async () => {
+    await assertSucceeds(updateDoc(doc(u, 'members/u'), { name: 'Rui A.', displayCurrency: 'USD' }));
+    await assertFails(updateDoc(doc(u, 'members/u'), { roles: ['owner'] }));
+  });
+  it('stops non-admins managing roles or invites', async () => {
+    await assertFails(updateDoc(doc(u, 'roles/pm'), { 'levels.alg': 3 }));
+    await assertFails(setDoc(doc(u, 'invites/x@example.com'), { roles: ['owner'] }));
+  });
+  it('lets an admin invite and change a role', async () => {
+    await assertSucceeds(setDoc(doc(o, 'invites/x@example.com'), { roles: ['pm'], invitedBy: 'o' }));
+    await assertSucceeds(updateDoc(doc(o, 'roles/pm'), { 'levels.alg': 2 }));
+  });
+  it('refuses changing a currency once the portfolio has transactions', async () => {
+    await assertFails(updateDoc(doc(o, 'portfolios/lis'), { currency: 'USD' }));
+    await assertSucceeds(updateDoc(doc(o, 'portfolios/alg'), { currency: 'USD' }));
+  });
+  it('refuses an invalid currency code', () => assertFails(updateDoc(doc(o, 'portfolios/alg'), { currency: 'dollars' })));
+  it('refuses deleting a portfolio that has properties', () => assertFails(deleteDoc(doc(o, 'portfolios/por'))));
+  it('refuses setting counters from the app', () => assertFails(updateDoc(doc(o, 'portfolios/alg'), { hasTx: false, propCount: 0 })));
+});

@@ -1,2 +1,134 @@
 rules_version = '2';
-service cloud.firestore { match /databases/{db}/documents { match /{d=**} { allow read, write: if false; } } }
+// Access levels: 0 Hidden, 1 View, 2 Edit, 3 Full. access/{uid} is written only by Cloud Functions.
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function accessDoc() { return /databases/$(db)/documents/access/$(request.auth.uid); }
+    function propDoc(id) { return /databases/$(db)/documents/properties/$(id); }
+    function signedIn() { return request.auth != null; }
+    function hasAccess() { return signedIn() && exists(accessDoc()); }
+    function lv(pf) { return hasAccess() ? get(accessDoc()).data.levels.get(pf, 0) : 0; }
+    function admin() { return hasAccess() && get(accessDoc()).data.get('admin', false) == true; }
+    function member() { return signedIn() && exists(/databases/$(db)/documents/members/$(request.auth.uid)); }
+
+    function d() { return request.resource.data; }
+    function byMe() { return d().lastBy == request.auth.uid; }
+    function isDate(v) { return v is string && v.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'); }
+    function optDate(k) { return !(k in d()) || d()[k] == null || isDate(d()[k]); }
+    function cents(v) { return v is int && v >= 0; }
+    function optCents(k) { return !(k in d()) || d()[k] == null || cents(d()[k]); }
+    function text(k, max) { return d()[k] is string && d()[k].size() <= max; }
+    function optText(k, max) { return !(k in d()) || d()[k] == null || text(k, max); }
+    // The record's property must exist and be in the same portfolio.
+    function ownProp() { return exists(propDoc(d().propId)) && get(propDoc(d().propId)).data.pf == d().pf; }
+
+    // Portfolio-scoped records: read with View, write with Edit, delete with Full; pf never changes.
+    function canRead() { return lv(resource.data.pf) >= 1; }
+    function canCreate() { return lv(d().pf) >= 2 && byMe(); }
+    function canUpdate() { return lv(resource.data.pf) >= 2 && d().pf == resource.data.pf && byMe(); }
+    function canDelete() { return lv(resource.data.pf) == 3; }
+
+    function validProperty() {
+      return text('code', 20) && text('name', 200) && optText('city', 100)
+        && d().stage in ['ready', 'reno', 'plan'] && d().letting in ['longterm', 'holiday', 'none']
+        && cents(d().price) && cents(d().value) && cents(d().loan) && cents(d().loanPay)
+        && optCents('rent') && optCents('adr') && optCents('deposit') && optCents('worksBudget')
+        && optDate('leaseEnd') && optDate('vacantSince') && optDate('delivery') && optDate('valuedAt') && optDate('signedAt')
+        && (!('rentDay' in d()) || (d().rentDay is int && d().rentDay >= 1 && d().rentDay <= 28))
+        && (!('sched' in d()) || (d().sched is list && d().sched.size() <= 40));
+    }
+    match /properties/{id} {
+      allow read: if canRead();
+      allow create: if canCreate() && validProperty() && d().code == id;
+      allow update: if canUpdate() && validProperty() && d().code == resource.data.code;
+      allow delete: if canDelete();
+      match /valuations/{v} {
+        function propPf() { return get(propDoc(id)).data.pf; }
+        allow read: if lv(propPf()) >= 1;
+        allow create: if lv(propPf()) >= 2 && byMe() && cents(d().value) && isDate(d().date) && optText('source', 200);
+        allow update, delete: if lv(propPf()) == 3;
+      }
+    }
+
+    function validTx() {
+      return isDate(d().date) && d().type in ['in', 'out'] && text('cat', 60) && d().amount is int && d().amount > 0
+        && optText('note', 500) && optText('receiptDocId', 64) && ownProp();
+    }
+    match /transactions/{id} {
+      allow read: if canRead();
+      allow create: if canCreate() && validTx();
+      allow update: if canUpdate() && validTx();
+      allow delete: if canDelete();
+    }
+
+    function validBooking() {
+      return isDate(d().checkIn) && d().nights is int && d().nights >= 1 && d().nights <= 365 && text('guest', 100) && cents(d().payout) && ownProp();
+    }
+    match /bookings/{id} {
+      allow read: if canRead();
+      allow create: if canCreate() && validBooking();
+      allow update: if canUpdate() && validBooking();
+      allow delete: if canDelete();
+    }
+
+    function validDoc(id) {
+      // The file path is fixed by portfolio, property and record id, so a record can't point at another portfolio's file.
+      return text('name', 200) && text('cat', 40) && isDate(d().date) && optDate('expires')
+        && d().path == 'docs/' + d().pf + '/' + d().propId + '/' + id && ownProp();
+    }
+    match /documents/{id} {
+      allow read: if canRead();
+      allow create: if canCreate() && validDoc(id);
+      allow update: if canUpdate() && validDoc(id) && d().path == resource.data.path;
+      allow delete: if canDelete();
+    }
+
+    match /activity/{id} {
+      allow read: if resource.data.pf == null ? admin() : lv(resource.data.pf) >= 1;
+      allow write: if false;
+    }
+    match /access/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
+    match /config/{docId} {
+      allow read: if member();
+      allow write: if false;
+    }
+
+    function validCurrency() { return d().currency is string && d().currency.matches('^[A-Z]{3}$'); }
+    match /portfolios/{pf} {
+      allow read: if lv(pf) >= 1;
+      allow create: if admin() && text('name', 100) && validCurrency() && d().hasTx == false && d().propCount == 0;
+      // hasTx and propCount belong to Functions; the currency is fixed once money is recorded.
+      allow update: if admin() && text('name', 100) && validCurrency()
+        && d().diff(resource.data).affectedKeys().hasOnly(['name', 'currency', 'lastBy', 'updatedAt'])
+        && (resource.data.get('hasTx', false) == false || d().currency == resource.data.currency);
+      allow delete: if admin() && resource.data.get('propCount', 0) == 0;
+    }
+
+    function lastOwner(uid) {
+      let owners = get(/databases/$(db)/documents/config/app).data.ownerUids;
+      return owners.hasAll([uid]) && owners.size() == 1;
+    }
+    function dropsOwner(uid) {
+      return resource.data.roles.hasAny(['owner']) && (request.method == 'delete' || !d().roles.hasAny(['owner']));
+    }
+    match /members/{uid} {
+      allow read: if member();
+      allow update: if (admin() && !(dropsOwner(uid) && lastOwner(uid)))
+        || (request.auth.uid == uid && d().diff(resource.data).affectedKeys().hasOnly(['name', 'phone', 'photoPath', 'notif', 'displayCurrency', 'email', 'updatedAt', 'lastBy'])
+            && text('name', 100) && optText('phone', 40) && (!('displayCurrency' in d()) || d().displayCurrency.matches('^[A-Z]{3}$')));
+      allow delete: if admin() && !(dropsOwner(uid) && lastOwner(uid));
+      allow create: if false; // members come from claimWorkspace and claimInvite
+    }
+    match /roles/{r} {
+      allow read: if member();
+      allow create: if admin() && text('name', 60) && d().get('locked', false) == false && d().levels is map;
+      allow update: if admin() && resource.data.get('locked', false) == false && d().get('locked', false) == false && text('name', 60);
+      allow delete: if admin() && resource.data.get('locked', false) == false;
+    }
+    match /invites/{email} {
+      allow read, write: if admin();
+    }
+  }
+}
