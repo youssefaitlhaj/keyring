@@ -1,0 +1,31 @@
+{
+  "name": "keyring",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "shared",
+    "app",
+    "functions"
+  ],
+  "scripts": {
+    "test": "vitest run",
+    "test:rules": "firebase emulators:exec --only firestore,storage \"vitest run --config tests/rules/vitest.config.ts\"",
+    "dev": "firebase emulators:exec --ui \"npm run dev -w app\"",
+    "emulators": "firebase emulators:start",
+    "seed": "tsx scripts/seed.ts",
+    "e2e": "playwright test",
+    "build": "npm run build -w functions && npm run build -w app",
+    "deploy": "npm run build && firebase deploy"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^5.0.2",
+    "@playwright/test": "^1.57.0",
+    "esbuild": "^0.28.2",
+    "firebase": "^12.19.0",
+    "firebase-admin": "^13.10.0",
+    "firebase-tools": "^15.38.1",
+    "tsx": "^4.23.15",
+    "typescript": "~5.9",
+    "vitest": "^4.1.12"
+  }
+}
