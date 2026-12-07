@@ -6,7 +6,7 @@ const nf = (cur: Cur) => {
   if (!f) formatters.set(cur, (f = new Intl.NumberFormat('en-GB', { style: 'currency', currency: cur, maximumFractionDigits: 0, minimumFractionDigits: 0 })));
   return f;
 };
-const symbol = (cur: Cur) => nf(cur).formatToParts(0).find(p => p.type === 'currency')!.value;
+export const symbol = (cur: Cur) => nf(cur).formatToParts(0).find(p => p.type === 'currency')!.value;
 
 /** Whole units with the currency symbol; negatives use U+2212. */
 export const fmt = (cents: number, cur: Cur) => {

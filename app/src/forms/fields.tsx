@@ -1,0 +1,22 @@
+import { symbol, type Cur } from '@keyring/shared';
+
+/** Amount typed in whole or decimal units ("1350", "1 350,50") to cents; NaN when it isn't a number. */
+export const toCents = (v: FormDataEntryValue | null) => {
+  const s = String(v ?? '').replace(/\s/g, '').replace(',', '.');
+  return s === '' ? 0 : /^-?\d+(\.\d{0,2})?$/.test(s) ? Math.round(parseFloat(s) * 100) : NaN;
+};
+export const units = (c?: number) => (c === undefined || c === null ? '' : String(c / 100));
+
+export const MoneyField = ({ name, label, cur, value, hidden, required }: { name: string; label: string; cur: Cur; value?: number; hidden?: boolean; required?: boolean }) => (
+  <label hidden={hidden}>{label}
+    <span className="ctl affix"><span className="muted">{symbol(cur)}</span>
+      <input name={name} type="text" inputMode="decimal" defaultValue={units(value)} required={required} aria-label={`${label} in ${cur}`} />
+    </span>
+  </label>
+);
+
+export const CATS = {
+  in: ['Rent', 'Booking payouts', 'Deposit received', 'Other income'],
+  out: ['Loan payment', 'Repairs', 'Renovation', 'Cleaning', 'Utilities', 'Insurance', 'Property tax', 'Condo fees', 'Management', 'Platform fees', 'Furnishing', 'Legal and accounting', 'Purchase taxes', 'Notary and registry', 'Other expense'],
+};
+export const catOpts = [...CATS.out.map(c => ({ v: 'out|' + c, l: c, g: 'Expense' })), ...CATS.in.map(c => ({ v: 'in|' + c, l: c, g: 'Income' }))];

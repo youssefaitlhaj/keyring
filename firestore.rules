@@ -38,7 +38,7 @@ service cloud.firestore {
     }
     match /properties/{id} {
       allow read: if canRead();
-      allow create: if canCreate() && validProperty() && d().code == id;
+      allow create: if canCreate() && validProperty();
       allow update: if canUpdate() && validProperty() && d().code == resource.data.code;
       allow delete: if canDelete();
       match /valuations/{v} {

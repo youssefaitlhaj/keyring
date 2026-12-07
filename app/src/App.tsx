@@ -4,11 +4,13 @@ import { Shell, NAV } from './ui/Shell';
 import { DialogHost } from './ui/Dialog';
 import { Toaster } from './ui/Toast';
 import { Head } from './ui/bits';
-import { Scope } from './ui/Scope';
 import { StoreProvider, useStore } from './data/Store';
 import { Gate } from './views/Gate';
 
 const Components = lazy(() => import('./views/Components'));
+const Overview = lazy(() => import('./views/Overview'));
+const Properties = lazy(() => import('./views/Properties'));
+const Property = lazy(() => import('./views/Property'));
 
 function Routed() {
   const { me, props, docs, roles, signOut } = useStore();
@@ -17,7 +19,10 @@ function Routed() {
     <Shell counts={{ [NAV[1][0]]: props.length, [NAV[5][0]]: docs.length }} me={me ? { name: me.name, photo: me.photoUrl, sub } : undefined} onSignOut={signOut}>
       <Suspense fallback={<p className="empty">Loading</p>}>
         <Routes>
-          <Route path="*" element={<div className="view"><Head title="Overview"><Scope /></Head></div>} />
+          <Route path="/" element={<Overview />} />
+          <Route path="/properties" element={<Properties />} />
+          <Route path="/properties/:code" element={<Property />} />
+          <Route path="*" element={<div className="view"><Head title="Not found" sub="This page doesn't exist" /></div>} />
         </Routes>
       </Suspense>
     </Shell>

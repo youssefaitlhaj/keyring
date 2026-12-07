@@ -602,3 +602,6 @@ window.kr={P,vis,owed,paidOf,short,me}; // read-only handle for the prototype's 
 .lnk{background:none;border:0;padding:0;color:var(--acc);cursor:pointer;font:inherit}
 .lnk:hover{text-decoration:underline}
 .auth-f{text-align:center;font-size:13px}
+.fxnote{font-size:12.5px;color:var(--mute);margin:-8px 0 16px}
+.fxnote .warn,.fxnote.warn{color:var(--warn)}
+ul.plain{list-style:none;margin:0;padding:0;display:grid;gap:8px}

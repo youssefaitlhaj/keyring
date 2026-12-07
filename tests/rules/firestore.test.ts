@@ -35,6 +35,11 @@ describe('View, Edit and Full', () => {
     await assertFails(setDoc(doc(u, 'transactions/t6'), { ...tx('lis', 'LIS-01'), amount: 1.5 }));
   });
   it('lets Edit change a record without moving it', () => assertSucceeds(updateDoc(doc(u, 'transactions/t2'), { note: 'Boiler', lastBy: 'u' })));
+  it('lets Edit add a property under a generated id, and refuses changing its code', async () => {
+    const p = { pf: 'lis', code: 'LIS-09', name: 'Rua Nova 1', city: 'Lisboa', stage: 'ready', letting: 'none', price: 100, value: 100, loan: 0, loanPay: 0, lastBy: 'u' };
+    await assertSucceeds(setDoc(doc(u, 'properties/autoId123'), p));
+    await assertFails(updateDoc(doc(u, 'properties/autoId123'), { code: 'LIS-10', lastBy: 'u' }));
+  });
   it('lets Full delete', () => assertSucceeds(deleteDoc(doc(u, 'transactions/t2'))));
   it('refuses a document record that points at another portfolio\'s file', () =>
     assertFails(setDoc(doc(u, 'documents/dX'), { pf: 'lis', propId: 'LIS-01', name: 'x.pdf', cat: 'Other', date: '2026-12-01', path: 'docs/alg/ALG-01/dAlg', lastBy: 'u' })));
