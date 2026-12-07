@@ -34,8 +34,10 @@ test('owner adds an off-plan property, pays an instalment and books an expense',
   await dlg.getByRole('button', { name: 'Add property' }).click();
   await expect(dlg.locator('.err')).toHaveText('Add the expected delivery date');
   await dlg.getByRole('button', { name: 'Expected delivery' }).click();
+  await expect(page.locator('.pop:popover-open[aria-label="Expected delivery"] :focus')).toBeVisible();
   for (let i = 0; i < 8; i++) await page.keyboard.press('PageDown');
   await page.keyboard.press('Enter');
+  await expect(dlg.getByRole('button', { name: 'Expected delivery' })).not.toHaveText('Pick a date');
   await dlg.getByRole('button', { name: 'Add property' }).click();
 
   await expect(page).toHaveURL(/\/properties\/LIS-04$/);
