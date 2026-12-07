@@ -10,6 +10,7 @@ const txText = (t: NonNullable<D>, cur: string) => `${String(t.cat).toLowerCase(
 
 /** Activity line for a change, in the prototype's wording. Null when the change is not worth logging. */
 export const describeChange = (coll: string, b: D, a: D, cur: string): string | null => {
+  if ((a ?? b)?.lastBy === 'seed') return null; // sample data; rules stop real users writing this value
   switch (coll) {
     case 'transactions':
       return !b ? `Added ${txText(a!, cur)}` : !a ? `Deleted ${txText(b, cur)} of ${fdate(b.date)}` : `Edited ${txText(a, cur)}`;

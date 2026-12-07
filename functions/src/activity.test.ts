@@ -16,3 +16,5 @@ it('words a value update and an instalment paid', () => {
 });
 it('ignores a person editing their own profile', () =>
   expect(describeChange('members', { name: 'A', roles: ['x'] }, { name: 'B', roles: ['x'] }, 'EUR')).toBeNull());
+it('skips records written by the seed script', () =>
+  expect(describeChange('transactions', null, { ...tx, lastBy: 'seed' }, 'EUR')).toBeNull());
