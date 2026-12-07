@@ -20,9 +20,6 @@ export const recompute = async (onlyUid?: string) => {
   const batch = db().batch();
   for (const [uid, a] of Object.entries(out)) batch.set(db().doc(`access/${uid}`), { ...a, updatedAt: FieldValue.serverTimestamp() });
   for (const d of as.docs) if ((!onlyUid || d.id === onlyUid) && !ms.docs.some(m => m.id === d.id)) batch.delete(d.ref);
-  // The rules read this list to refuse removing the last owner.
-  const owners = ms.docs.filter(d => ((d.get('roles') as string[]) ?? []).includes('owner')).map(d => d.id);
-  if (owners.length) batch.set(db().doc('config/app'), { ownerUids: owners }, { merge: true });
   await batch.commit();
 };
 

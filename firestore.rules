@@ -106,20 +106,13 @@ service cloud.firestore {
       allow delete: if admin() && resource.data.get('propCount', 0) == 0;
     }
 
-    function lastOwner(uid) {
-      let owners = get(/databases/$(db)/documents/config/app).data.ownerUids;
-      return owners.hasAll([uid]) && owners.size() == 1;
-    }
-    function dropsOwner(uid) {
-      return resource.data.roles.hasAny(['owner']) && (request.method == 'delete' || !d().roles.hasAny(['owner']));
-    }
     match /members/{uid} {
       allow read: if member();
-      allow update: if (admin() && !(dropsOwner(uid) && lastOwner(uid)))
-        || (request.auth.uid == uid && d().diff(resource.data).affectedKeys().hasOnly(['name', 'phone', 'photoPath', 'notif', 'displayCurrency', 'email', 'updatedAt', 'lastBy'])
-            && text('name', 100) && optText('phone', 40) && (!('displayCurrency' in d()) || d().displayCurrency.matches('^[A-Z]{3}$')));
-      allow delete: if admin() && !(dropsOwner(uid) && lastOwner(uid));
-      allow create: if false; // members come from claimWorkspace and claimInvite
+      // Roles and removals go through the setMemberRoles function, which keeps at least one Owner inside a transaction.
+      allow update: if request.auth.uid == uid
+        && d().diff(resource.data).affectedKeys().hasOnly(['name', 'phone', 'photoPath', 'notif', 'displayCurrency', 'email', 'updatedAt', 'lastBy'])
+        && text('name', 100) && optText('phone', 40) && (!('displayCurrency' in d()) || d().displayCurrency.matches('^[A-Z]{3}$'));
+      allow create, delete: if false;
     }
     match /roles/{r} {
       allow read: if member();

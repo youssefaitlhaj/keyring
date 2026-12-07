@@ -57,12 +57,10 @@ describe('server-only records', () => {
 });
 
 describe('people, roles and portfolios', () => {
-  it('refuses removing the Owner role from the last owner', () => assertFails(updateDoc(doc(o, 'members/o'), { roles: [] })));
-  it('refuses deleting the last owner', () => assertFails(deleteDoc(doc(o, 'members/o'))));
-  it('lets an admin change roles, and drop an owner once another owner exists', async () => {
-    await assertSucceeds(updateDoc(doc(o, 'members/u'), { roles: ['pm', 'owner'] }));
-    await env.withSecurityRulesDisabled(c => updateDoc(doc(c.firestore() as unknown as Firestore, 'config/app'), { ownerUids: ['o', 'u'] }));
-    await assertSucceeds(updateDoc(doc(o, 'members/u'), { roles: ['pm'] }));
+  it('refuses changing roles or removing people from the app; a Function does it in a transaction', async () => {
+    await assertFails(updateDoc(doc(o, 'members/u'), { roles: ['pm', 'owner'] }));
+    await assertFails(updateDoc(doc(o, 'members/o'), { roles: [] }));
+    await assertFails(deleteDoc(doc(o, 'members/u')));
   });
   it('refuses changing the Owner role', () => assertFails(updateDoc(doc(o, 'roles/owner'), { 'levels.lis': 1 })));
   it('lets a person edit their own profile but not their roles', async () => {
