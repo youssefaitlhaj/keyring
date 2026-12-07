@@ -29,10 +29,12 @@ export const claimWorkspace = onCall(async req => {
 export const claimInvite = onCall(async req => {
   const uid = await caller(req), token = req.auth!.token, email = (token.email ?? '').toLowerCase();
   if ((await db().doc(`members/${uid}`).get()).exists) return { ok: true };
+  // Same answer whether the email is unverified or uninvited, so nobody can probe which addresses are invited.
+  const refused = new HttpsError('not-found', 'Ask the owner to invite you, then open the link in the invitation email or sign in with Google');
+  if (!email || !token.email_verified) throw refused;
   const invite = db().doc(`invites/${email}`);
   const snap = await invite.get();
-  if (!email || !snap.exists) throw new HttpsError('not-found', 'Ask the owner to invite you');
-  if (!token.email_verified) throw new HttpsError('failed-precondition', 'Open the link in your invitation email, or sign in with Google');
+  if (!snap.exists) throw refused;
   await db().runTransaction(async t => {
     t.set(db().doc(`members/${uid}`), profile(email, token.name, snap.get('roles') ?? []));
     t.delete(invite);
