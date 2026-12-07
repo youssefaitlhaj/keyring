@@ -9,3 +9,4 @@ test-results/
 playwright-report/
 functions/lib/
 shared/lib/
+e2e/shots/
