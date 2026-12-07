@@ -1,0 +1,18 @@
+import { it, expect } from 'vitest';
+import { describeChange } from './activity';
+
+const tx = { pf: 'por', propId: 'POR-01', date: '2026-11-28', type: 'out', cat: 'Renovation', amount: 642000 };
+it('words a new expense like the prototype', () => expect(describeChange('transactions', null, tx, 'EUR')).toBe('Added renovation expense €6,420'));
+it('words a deleted income', () =>
+  expect(describeChange('transactions', { ...tx, type: 'in', cat: 'Rent', amount: 135000, date: '2026-12-03' }, null, 'EUR')).toBe('Deleted rent income €1,350 of 3 Dec 2026'));
+it('words an upload and a rename', () => {
+  expect(describeChange('documents', null, { name: 'Cleaning invoice November.pdf' }, 'EUR')).toBe('Uploaded Cleaning invoice November.pdf');
+  expect(describeChange('documents', { name: 'a.pdf' }, { name: 'b.pdf' }, 'EUR')).toBe('Renamed a.pdf to b.pdf');
+});
+it('words a value update and an instalment paid', () => {
+  expect(describeChange('properties', { code: 'LIS-03', value: 23800000 }, { code: 'LIS-03', value: 25000000 }, 'EUR')).toBe('Updated value from €238,000 to €250,000');
+  const s = [{ due: '2026-12-20', label: 'Structure complete, 15%', amount: 6300000, paidAt: null }];
+  expect(describeChange('properties', { code: 'ALG-03', sched: s }, { code: 'ALG-03', sched: [{ ...s[0], paidAt: '2026-12-07' }] }, 'EUR')).toBe('Marked Structure complete, 15% paid');
+});
+it('ignores a person editing their own profile', () =>
+  expect(describeChange('members', { name: 'A', roles: ['x'] }, { name: 'B', roles: ['x'] }, 'EUR')).toBeNull());

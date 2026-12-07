@@ -1,0 +1,42 @@
+import { FieldValue } from 'firebase-admin/firestore';
+import { HttpsError, onCall } from 'firebase-functions/v2/https';
+import { logger } from 'firebase-functions/v2';
+import { db, caller } from './db';
+import { recompute } from './access';
+import { fetchRates, saveRates } from './fx';
+
+const profile = (email: string, name: string | undefined, roles: string[]) => ({
+  name: name || email.split('@')[0], email, phone: '', photoPath: null, roles, notif: {}, displayCurrency: 'EUR', status: 'active', createdAt: FieldValue.serverTimestamp(),
+});
+
+/** The first person to sign in becomes Owner. Works once: refused when config/app exists. */
+export const claimWorkspace = onCall(async req => {
+  const uid = await caller(req), email = req.auth!.token.email ?? '';
+  const pf = db().collection('portfolios').doc();
+  await db().runTransaction(async t => {
+    if ((await t.get(db().doc('config/app'))).exists) throw new HttpsError('failed-precondition', 'This workspace already has an owner');
+    t.set(db().doc('config/app'), { ownerUids: [uid], createdAt: FieldValue.serverTimestamp() });
+    t.set(pf, { name: 'My properties', currency: 'EUR', hasTx: false, propCount: 0, createdAt: FieldValue.serverTimestamp() });
+    t.set(db().doc('roles/owner'), { name: 'Owner', levels: { [pf.id]: 3 }, locked: true });
+    t.set(db().doc(`members/${uid}`), profile(email, req.auth!.token.name, ['owner']));
+    t.set(db().doc(`access/${uid}`), { levels: { [pf.id]: 3 }, admin: true, updatedAt: FieldValue.serverTimestamp() });
+  });
+  try { await saveRates(await fetchRates()); } catch (e) { logger.warn('First exchange rate fetch failed; the daily job will retry', e); }
+  return { ok: true };
+});
+
+/** Turns invites/{email} into a member. Needs a verified email, so nobody can claim someone else's invite. */
+export const claimInvite = onCall(async req => {
+  const uid = await caller(req), token = req.auth!.token, email = (token.email ?? '').toLowerCase();
+  if ((await db().doc(`members/${uid}`).get()).exists) return { ok: true };
+  const invite = db().doc(`invites/${email}`);
+  const snap = await invite.get();
+  if (!email || !snap.exists) throw new HttpsError('not-found', 'Ask the owner to invite you');
+  if (!token.email_verified) throw new HttpsError('failed-precondition', 'Open the link in your invitation email, or sign in with Google');
+  await db().runTransaction(async t => {
+    t.set(db().doc(`members/${uid}`), profile(email, token.name, snap.get('roles') ?? []));
+    t.delete(invite);
+  });
+  await recompute(uid);
+  return { ok: true };
+});
