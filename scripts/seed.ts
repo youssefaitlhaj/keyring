@@ -140,10 +140,15 @@ async function commitAll(writes: ((b: WriteBatch) => void)[]) {
   }
 }
 
+// Wiping the emulators fires delete triggers; switched off, they can't touch data written after the wipe.
+const triggers = (on: boolean) => fetch(`http://127.0.0.1:4400/functions/${on ? 'enable' : 'disable'}BackgroundTriggers`, { method: 'PUT' });
+
 export async function seed() {
+  await triggers(false);
   await fetch(`http://127.0.0.1:8080/emulator/v1/projects/${PROJECT}/databases/(default)/documents`, { method: 'DELETE' });
   await fetch(`http://127.0.0.1:9099/emulator/v1/projects/${PROJECT}/accounts`, { method: 'DELETE' });
   await bucket.deleteFiles({ prefix: 'docs/' }).catch(() => undefined);
+  await triggers(true);
 
   const w: ((b: WriteBatch) => void)[] = [];
   w.push(b => b.set(db.doc('config/app'), { ownerUids: ['u1'] }));

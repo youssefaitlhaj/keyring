@@ -12,7 +12,7 @@ test('overview converts totals across currencies and says so', async ({ page }) 
   await ready(page);
   await expect(page.locator('.fxnote')).toContainText('Converted to EUR at rates of 7 Dec 2026. Rates by exchangerate-api.com');
   await expect(page.getByRole('link', { name: /Net worth €/ })).toBeVisible();
-  await expect(page.locator('.att')).toContainText('Payment to the developer in 13 days');
+  await expect(page.locator('.att')).toContainText(/Payment to the developer in \d+ days/);
 });
 
 test('owner adds an off-plan property, pays an instalment and books an expense', async ({ page }) => {

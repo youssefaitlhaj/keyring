@@ -11,6 +11,8 @@ const Components = lazy(() => import('./views/Components'));
 const Overview = lazy(() => import('./views/Overview'));
 const Properties = lazy(() => import('./views/Properties'));
 const Property = lazy(() => import('./views/Property'));
+const Money = lazy(() => import('./views/Money'));
+const Worth = lazy(() => import('./views/Worth'));
 
 function Routed() {
   const { me, props, docs, roles, signOut } = useStore();
@@ -22,6 +24,8 @@ function Routed() {
           <Route path="/" element={<Overview />} />
           <Route path="/properties" element={<Properties />} />
           <Route path="/properties/:code" element={<Property />} />
+          <Route path="/money" element={<Money />} />
+          <Route path="/worth" element={<Worth />} />
           <Route path="*" element={<div className="view"><Head title="Not found" sub="This page doesn't exist" /></div>} />
         </Routes>
       </Suspense>

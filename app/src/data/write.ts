@@ -45,3 +45,11 @@ export async function addBooking(p: Property, b: Omit<Booking, 'id' | 'pf' | 'pr
   await batch.commit();
 }
 export const deleteBooking = (id: string) => deleteDoc(doc(db, 'bookings', id));
+
+/** A new market value, kept as a dated valuation and copied onto the property. */
+export async function addValuation(p: Property, v: { value: number; date: string; source?: string }) {
+  const batch = writeBatch(db), s = stamp();
+  batch.set(doc(collection(db, 'properties', p.id, 'valuations')), { ...clean(v), ...s });
+  batch.update(doc(db, 'properties', p.id), { value: v.value, valuedAt: v.date, ...s });
+  await batch.commit();
+}

@@ -6,7 +6,8 @@ import { db } from './db';
 /** Locks the portfolio's currency once money is recorded in it. */
 export const onTxCreated = onDocumentCreated('transactions/{id}', async e => {
   const pf = e.data?.get('pf');
-  if (pf) await db().doc(`portfolios/${pf}`).update({ hasTx: true });
+  const ref = db().doc(`portfolios/${pf}`);
+  if (pf && !(await ref.get()).get('hasTx')) await ref.update({ hasTx: true }); // once per portfolio, not per transaction
 });
 
 /** Keeps propCount for the delete guard, and removes a deleted property's money, stays, documents and files. */
