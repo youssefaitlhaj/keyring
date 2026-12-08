@@ -1,0 +1,74 @@
+import { test, expect, type Page } from '@playwright/test';
+import { seed } from '../scripts/seed';
+import { db, until, PASSWORD, PROJECT } from './admin';
+import { signIn, ready } from './ui';
+
+test.describe.configure({ mode: 'serial' });
+test.beforeAll(async () => { await seed(); });
+
+const pick = async (page: Page, label: string, option: string) => {
+  await page.getByRole('button', { name: label, exact: true }).click();
+  await page.locator('.pop:popover-open .opt', { hasText: option }).first().click();
+};
+
+test('hiding Porto from Accountant hides its properties and documents from Helena', async ({ page, browser }) => {
+  await signIn(page, 'owner@example.com');
+  await ready(page);
+  await page.goto('/access');
+  await pick(page, 'Accountant on Porto', 'Hidden');
+  await expect(page.locator('#toast')).toContainText('Accountant');
+  const helena = (await db.collection('members').where('email', '==', 'helena.duarte@example.com').get()).docs[0].id;
+  await until(async () => (await db.doc(`access/${helena}`).get()).get('levels.por') === 0);
+
+  const h = await (await browser.newContext()).newPage();
+  await signIn(h, 'helena.duarte@example.com');
+  await ready(h);
+  await h.goto('/properties');
+  await expect(h.locator('.pcard').first()).toBeVisible();
+  await expect(h.locator('.pcard', { hasText: 'POR-' })).toHaveCount(0);
+  const visible = (await db.collection('documents').get()).docs.filter(d => d.get('pf') !== 'por').length;
+  await expect(h.locator('nav a[href="/documents"] .ct')).toHaveText(String(visible));
+
+  // The rules refuse it too, not only the screens
+  const login = await fetch(`http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=fake`, {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'helena.duarte@example.com', password: PASSWORD, returnSecureToken: true }),
+  }).then(r => r.json());
+  const porDoc = (await db.collection('documents').where('pf', '==', 'por').limit(1).get()).docs[0].id;
+  const res = await fetch(`http://127.0.0.1:8080/v1/projects/${PROJECT}/databases/(default)/documents/documents/${porDoc}`, { headers: { authorization: `Bearer ${login.idToken}` } });
+  expect(res.status).toBe(403);
+  expect((await res.json()).error.status).toBe('PERMISSION_DENIED');
+});
+
+test('owner adds a portfolio in pounds; currencies lock once money is recorded', async ({ page }) => {
+  await signIn(page, 'owner@example.com');
+  await ready(page);
+  await page.goto('/access');
+  await page.getByRole('button', { name: 'Add portfolio' }).click();
+  const dlg = page.locator('#dlg');
+  await dlg.locator('[name=name]').fill('London');
+  await pick(page, 'Currency', 'GBP');
+  await dlg.getByRole('button', { name: 'Add portfolio' }).click();
+  const london = page.locator('.pfrow', { hasText: 'London' });
+  await expect(london).toContainText('GBP');
+  await expect(london.getByRole('button', { name: 'Delete London' })).not.toHaveAttribute('aria-disabled', 'true');
+  const lisbon = page.locator('.pfrow', { hasText: 'Lisbon long-term' });
+  await expect(lisbon.getByRole('button', { name: 'Currency of Lisbon long-term' })).toBeDisabled();
+  await expect(lisbon.getByRole('button', { name: 'Delete Lisbon long-term' })).toHaveAttribute('aria-disabled', 'true');
+});
+
+test('owner invites a person, who appears as invited until they sign in', async ({ page }) => {
+  await signIn(page, 'owner@example.com');
+  await ready(page);
+  await page.goto('/access');
+  await page.getByRole('button', { name: 'Invite person' }).click();
+  const dlg = page.locator('#dlg');
+  await dlg.locator('[name=name]').fill('Sofia Lopes');
+  await dlg.locator('[name=email]').fill('Sofia.Lopes@example.com');
+  await dlg.getByRole('button', { name: 'Send invite' }).click();
+  await expect(dlg.locator('.err')).toHaveText('Tick at least one role');
+  await dlg.getByLabel(/^Accountant/).check();
+  await dlg.getByRole('button', { name: 'Send invite' }).click();
+  await expect(page.locator('#toast')).toHaveText('Invite emailed to Sofia.Lopes@example.com');
+  await expect(page.locator('tr', { hasText: 'sofia.lopes@example.com · invited' })).toContainText('Accountant');
+  expect((await db.doc('invites/sofia.lopes@example.com').get()).get('roles')).toEqual(['acc']);
+});

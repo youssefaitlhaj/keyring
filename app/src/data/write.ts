@@ -1,6 +1,8 @@
 import { collection, deleteDoc, doc, serverTimestamp, setDoc, updateDoc, writeBatch } from 'firebase/firestore';
-import { todayISO, type Booking, type Doc, type Property, type Tx } from '@keyring/shared';
-import { auth, db } from '../firebase';
+import { todayISO, type Booking, type Doc, type Level, type Property, type Tx } from '@keyring/shared';
+import { httpsCallable } from 'firebase/functions';
+import { sendSignInLinkToEmail } from 'firebase/auth';
+import { auth, db, fns } from '../firebase';
 import { upload } from './files';
 
 /** Every change says who made it; the rules check lastBy is the signed-in person. */
@@ -53,3 +55,24 @@ export async function addValuation(p: Property, v: { value: number; date: string
   batch.update(doc(db, 'properties', p.id), { value: v.value, valuedAt: v.date, ...s });
   await batch.commit();
 }
+
+/* People, roles and portfolios: the rules allow these only to someone with Full on every portfolio. */
+export const setRoleLevel = (roleId: string, name: string, pf: string, level: Level) =>
+  updateDoc(doc(db, 'roles', roleId), { name, [`levels.${pf}`]: level, ...stamp() });
+
+/** Records the invite, then emails a sign-in link; the invite becomes a member when they sign in with that email. */
+export async function invite(email: string, name: string, roles: string[]) {
+  const e = email.trim().toLowerCase();
+  await setDoc(doc(db, 'invites', e), { email: e, name, roles, ...stamp() });
+  await sendSignInLinkToEmail(auth, e, { url: location.origin + '/', handleCodeInApp: true });
+}
+export const revokeInvite = (email: string) => deleteDoc(doc(db, 'invites', email));
+/** Roles change through a function that refuses to leave the workspace without an Owner. */
+export const updateMember = (uid: string, roles: string[]) => httpsCallable(fns, 'setMemberRoles')({ uid, roles });
+export const removeMember = (uid: string) => httpsCallable(fns, 'setMemberRoles')({ uid, roles: null });
+
+export async function savePortfolio(p: { id?: string; name: string; currency: string }) {
+  if (p.id) return updateDoc(doc(db, 'portfolios', p.id), { name: p.name, currency: p.currency, ...stamp() });
+  await setDoc(doc(collection(db, 'portfolios')), { name: p.name, currency: p.currency, hasTx: false, propCount: 0, ...stamp() });
+}
+export const deletePortfolio = (id: string) => deleteDoc(doc(db, 'portfolios', id));

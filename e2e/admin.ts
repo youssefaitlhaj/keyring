@@ -15,15 +15,8 @@ export const bucket = () => getStorage().bucket();
 export const PASSWORD = 'keyring-dev-1';
 
 /** Empties Firestore and Auth in the emulators. */
-// Wiping the emulators fires delete triggers; switched off, they can't touch data written after the wipe.
-const triggers = (on: boolean) => fetch(`http://127.0.0.1:4400/functions/${on ? 'enable' : 'disable'}BackgroundTriggers`, { method: 'PUT' });
 
-export async function reset() {
-  await triggers(false);
-  await fetch(`http://127.0.0.1:8080/emulator/v1/projects/${PROJECT}/databases/(default)/documents`, { method: 'DELETE' });
-  await fetch(`http://127.0.0.1:9099/emulator/v1/projects/${PROJECT}/accounts`, { method: 'DELETE' });
-  await triggers(true);
-}
+export { wipe as reset } from '../scripts/seed';
 export const user = (email: string, displayName: string) => adminAuth.createUser({ email, displayName, password: PASSWORD, emailVerified: true });
 
 /** Waits until a Function has written something, e.g. an access record. */

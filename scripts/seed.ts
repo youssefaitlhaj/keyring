@@ -140,22 +140,34 @@ async function commitAll(writes: ((b: WriteBatch) => void)[]) {
   }
 }
 
-// Wiping the emulators fires delete triggers; switched off, they can't touch data written after the wipe.
-const triggers = (on: boolean) => fetch(`http://127.0.0.1:4400/functions/${on ? 'enable' : 'disable'}BackgroundTriggers`, { method: 'PUT' });
-
-export async function seed() {
-  await triggers(false);
+const hub = (on: boolean) => fetch(`http://127.0.0.1:4400/functions/${on ? 'enable' : 'disable'}BackgroundTriggers`, { method: 'PUT' });
+/**
+ * Empties Firestore and Auth. Wiping fires delete triggers, which would then change data written after it,
+ * so triggers are off meanwhile. Turning them back on reloads every function: wait until one answers again.
+ */
+export async function wipe() {
+  await hub(false);
   await fetch(`http://127.0.0.1:8080/emulator/v1/projects/${PROJECT}/databases/(default)/documents`, { method: 'DELETE' });
   await fetch(`http://127.0.0.1:9099/emulator/v1/projects/${PROJECT}/accounts`, { method: 'DELETE' });
+  await hub(true);
+  for (let i = 0; i < 60; i++) {
+    const r = await fetch(`http://127.0.0.1:5001/${PROJECT}/europe-west1/claimWorkspace`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"data":{}}' }).catch(() => null);
+    if (r?.status === 401) return; // loaded: it refuses a caller who isn't signed in
+    await new Promise(res => setTimeout(res, 500));
+  }
+  throw new Error('Functions did not come back after the wipe');
+}
+
+export async function seed() {
+  await wipe();
   await bucket.deleteFiles({ prefix: 'docs/' }).catch(() => undefined);
-  await triggers(true);
 
   const w: ((b: WriteBatch) => void)[] = [];
   w.push(b => b.set(db.doc('config/app'), { ownerUids: ['u1'] }));
   w.push(b => b.set(db.doc('config/fx'), { base: 'EUR', date: TODAY, rates: { EUR: 1, USD: 1.05, GBP: 0.86, MAD: 10.8, CHF: 0.94 }, source: 'exchangerate-api.com' }));
-  for (const [id, r] of Object.entries(ROLES)) w.push(b => b.set(db.doc(`roles/${id}`), r));
-  for (const p of PORTFOLIOS) w.push(b => b.set(db.doc(`portfolios/${p.id}`), { name: p.name, currency: p.currency, hasTx: false, propCount: 0, createdAt: Timestamp.now() }));
-  for (const u of USERS) w.push(b => b.set(db.doc(`members/${u.uid}`), { name: u.name, email: u.email, phone: '', photoPath: null, roles: u.roles, notif: { week: true, rent: true }, displayCurrency: 'EUR', status: 'active' }));
+  for (const [id, r] of Object.entries(ROLES)) w.push(b => b.set(db.doc(`roles/${id}`), { ...r, lastBy: by }));
+  for (const p of PORTFOLIOS) w.push(b => b.set(db.doc(`portfolios/${p.id}`), { name: p.name, currency: p.currency, hasTx: false, propCount: 0, createdAt: Timestamp.now(), lastBy: by }));
+  for (const u of USERS) w.push(b => b.set(db.doc(`members/${u.uid}`), { name: u.name, email: u.email, phone: '', photoPath: null, roles: u.roles, notif: { week: true, rent: true }, displayCurrency: 'EUR', lastBy: by, status: 'active' }));
   await commitAll(w);
   for (const u of USERS) await auth.createUser({ uid: u.uid, email: u.email, displayName: u.name, password: PASSWORD, emailVerified: true });
 
