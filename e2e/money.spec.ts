@@ -63,3 +63,17 @@ test('updating a value changes net worth by the difference', async ({ page }) =>
   await expect(page.locator('#toast')).toHaveText('LIS-03 now valued at €250k');
   await expect.poll(async () => cents(await total.innerText()) - before).toBe(1_200_000);
 });
+
+test('calendar shows the month and filters by kind', async ({ page }) => {
+  await signIn(page, 'owner@example.com');
+  await ready(page);
+  await page.goto('/calendar');
+  await expect(page.locator('#main h1')).toHaveText('December 2026');
+  await expect(page.locator('.cday[aria-label^="20 Dec 2026"]')).toContainText('ALG-03 Payment');
+  await expect(page.locator('.cday[aria-label^="3 Dec 2026"]')).toContainText('LIS-02 Rent overdue');
+  await expect(page.locator('.cg .ev.stay').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Guest stays' }).click();
+  await expect(page.locator('.cg .ev.stay')).toHaveCount(0);
+  await page.locator('.cday[aria-label^="20 Dec 2026"]').click();
+  await expect(page.locator('.agenda')).toContainText('Lagos Bay Villas, lot 12');
+});
