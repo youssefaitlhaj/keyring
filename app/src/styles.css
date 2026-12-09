@@ -376,7 +376,7 @@ dialog.viewer{width:100vw;height:100dvh;margin:0;border:0;border-radius:0}
 .auth .card{width:min(420px,100%);padding:32px;display:grid;gap:12px}
 .auth .brand{padding:0;margin-bottom:12px}
 .auth h1{font:500 28px/34px var(--display)}
-.auth .fields{display:grid;gap:12px;margin-top:8px}
+.auth .fields{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:8px;padding:0;max-height:none;overflow:visible}
 .auth .btn{width:100%;justify-content:center}
 .auth .err:empty{display:none}
 .or{display:flex;align-items:center;gap:12px;color:var(--mute);font-size:13px}

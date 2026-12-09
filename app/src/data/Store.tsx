@@ -3,7 +3,8 @@ import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import { collection, doc, limit, onSnapshot, orderBy, query, where, type DocumentData, type Query } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import type { Booking, Doc, Fx, Level, Portfolio, Property, Role, Tx } from '@keyring/shared';
-import { auth, db, fns } from '../firebase';
+import { getDownloadURL, ref } from 'firebase/storage';
+import { auth, db, fns, storage } from '../firebase';
 
 export type Member = { id: string; name: string; email: string; phone?: string; photoPath?: string | null; photoUrl?: string; roles: string[]; notif?: Record<string, boolean>; displayCurrency?: string };
 export type Activity = { id: string; at?: { toDate(): Date }; uid: string | null; name: string; pf: string | null; propId: string | null; text: string };
@@ -112,10 +113,26 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return () => u.forEach(f => f());
   }, [ready, key, s.admin]);
 
+  // Profile photos: resolve each member's photoPath to a download URL. The key includes updatedAt so a replaced photo refetches.
+  const [photos, setPhotos] = useState<Record<string, string>>({});
+  const photoKey = (m: Member & { updatedAt?: { seconds: number } }) => (m.photoPath ? `${m.photoPath}@${m.updatedAt?.seconds ?? 0}` : '');
+  useEffect(() => {
+    for (const m of [...s.members, ...(s.me ? [s.me] : [])]) {
+      const k = photoKey(m);
+      if (k && !(k in photos)) {
+        setPhotos(x => ({ ...x, [k]: '' }));
+        getDownloadURL(ref(storage, m.photoPath!)).then(u => setPhotos(x => ({ ...x, [k]: u })), () => undefined);
+      }
+    }
+  }, [s.members, s.me]); // eslint-disable-line react-hooks/exhaustive-deps
+  const withPhoto = (m: Member) => ({ ...m, photoUrl: photos[photoKey(m)] || undefined });
+
   const value = useMemo<Store>(() => {
     const pfMap = Object.fromEntries(s.portfolios.map(p => [p.id, p]));
     return {
       ...s,
+      me: s.me && withPhoto(s.me),
+      members: s.members.map(withPhoto),
       level: pf => s.levels[pf] ?? 0,
       curOf: pf => pfMap[pf]?.currency ?? 'EUR',
       pfName: pf => pfMap[pf]?.name ?? '',
@@ -125,6 +142,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       displayCur: s.me?.displayCurrency || 'EUR',
       signOut: () => signOut(auth),
     };
-  }, [s, scope]);
+  }, [s, scope, photos]); // eslint-disable-line react-hooks/exhaustive-deps
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

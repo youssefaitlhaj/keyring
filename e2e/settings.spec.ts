@@ -1,0 +1,53 @@
+import { test, expect } from '@playwright/test';
+import { seed } from '../scripts/seed';
+import { signIn, ready } from './ui';
+
+test.describe.configure({ mode: 'serial' });
+test.beforeAll(async () => { await seed(); });
+
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGNk+M/AwMDAxMDAwMDAAAANHQEDK+mmyAAAAABJRU5ErkJggg==', 'base64');
+
+test('profile photo shows in the sidebar', async ({ page }) => {
+  await signIn(page, 'owner@example.com');
+  await ready(page);
+  await page.goto('/settings');
+  await page.locator('[name=photo]').setInputFiles({ name: 'me.png', mimeType: 'image/png', buffer: PNG });
+  await expect(page.locator('#toast')).toHaveText('Photo updated');
+  await expect(page.locator('.side .dd-btn img.av')).toHaveAttribute('src', /^http/);
+});
+
+test('display currency converts the totals', async ({ page }) => {
+  await signIn(page, 'owner@example.com');
+  await ready(page);
+  await page.goto('/settings');
+  await page.getByRole('button', { name: 'Display currency', exact: true }).click();
+  await page.locator('.pop:popover-open .opt[data-v=USD]').click();
+  await page.getByRole('button', { name: 'Save profile' }).click();
+  await expect(page.locator('#toast')).toHaveText('Profile saved');
+  await page.goto('/');
+  await expect(page.locator('.fxnote')).toContainText('Converted to USD');
+  await expect(page.getByRole('link', { name: /Net worth US\$/ })).toBeVisible();
+});
+
+test('dark theme persists across a reload', async ({ page }) => {
+  await signIn(page, 'owner@example.com');
+  await ready(page);
+  await page.goto('/settings');
+  await page.getByRole('radio', { name: 'Dark' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.reload();
+  await ready(page);
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+});
+
+test('a wrong current password is refused', async ({ page }) => {
+  await signIn(page, 'owner@example.com');
+  await ready(page);
+  await page.goto('/settings');
+  const f = page.locator('form.pw');
+  await f.locator('[name=cur]').fill('not-my-password');
+  await f.locator('[name=pw]').fill('a-new-password-1');
+  await f.locator('[name=pw2]').fill('a-new-password-1');
+  await f.getByRole('button', { name: 'Change password' }).click();
+  await expect(f.locator('.err')).toHaveText('The current password is wrong');
+});

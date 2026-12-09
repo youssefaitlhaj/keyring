@@ -24,3 +24,13 @@ export const upload = async (path: string, f: File) => {
 };
 export const blob = (path: string) => getBlob(ref(storage, path));
 export const remove = (path: string) => deleteObject(ref(storage, path)).catch(e => { if (e.code !== 'storage/object-not-found') throw e; });
+
+/** Your profile photo, at the one path the Storage rules let you write. */
+export async function uploadAvatar(uid: string, f: File) {
+  const type = typeOf(f);
+  if (!['image/png', 'image/jpeg', 'image/webp'].includes(type)) throw new Error('Use a PNG, JPG or WebP photo');
+  if (f.size > 5 * 1024 * 1024) throw new Error('The photo is over 5 MB');
+  const path = `users/${uid}/avatar`;
+  await uploadBytes(ref(storage, path), f, { contentType: type });
+  return path;
+}

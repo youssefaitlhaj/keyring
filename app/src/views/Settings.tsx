@@ -1,0 +1,110 @@
+import { useState, type ReactNode } from 'react';
+import { EmailAuthProvider, reauthenticateWithCredential, updatePassword, verifyBeforeUpdateEmail } from 'firebase/auth';
+import { Monitor, Moon, Sun } from 'lucide-react';
+import { auth } from '../firebase';
+import { useStore } from '../data/Store';
+import { uploadAvatar } from '../data/files';
+import { updateProfile } from '../data/write';
+import { errorText } from '../ui/Dialog';
+import { Dropdown } from '../ui/Dropdown';
+import { Avatar, Head } from '../ui/bits';
+import { toast } from '../ui/Toast';
+import { setTheme, useTheme, type Theme } from '../theme';
+import { View } from './common';
+
+const NOTIF = [['rent', 'Rent not received', 'The day after rent is due and nothing has arrived'], ['docs', 'Documents about to expire', '60 days before insurance, licences or certificates run out'],
+  ['pay', 'Payments to developers', '30 days before each instalment is due'], ['week', 'Weekly summary', 'Every Monday: money in, money out and what needs attention']] as const;
+const THEMES: [Theme, typeof Sun, string][] = [['light', Sun, 'Light'], ['dark', Moon, 'Dark'], ['system', Monitor, 'System']];
+const Row = ({ t, d, children }: { t: string; d: ReactNode; children: ReactNode }) => <section className="srow"><div><h2>{t}</h2><p>{d}</p></div><div className="card">{children}</div></section>;
+const Mini = ({ k }: { k: string }) => <span className="mini" style={{ colorScheme: k }}><i /><b /><b /><b /><u /></span>;
+const wrongPw = (e: unknown) => ['auth/wrong-password', 'auth/invalid-credential', 'auth/invalid-login-credentials'].includes((e as { code?: string }).code ?? '');
+
+export default function Settings() {
+  const { me, roles, fx } = useStore(), theme = useTheme(), user = auth.currentUser!;
+  const [cur, setCur] = useState(me?.displayCurrency ?? 'EUR'), [err, setErr] = useState(''), [pwErr, setPwErr] = useState('');
+  const [notif, setNotif] = useState<Record<string, boolean>>(me?.notif ?? {});
+  if (!me) return null;
+  const hasPw = user.providerData.some(p => p.providerId === 'password');
+  const currencies = ['EUR', ...Object.keys(fx?.rates ?? {}).filter(c => c !== 'EUR').sort()];
+  const roleNames = me.roles.map(r => roles.find(x => x.id === r)?.name ?? r).join(', ');
+  return (
+    <View>
+      <Head title="Settings" sub="Your profile, how Keyring looks and what it emails you about" />
+      <Row t="Profile" d="Your photo and details, as other people on your portfolios see them">
+        <form onSubmit={async e => {
+          e.preventDefault();
+          const f = new FormData(e.currentTarget), name = String(f.get('name') ?? '').trim(), email = String(f.get('email') ?? '').trim(), phone = String(f.get('phone') ?? '').trim();
+          if (!name) return setErr('Enter your name');
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setErr('Enter a valid email');
+          if (phone && !/^\+?[\d\s()-]{6,20}$/.test(phone)) return setErr('Enter a phone number using digits');
+          try {
+            await updateProfile({ name, phone, displayCurrency: cur });
+            setErr('');
+            if (email.toLowerCase() !== (user.email ?? '').toLowerCase()) {
+              await verifyBeforeUpdateEmail(user, email);
+              toast(`We sent a link to ${email}. Your email changes when you open it`);
+            } else toast('Profile saved');
+          } catch (x) { setErr((x as { code?: string }).code === 'auth/requires-recent-login' ? 'Sign out and in again, then change your email' : errorText(x)); }
+        }}>
+          <div className="photo"><Avatar name={me.name} photo={me.photoUrl} cls="lg" /><div>
+            <div className="acts">
+              <label className="btn"><input className="vh" type="file" name="photo" accept="image/png,image/jpeg,image/webp" onChange={async e => {
+                const f = e.target.files?.[0]; e.target.value = '';
+                if (!f) return;
+                try { await updateProfile({ photoPath: await uploadAvatar(user.uid, f) }); toast('Photo updated'); } catch (x) { toast(errorText(x)); }
+              }} />{me.photoPath ? 'Replace photo' : 'Upload photo'}</label>
+              {me.photoPath && <button type="button" className="btn ghost" onClick={() => updateProfile({ photoPath: null }).then(() => toast('Photo removed'))}>Remove</button>}
+            </div>
+            <p className="muted">PNG, JPG or WebP, up to 5 MB</p>
+          </div></div>
+          <div className="fields2">
+            <label>Full name<input className="ctl" name="name" maxLength={60} autoComplete="name" defaultValue={me.name} /></label>
+            <label>Email<input className="ctl" name="email" type="email" autoComplete="email" defaultValue={user.email ?? me.email} /></label>
+            <label>Phone<input className="ctl" name="phone" type="tel" maxLength={20} autoComplete="tel" placeholder="Optional" defaultValue={me.phone} /></label>
+            <label>Display currency<Dropdown label="Display currency" value={cur} onChange={setCur} options={currencies.map(c => ({ v: c, l: c }))} /></label>
+            <label>Roles<span className="ctl ro">{roleNames}</span></label>
+          </div>
+          <p className="muted" style={{ fontSize: 12.5 }}>Totals across portfolios with different currencies are shown in your display currency</p>
+          <p className="err" role="alert">{err}</p>
+          <div className="sfoot"><button className="btn pri">Save profile</button></div>
+        </form>
+      </Row>
+      <Row t="Appearance" d="Light, dark, or the same as your device. Saved in this browser">
+        <div className="themes" role="radiogroup" aria-label="Theme">{THEMES.map(([k, Icon, n]) => (
+          <button key={k} type="button" className="tcard" role="radio" aria-checked={theme === k} onClick={() => setTheme(k)}>
+            <span className="tprev">{k === 'system' ? <><Mini k="light" /><Mini k="dark" /></> : <Mini k={k} />}</span><span className="tl"><Icon />{n}</span>
+          </button>
+        ))}</div>
+      </Row>
+      <Row t="Email notifications" d={<>Sent to {me.email}. Saved now, sent once email delivery is set up</>}>
+        {NOTIF.map(([k, t, d]) => (
+          <label key={k} className="sw nrow"><span><b>{t}</b><small>{d}</small></span>
+            <input type="checkbox" role="switch" checked={!!notif[k]} onChange={e => { const n = { ...notif, [k]: e.target.checked }; setNotif(n); updateProfile({ notif: n }).catch(x => toast(errorText(x))); }} /></label>
+        ))}
+      </Row>
+      <Row t="Password" d={hasPw ? 'At least 10 characters' : 'You sign in with Google or an email link, so there is no password to change'}>
+        {hasPw ? (
+          <form className="pw" onSubmit={async e => {
+            e.preventDefault();
+            const form = e.currentTarget, f = new FormData(form), c = String(f.get('cur')), pw = String(f.get('pw')), pw2 = String(f.get('pw2'));
+            if (pw.length < 10) return setPwErr('Use at least 10 characters');
+            if (pw !== pw2) return setPwErr('The new passwords differ');
+            try {
+              await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email!, c));
+              await updatePassword(user, pw);
+              form.reset(); setPwErr(''); toast('Password changed');
+            } catch (x) { setPwErr(wrongPw(x) ? 'The current password is wrong' : errorText(x)); }
+          }}>
+            <div className="fields2">
+              <label>Current password<input className="ctl" name="cur" type="password" required autoComplete="current-password" /></label><span />
+              <label>New password<input className="ctl" name="pw" type="password" required autoComplete="new-password" /></label>
+              <label>Repeat new password<input className="ctl" name="pw2" type="password" required autoComplete="new-password" /></label>
+            </div>
+            <p className="err" role="alert">{pwErr}</p>
+            <div className="sfoot"><button className="btn">Change password</button></div>
+          </form>
+        ) : <p className="sec">Nothing to change here</p>}
+      </Row>
+    </View>
+  );
+}

@@ -16,6 +16,7 @@ const Worth = lazy(() => import('./views/Worth'));
 const CalendarView = lazy(() => import('./views/CalendarView'));
 const Access = lazy(() => import('./views/Access'));
 const Documents = lazy(() => import('./views/Documents'));
+const Settings = lazy(() => import('./views/Settings'));
 
 function Routed() {
   const { me, props, docs, roles, signOut } = useStore();
@@ -32,6 +33,7 @@ function Routed() {
           <Route path="/calendar" element={<CalendarView />} />
           <Route path="/access" element={<Access />} />
           <Route path="/documents" element={<Documents />} />
+          <Route path="/settings" element={<Settings />} />
           <Route path="*" element={<div className="view"><Head title="Not found" sub="This page doesn't exist" /></div>} />
         </Routes>
       </Suspense>

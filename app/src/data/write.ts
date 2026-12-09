@@ -85,3 +85,7 @@ export async function deleteDocs(list: Doc[]) {
     await deleteDoc(doc(db, 'documents', d.id));
   }
 }
+
+/** Your own member record; the rules allow only these fields. */
+export const updateProfile = (p: Partial<{ name: string; phone: string; email: string; displayCurrency: string; notif: Record<string, boolean>; photoPath: string | null }>) =>
+  updateDoc(doc(db, 'members', auth.currentUser!.uid), { ...p, ...stamp() });
