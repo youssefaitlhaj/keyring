@@ -45,7 +45,7 @@ French opens the app to French-speaking partners and family.
 6. **Property types.**
    - Every property has a type. The starting list is Apartment, House, Villa, Shop, Office, Land, Garage and Building, and the seed gives each sample property one.
    - Admins manage the list in Settings, in a "Property types" card: add, rename, remove. A type in use by a property you can see can't be removed; one used only in portfolios hidden from you shows as "No type" after removal.
-   - The type shows on cards and the property page. The Properties page can filter by it, and it's a column in the CSV.
+   - The type shows on cards and the property page. The Properties page can filter by it.
 7. **French.**
    - Every screen, form, message, toast and email-free notification is available in French. Dates use French month names, and numbers use French formatting (1 234,56 €).
    - The language follows the device the first time, and can be changed in Settings. That choice syncs (item 8).
