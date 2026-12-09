@@ -1,5 +1,5 @@
 import { collection, deleteDoc, doc, serverTimestamp, setDoc, updateDoc, writeBatch } from 'firebase/firestore';
-import { todayISO, type Booking, type Doc, type Level, type Property, type Tx } from '@keyring/shared';
+import { todayISO, type Booking, type Doc, type Fx, type Level, type Property, type Tx } from '@keyring/shared';
 import { httpsCallable } from 'firebase/functions';
 import { sendSignInLinkToEmail } from 'firebase/auth';
 import { auth, db, fns } from '../firebase';
@@ -89,3 +89,6 @@ export async function deleteDocs(list: Doc[]) {
 /** Your own member record; the rules allow only these fields. */
 export const updateProfile = (p: Partial<{ name: string; phone: string; email: string; displayCurrency: string; notif: Record<string, boolean>; photoPath: string | null }>) =>
   updateDoc(doc(db, 'members', auth.currentUser!.uid), { ...p, ...stamp() });
+
+/** Fetches today's rates now (admin only); the daily job does the same at 06:00. */
+export const refreshRates = () => httpsCallable<void, Fx>(fns, 'refreshRatesNow')();

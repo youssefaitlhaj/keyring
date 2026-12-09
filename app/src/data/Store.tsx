@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
-import { collection, doc, limit, onSnapshot, orderBy, query, where, type DocumentData, type Query } from 'firebase/firestore';
+import { clearIndexedDbPersistence, collection, doc, limit, onSnapshot, orderBy, query, terminate, where, type DocumentData, type Query } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import type { Booking, Doc, Fx, Level, Portfolio, Property, Role, Tx } from '@keyring/shared';
 import { getDownloadURL, ref } from 'firebase/storage';
@@ -140,7 +140,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       scope: scope !== 'all' && (s.levels[scope] ?? 0) >= 1 ? scope : 'all',
       setScope,
       displayCur: s.me?.displayCurrency || 'EUR',
-      signOut: () => signOut(auth),
+      // The offline copy may hold portfolios the next person on this browser must not see, so it goes too.
+      // Another open tab keeps the database in use; clearing then fails and that tab's own sign-out clears it.
+      signOut: async () => {
+        await signOut(auth);
+        await terminate(db);
+        await clearIndexedDbPersistence(db).catch(() => undefined);
+        location.assign('/');
+      },
     };
   }, [s, scope, photos]); // eslint-disable-line react-hooks/exhaustive-deps
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

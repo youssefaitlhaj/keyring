@@ -51,3 +51,14 @@ test('a wrong current password is refused', async ({ page }) => {
   await f.getByRole('button', { name: 'Change password' }).click();
   await expect(f.locator('.err')).toHaveText('The current password is wrong');
 });
+
+test('signing out clears the offline copy of the data', async ({ page }) => {
+  await signIn(page, 'owner@example.com');
+  await ready(page);
+  const cached = () => page.evaluate(async () => (await indexedDB.databases()).filter(d => d.name?.startsWith('firestore/')).length);
+  expect(await cached()).toBeGreaterThan(0);
+  await page.locator('.side .dd-btn').last().click();
+  await page.locator('.pop:popover-open .opt[data-v=out]').click();
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+  await expect.poll(cached).toBe(0);
+});

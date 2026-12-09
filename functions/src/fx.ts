@@ -4,7 +4,8 @@ import { logger } from 'firebase-functions/v2';
 import type { Fx } from '@keyring/shared';
 import { db, caller } from './db';
 
-const URL = 'https://open.er-api.com/v6/latest/EUR';
+// FX_URL is set only for the emulated demo project (functions/.env.demo-keyring), so tests never call the internet.
+const URL = process.env.FX_URL || 'https://open.er-api.com/v6/latest/EUR';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const parseRates = (j: any): Fx & { source: string } => {

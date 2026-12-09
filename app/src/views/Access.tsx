@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { collection, onSnapshot } from 'firebase/firestore';
-import { Eye, EyeOff, KeyRound, Pencil, Plus, Trash2, UserPlus } from 'lucide-react';
-import { mergeLevels, viaRole, type Level } from '@keyring/shared';
+import { Eye, EyeOff, KeyRound, Pencil, Plus, RefreshCw, Trash2, UserPlus } from 'lucide-react';
+import { fdate, mergeLevels, viaRole, type Level } from '@keyring/shared';
 import { db } from '../firebase';
 import { useStore, type Member } from '../data/Store';
-import { deletePortfolio, removeMember, revokeInvite, savePortfolio, setRoleLevel } from '../data/write';
+import { deletePortfolio, refreshRates, removeMember, revokeInvite, savePortfolio, setRoleLevel } from '../data/write';
 import { DForm, errorText, useDialog } from '../ui/Dialog';
 import { Dropdown } from '../ui/Dropdown';
 import { Avatar, Head } from '../ui/bits';
@@ -43,8 +43,8 @@ export default function Access() {
           <tbody>{pfs.map(f => (
             <tr key={f.id} className="pfrow">
               <td><b style={{ fontWeight: 500 }}>{f.name}</b></td>
-              <td><div style={{ width: 120 }} data-tip={f.hasTx ? FIXED_TIP : !adm ? adminTip : undefined}>
-                <Dropdown label={`Currency of ${f.name}`} value={f.currency} disabled={!adm || !!f.hasTx}
+              <td><div style={{ width: 120 }} data-tip={f.hasTx || f.propCount ? FIXED_TIP : !adm ? adminTip : undefined}>
+                <Dropdown label={`Currency of ${f.name}`} value={f.currency} disabled={!adm || !!f.hasTx || !!f.propCount}
                   options={[...new Set([...COMMON, f.currency])].map(c => ({ v: c, l: c }))}
                   onChange={c => savePortfolio({ id: f.id, name: f.name, currency: c }).then(() => toast(`${f.name} now in ${c}`), fail)} />
               </div></td>
@@ -56,6 +56,8 @@ export default function Access() {
             </tr>
           ))}</tbody>
         </table></div>
+        <div className="rates"><span className="muted">{s.fx ? `Rates of ${fdate(s.fx.date)}, by exchangerate-api.com. Refreshed every morning` : 'No exchange rates yet'}</span>
+          <Act className="btn sm ghost" ok={adm} tip={adminTip} onClick={() => refreshRates().then(r => toast(`Exchange rates updated to ${fdate(r.data.date)}`), e => toast(errorText(e)))}><RefreshCw />Refresh rates</Act></div>
         <p className="note">Each portfolio keeps its money in its own currency. Totals across portfolios convert at the day's exchange rates.</p>
       </section>
 

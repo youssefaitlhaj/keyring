@@ -72,3 +72,20 @@ test('owner invites a person, who appears as invited until they sign in', async 
   await expect(page.locator('tr', { hasText: 'sofia.lopes@example.com · invited' })).toContainText('Accountant');
   expect((await db.doc('invites/sofia.lopes@example.com').get()).get('roles')).toEqual(['acc']);
 });
+
+test('an admin refreshes the exchange rates by hand', async ({ page }) => {
+  // The emulated functions read rates from FX_URL (functions/.env.demo-keyring), served here instead of the internet.
+  const { createServer } = await import('node:http');
+  const body = JSON.stringify({ result: 'success', time_last_update_unix: Date.UTC(2026, 11, 9) / 1000, rates: { EUR: 1, USD: 1.08, GBP: 0.85, CHF: 0.95, MAD: 10.9 } });
+  const server = createServer((_, res) => { res.setHeader('content-type', 'application/json'); res.end(body); });
+  await new Promise<void>(r => server.listen(4599, '127.0.0.1', r));
+  try {
+    await signIn(page, 'owner@example.com');
+    await ready(page);
+    await page.goto('/access');
+    await expect(page.locator('.rates')).toContainText('Rates of 7 Dec 2026');
+    await page.getByRole('button', { name: 'Refresh rates' }).click();
+    await expect(page.locator('#toast')).toHaveText('Exchange rates updated to 9 Dec 2026');
+    await expect(page.locator('.rates')).toContainText('Rates of 9 Dec 2026');
+  } finally { server.close(); }
+});

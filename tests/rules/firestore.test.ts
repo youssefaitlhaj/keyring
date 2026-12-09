@@ -82,7 +82,11 @@ describe('people, roles and portfolios', () => {
   });
   it('refuses changing a currency once the portfolio has transactions', async () => {
     await assertFails(updateDoc(doc(o, 'portfolios/lis'), { currency: 'USD' }));
-    await assertSucceeds(updateDoc(doc(o, 'portfolios/alg'), { currency: 'USD' }));
+  });
+  it('refuses changing a currency once the portfolio has properties, whose amounts are in it', async () => {
+    await assertFails(updateDoc(doc(o, 'portfolios/alg'), { currency: 'USD' }));
+    await assertSucceeds(setDoc(doc(o, 'portfolios/empty'), { name: 'Empty', currency: 'EUR', hasTx: false, propCount: 0, lastBy: 'o' }));
+    await assertSucceeds(updateDoc(doc(o, 'portfolios/empty'), { currency: 'USD' }));
   });
   it('refuses an invalid currency code', () => assertFails(updateDoc(doc(o, 'portfolios/alg'), { currency: 'dollars' })));
   it('refuses deleting a portfolio that has properties', () => assertFails(deleteDoc(doc(o, 'portfolios/por'))));

@@ -7,12 +7,12 @@ import { Dropdown } from '../ui/Dropdown';
 import { toast } from '../ui/Toast';
 
 export const COMMON = ['EUR', 'USD', 'GBP', 'CHF', 'MAD', 'CAD', 'AUD', 'BRL', 'AED', 'ZAR', 'JPY'];
-export const FIXED_TIP = 'Currency is fixed once a portfolio has transactions';
+export const FIXED_TIP = 'Currency is fixed once a portfolio has properties or transactions';
 
 /** Add a portfolio or rename one. The currency can change only until money is recorded in it. */
 export function PortfolioForm({ pf }: { pf?: Portfolio }) {
   const { fx } = useStore(), start = pf?.currency ?? 'EUR';
-  const [cur, setCur] = useState(COMMON.includes(start) ? start : 'other'), locked = !!pf?.hasTx;
+  const [cur, setCur] = useState(COMMON.includes(start) ? start : 'other'), locked = !!(pf?.hasTx || pf?.propCount);
   return (
     <DForm title={pf ? `Edit ${pf.name}` : 'Add portfolio'} submit={pf ? 'Save' : 'Add portfolio'} onSubmit={async f => {
       const name = String(f.get('name') ?? '').trim(), code = cur === 'other' ? String(f.get('code') ?? '').trim().toUpperCase() : cur;

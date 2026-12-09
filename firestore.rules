@@ -99,10 +99,10 @@ service cloud.firestore {
     match /portfolios/{pf} {
       allow read: if lv(pf) >= 1;
       allow create: if admin() && text('name', 100) && validCurrency() && d().hasTx == false && d().propCount == 0;
-      // hasTx and propCount belong to Functions; the currency is fixed once money is recorded.
+      // hasTx and propCount belong to Functions; the currency is fixed once amounts are stored in it (properties or transactions).
       allow update: if admin() && text('name', 100) && validCurrency()
         && d().diff(resource.data).affectedKeys().hasOnly(['name', 'currency', 'lastBy', 'updatedAt'])
-        && (resource.data.get('hasTx', false) == false || d().currency == resource.data.currency);
+        && ((resource.data.get('hasTx', false) == false && resource.data.get('propCount', 0) == 0) || d().currency == resource.data.currency);
       allow delete: if admin() && resource.data.get('propCount', 0) == 0;
     }
 

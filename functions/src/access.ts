@@ -12,16 +12,16 @@ export const computeAccess = (memberRoles: Record<string, string[]>, roles: Reco
   }));
 
 /** Rewrites access/{uid} for every member, or one. Removes access records of people who are no longer members. */
-export const recompute = async (onlyUid?: string) => {
-  const [rs, ps, ms, as] = await Promise.all(['roles', 'portfolios', 'members', 'access'].map(c => db().collection(c).get()));
-  const roles = Object.fromEntries(rs.docs.map(d => [d.id, { id: d.id, ...d.data() } as Role]));
-  const members = Object.fromEntries(ms.docs.filter(d => !onlyUid || d.id === onlyUid).map(d => [d.id, (d.get('roles') as string[]) ?? []]));
-  const out = computeAccess(members, roles, ps.docs.map(d => d.id));
-  const batch = db().batch();
-  for (const [uid, a] of Object.entries(out)) batch.set(db().doc(`access/${uid}`), { ...a, updatedAt: FieldValue.serverTimestamp() });
-  for (const d of as.docs) if ((!onlyUid || d.id === onlyUid) && !ms.docs.some(m => m.id === d.id)) batch.delete(d.ref);
-  await batch.commit();
-};
+export const recompute = (onlyUid?: string) =>
+  // A transaction, so a run that read before a newer role or member change is retried instead of overwriting the newer result.
+  db().runTransaction(async t => {
+    const [rs, ps, ms, as] = await Promise.all(['roles', 'portfolios', 'members', 'access'].map(c => t.get(db().collection(c))));
+    const roles = Object.fromEntries(rs.docs.map(d => [d.id, { id: d.id, ...d.data() } as Role]));
+    const members = Object.fromEntries(ms.docs.filter(d => !onlyUid || d.id === onlyUid).map(d => [d.id, (d.get('roles') as string[]) ?? []]));
+    const out = computeAccess(members, roles, ps.docs.map(d => d.id));
+    for (const [uid, a] of Object.entries(out)) t.set(db().doc(`access/${uid}`), { ...a, updatedAt: FieldValue.serverTimestamp() });
+    for (const d of as.docs) if ((!onlyUid || d.id === onlyUid) && !ms.docs.some(m => m.id === d.id)) t.delete(d.ref);
+  });
 
 export const onRoleWritten = onDocumentWritten('roles/{id}', () => recompute());
 
