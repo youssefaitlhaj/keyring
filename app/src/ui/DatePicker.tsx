@@ -15,7 +15,7 @@ export function DatePicker({ value, onChange, label, min, max, optional, name }:
     <div className="dp">
       {name && <input type="hidden" name={name} value={value} />}
       <button ref={btn} type="button" className="ctl dp-btn" aria-haspopup="dialog" aria-expanded="false" aria-label={label} onClick={toggle}>
-        <span className={`dp-val${value ? '' : ' empty'}`}>{value ? fdate(value) : 'Pick a date'}</span><Calendar />
+        <span className={`dp-val${value ? '' : ' unset'}`}>{value ? fdate(value) : 'Pick a date'}</span><Calendar />
       </button>
       <div ref={pop} className="pop" popover="auto" role="dialog" aria-label={label}>
         {open && <CalendarGrid value={value} min={min} max={max} optional={optional} autoFocus

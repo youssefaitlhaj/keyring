@@ -3,7 +3,7 @@ import { todayISO, type Booking, type Doc, type Level, type Property, type Tx } 
 import { httpsCallable } from 'firebase/functions';
 import { sendSignInLinkToEmail } from 'firebase/auth';
 import { auth, db, fns } from '../firebase';
-import { upload } from './files';
+import { remove, upload } from './files';
 
 /** Every change says who made it; the rules check lastBy is the signed-in person. */
 const stamp = () => ({ lastBy: auth.currentUser!.uid, updatedAt: serverTimestamp() });
@@ -76,3 +76,12 @@ export async function savePortfolio(p: { id?: string; name: string; currency: st
   await setDoc(doc(collection(db, 'portfolios')), { name: p.name, currency: p.currency, hasTx: false, propCount: 0, ...stamp() });
 }
 export const deletePortfolio = (id: string) => deleteDoc(doc(db, 'portfolios', id));
+
+export const updateDocMeta = (id: string, m: { name: string; cat: string; expires: string | null }) => updateDoc(doc(db, 'documents', id), { ...m, ...stamp() });
+/** The file goes first: a record without a file would show a broken preview, a file without a record is only clutter. */
+export async function deleteDocs(list: Doc[]) {
+  for (const d of list) {
+    if (d.path) await remove(d.path);
+    await deleteDoc(doc(db, 'documents', d.id));
+  }
+}

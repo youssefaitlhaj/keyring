@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Eye, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ArrowLeft, Eye, Pencil, Plus, Trash2, Upload } from 'lucide-react';
 import {
   addMonths, days, fdate, fmon, fmt, grossYield, io, monthName, nextInst, occupancy, overdue, owed, paid, pl, series,
   short, signed, status, todayISO, viaRole, worth, type Property as P,
@@ -15,6 +15,8 @@ import { toast } from '../ui/Toast';
 import { PropertyForm } from '../forms/PropertyForm';
 import { BookingForm } from '../forms/BookingForm';
 import { Ledger } from './Ledger';
+import { DocTable } from './Documents';
+import { UploadForm } from '../forms/UploadForm';
 import { ActPill, Act, AddTxButton, LV, lockTip, useLabel, View } from './common';
 
 const Dl = ({ rows }: { rows: [string, ReactNode][] }) => <dl className="dl">{rows.map(([k, v]) => <div key={k} style={{ display: 'contents' }}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>;
@@ -103,7 +105,10 @@ export default function Property() {
     </View>
   );
   if (tab === 'docs') return (
-    <View>{top}<section className="card">{docs.length ? <ul className="plain">{docs.map(d => <li key={d.id}>{d.name} <span className="muted">· {d.cat} · {fdate(d.date)}</span></li>)}</ul> : <p className="sec">No documents yet</p>}</section></View>
+    <View>{top}<section className="card">
+      <div className="ch"><h2>Documents</h2><Act className="btn sm" ok={!locked} tip={tip} onClick={() => open(<UploadForm props={[p]} />)}><Upload />Upload</Act></div>
+      <DocTable docs={docs} showProp={false} />
+    </section></View>
   );
   if (tab === 'activity') return (
     <View>{top}<section className="card">{log.length ? <div className="log">{log.map(x => <div key={x.id}><time>{x.at ? x.at.toDate().toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : 'Just now'}</time><span><b style={{ fontWeight: 600 }}>{x.name}</b> {x.text}</span></div>)}</div> : <p className="sec">No changes recorded yet</p>}</section></View>
