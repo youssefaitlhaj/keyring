@@ -61,7 +61,12 @@ Do these once, in this order:
    ```sh
    npm run deploy              # builds, then deploys rules, indexes, functions and hosting
    ```
-7. **Sign in straight away.** The first person to sign in becomes the Owner, and the workspace starts with one portfolio, "My properties", in euros. Invite everyone else from **People and access**. Each invite emails a sign-in link, and invited people can also sign in with Google using the invited address.
+7. **Let the browser read stored files.** The document viewer and downloads fetch files straight from Storage, and the bucket refuses that until it allows your site. In `storage.cors.json`, replace `YOUR-PROJECT` with your project id, and add your own domain if you use one. Then run:
+   ```sh
+   gcloud storage buckets update gs://YOUR-PROJECT.firebasestorage.app --cors-file=storage.cors.json
+   ```
+   The bucket name is shown at the top of Storage in the console.
+8. **Sign in straight away.** The first person to sign in becomes the Owner, and the workspace starts with one portfolio, "My properties", in euros. Invite everyone else from **People and access**. Each invite emails a sign-in link, and invited people can also sign in with Google using the invited address.
 
 After a code change, run `npm run deploy` again. Installed copies of the app update themselves the next time they're opened.
 

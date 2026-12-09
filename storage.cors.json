@@ -1,0 +1,7 @@
+[
+  {
+    "origin": ["https://YOUR-PROJECT.web.app", "https://YOUR-PROJECT.firebaseapp.com"],
+    "method": ["GET"],
+    "maxAgeSeconds": 3600
+  }
+]

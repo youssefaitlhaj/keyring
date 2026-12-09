@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { seed } from '../scripts/seed';
 import { signIn, ready } from './ui';
+import { db } from './admin';
 
 test.describe.configure({ mode: 'serial' });
 test.beforeAll(async () => { await seed(); });
@@ -76,4 +77,18 @@ test('calendar shows the month and filters by kind', async ({ page }) => {
   await expect(page.locator('.cg .ev.stay')).toHaveCount(0);
   await page.locator('.cday[aria-label^="20 Dec 2026"]').click();
   await expect(page.locator('.agenda')).toContainText('Lagos Bay Villas, lot 12');
+});
+
+test('a portfolio without a rate is left out and named; with no rates at all, no mixed total is shown', async ({ page }) => {
+  const fx = db.doc('config/fx'), saved = (await fx.get()).data()!;
+  await fx.set({ ...saved, rates: { EUR: 1, USD: 1.05, GBP: 0.86, CHF: 0.94 } });
+  await signIn(page, 'owner@example.com');
+  await ready(page);
+  await expect(page.locator('.fxnote')).toContainText('No exchange rate for MAD yet, so Marrakech is left out');
+  await page.goto('/money');
+  await expect(page.locator('.pl')).not.toContainText('Marrakech');
+  await fx.delete();
+  await expect(page.locator('.fxnote')).toHaveText('Exchange rates not loaded yet. Pick a single portfolio to see its figures');
+  await expect(page.locator('.pl')).toHaveCount(0);
+  await fx.set(saved);
 });
