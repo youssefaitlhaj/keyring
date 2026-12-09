@@ -71,6 +71,9 @@ describe('people, roles and portfolios', () => {
   it('lets a person edit their own profile but not their roles', async () => {
     await assertSucceeds(updateDoc(doc(u, 'members/u'), { name: 'Rui A.', displayCurrency: 'USD' }));
     await assertFails(updateDoc(doc(u, 'members/u'), { roles: ['owner'] }));
+    // After choosing their own password a person clears the flag; nobody sets it on themselves.
+    await assertSucceeds(updateDoc(doc(u, 'members/u'), { mustChangePassword: false }));
+    await assertFails(updateDoc(doc(u, 'members/u'), { mustChangePassword: true }));
   });
   it('stops non-admins managing roles or invites', async () => {
     await assertFails(updateDoc(doc(u, 'roles/pm'), { 'levels.alg': 3 }));

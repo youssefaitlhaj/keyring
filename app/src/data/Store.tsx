@@ -6,7 +6,7 @@ import type { Booking, Doc, Fx, Level, Portfolio, Property, Role, Tx } from '@ke
 import { getDownloadURL, ref } from 'firebase/storage';
 import { auth, db, fns, storage } from '../firebase';
 
-export type Member = { id: string; name: string; email: string; phone?: string; photoPath?: string | null; photoUrl?: string; roles: string[]; notif?: Record<string, boolean>; displayCurrency?: string };
+export type Member = { id: string; name: string; email: string; phone?: string; photoPath?: string | null; photoUrl?: string; roles: string[]; notif?: Record<string, boolean>; displayCurrency?: string; mustChangePassword?: boolean };
 export type Activity = { id: string; at?: { toDate(): Date }; uid: string | null; name: string; pf: string | null; propId: string | null; text: string };
 export type Phase = 'loading' | 'signedOut' | 'joining' | 'noInvite' | 'settingUp' | 'ready';
 

@@ -61,5 +61,6 @@ export const errorText = (x: unknown) => {
   const code = (x as { code?: string })?.code ?? '';
   if (code.endsWith('permission-denied')) return 'Your access does not allow this';
   if (code.endsWith('unavailable')) return 'You are offline. Try again when connected';
-  return (x as Error)?.message || 'Something went wrong. Try again';
+  // The Functions SDK appends the HTTP status, as in "... [409]"; people only need the sentence.
+  return (x as Error)?.message?.replace(/ \[\d{3}\]$/, '') || 'Something went wrong. Try again';
 };

@@ -10,7 +10,7 @@ const nameOf = (data: unknown, token: Record<string, unknown>) => {
   const n = (data as { name?: unknown })?.name;
   return typeof n === 'string' && n.trim() ? n.trim().slice(0, 100) : (token.name as string | undefined);
 };
-const profile = (email: string, name: string | undefined, roles: string[]) => ({
+export const profile = (email: string, name: string | undefined, roles: string[]) => ({
   name: name || email.split('@')[0], email, phone: '', photoPath: null, roles, notif: {}, displayCurrency: 'EUR', status: 'active', createdAt: FieldValue.serverTimestamp(),
 });
 

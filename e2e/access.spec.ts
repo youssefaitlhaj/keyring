@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { seed } from '../scripts/seed';
-import { db, until, PASSWORD, PROJECT } from './admin';
+import { adminAuth, db, until, PASSWORD, PROJECT } from './admin';
 import { signIn, ready } from './ui';
 
 test.describe.configure({ mode: 'serial' });
@@ -60,7 +60,7 @@ test('owner invites a person, who appears as invited until they sign in', async 
   await signIn(page, 'owner@example.com');
   await ready(page);
   await page.goto('/access');
-  await page.getByRole('button', { name: 'Invite person' }).click();
+  await page.getByRole('button', { name: 'Add person' }).click();
   const dlg = page.locator('#dlg');
   await dlg.locator('[name=name]').fill('Sofia Lopes');
   await dlg.locator('[name=email]').fill('Sofia.Lopes@example.com');
@@ -88,4 +88,76 @@ test('an admin refreshes the exchange rates by hand', async ({ page }) => {
     await expect(page.locator('#toast')).toHaveText('Exchange rates updated to 9 Dec 2026');
     await expect(page.locator('.rates')).toContainText('Rates of 9 Dec 2026');
   } finally { server.close(); }
+});
+
+test('owner creates an account with a password, and the person picks their own at first sign-in', async ({ page, browser }) => {
+  await signIn(page, 'owner@example.com');
+  await ready(page);
+  await page.goto('/access');
+  await page.getByRole('button', { name: 'Add person' }).click();
+  const dlg = page.locator('#dlg');
+  await dlg.getByRole('radio', { name: 'Set a password now' }).check();
+  await dlg.locator('[name=name]').fill('Marta Reis');
+  await dlg.locator('[name=email]').fill('Marta@example.com');
+  await dlg.getByLabel(/^Accountant/).check();
+  await dlg.locator('[name=password]').fill('short');
+  await dlg.getByRole('button', { name: 'Create account' }).click();
+  await expect(dlg.locator('.err')).toHaveText('Use at least 10 characters for the password');
+  await dlg.locator('[name=password]').fill('first-pass-123');
+  await expect(dlg.getByRole('checkbox', { name: 'Ask them to choose their own password when they first sign in' })).toBeChecked();
+  await dlg.getByRole('button', { name: 'Create account' }).click();
+  await expect(page.locator('#toast')).toHaveText('Account created for marta@example.com');
+  await expect(page.locator('tr', { hasText: 'Marta Reis' })).toContainText('Accountant');
+
+  const marta = await browser.newPage();
+  await signIn(marta, 'marta@example.com', 'first-pass-123');
+  await expect(marta.getByRole('heading', { name: 'Choose a new password' })).toBeVisible();
+  await marta.locator('[name=pw]').fill('martas-own-pass');
+  await marta.locator('[name=pw2]').fill('martas-other-pass');
+  await marta.getByRole('button', { name: 'Save password' }).click();
+  await expect(marta.locator('.err')).toHaveText('The new passwords differ');
+  await marta.locator('[name=pw2]').fill('martas-own-pass');
+  await marta.getByRole('button', { name: 'Save password' }).click();
+  await ready(marta);
+  await marta.locator('.side .dd-btn').last().click();
+  await marta.locator('.pop:popover-open .opt[data-v=out]').click();
+  await expect(marta.getByRole('heading', { name: 'Sign in' })).toBeVisible(); // sign-out clears the offline copy, then reloads
+  await signIn(marta, 'marta@example.com', 'martas-own-pass');
+  await ready(marta);
+  await marta.close();
+});
+
+test('an account is created ready to use when no password change is asked, and an existing email is refused', async ({ page, browser }) => {
+  await signIn(page, 'owner@example.com');
+  await ready(page);
+  await page.goto('/access');
+  await page.getByRole('button', { name: 'Add person' }).click();
+  const dlg = page.locator('#dlg');
+  await dlg.getByRole('radio', { name: 'Set a password now' }).check();
+  await dlg.locator('[name=name]').fill('Paulo');
+  await dlg.locator('[name=email]').fill('paulo@example.com');
+  await dlg.getByLabel(/^Holiday host/).check();
+  await dlg.locator('[name=password]').fill('paulos-pass-123');
+  await dlg.getByRole('checkbox', { name: 'Ask them to choose their own password when they first sign in' }).uncheck();
+  await dlg.getByRole('button', { name: 'Create account' }).click();
+  await expect(page.locator('#toast')).toHaveText('Account created for paulo@example.com');
+
+  const paulo = await browser.newPage();
+  await signIn(paulo, 'paulo@example.com', 'paulos-pass-123');
+  await ready(paulo);
+  await paulo.close();
+
+  // An email that is already a member, then one that signs in elsewhere but is not a member, are both refused.
+  await page.getByRole('button', { name: 'Add person' }).click();
+  await dlg.getByRole('radio', { name: 'Set a password now' }).check();
+  await dlg.locator('[name=name]').fill('Paulo again');
+  await dlg.locator('[name=email]').fill('paulo@example.com');
+  await dlg.getByLabel(/^Holiday host/).check();
+  await dlg.locator('[name=password]').fill('another-pass-123');
+  await dlg.getByRole('button', { name: 'Create account' }).click();
+  await expect(dlg.locator('.err')).toHaveText('Someone already has that email');
+  await adminAuth.createUser({ email: 'stranger@example.com', password: 'strangers-pass-1' });
+  await dlg.locator('[name=email]').fill('stranger@example.com');
+  await dlg.getByRole('button', { name: 'Create account' }).click();
+  await expect(dlg.locator('.err')).toHaveText('An account with that email already exists. Invite it instead, so they keep their own password');
 });

@@ -87,8 +87,11 @@ export async function deleteDocs(list: Doc[]) {
 }
 
 /** Your own member record; the rules allow only these fields. */
-export const updateProfile = (p: Partial<{ name: string; phone: string; email: string; displayCurrency: string; notif: Record<string, boolean>; photoPath: string | null }>) =>
+export const updateProfile = (p: Partial<{ name: string; phone: string; email: string; displayCurrency: string; notif: Record<string, boolean>; photoPath: string | null; mustChangePassword: false }>) =>
   updateDoc(doc(db, 'members', auth.currentUser!.uid), { ...p, ...stamp() });
 
 /** Fetches today's rates now (admin only); the daily job does the same at 06:00. */
 export const refreshRates = () => httpsCallable<void, Fx>(fns, 'refreshRatesNow')();
+
+/** Admin only: a sign-in account with a password, a member at once. */
+export const createAccount = (a: { email: string; password: string; name: string; roles: string[]; mustChange: boolean }) => httpsCallable(fns, 'createAccount')(a);

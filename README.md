@@ -66,9 +66,18 @@ Do these once, in this order:
    gcloud storage buckets update gs://YOUR-PROJECT.firebasestorage.app --cors-file=storage.cors.json
    ```
    The bucket name is shown at the top of Storage in the console.
-8. **Sign in straight away.** The first person to sign in becomes the Owner, and the workspace starts with one portfolio, "My properties", in euros. Invite everyone else from **People and access**. Each invite emails a sign-in link, and invited people can also sign in with Google using the invited address.
+8. **Sign in straight away.** Open your site, choose **Create one**, and sign up with your own email and a password. The first person to sign in becomes the Owner, with Full access on everything, and the workspace starts with one portfolio, "My properties", in euros. Then add everyone else from **People and access** with **Add person** (see below).
 
 After a code change, run `npm run deploy` again. Installed copies of the app update themselves the next time they're opened.
+
+## Adding people
+
+Admins (people with Full access on every portfolio, such as the Owner) add people from **People and access**, using **Add person**. Tick the roles the person gets, then choose how they sign in:
+
+- **Email them a sign-in link.** Keyring emails an invitation. The person opens it, or signs in with Google using that address, and their roles apply.
+- **Set a password now.** The account is created at once, with the email as the username and the password you type, which you pass on to them. Leave **Ask them to choose their own password when they first sign in** ticked, and they must replace it before they can see anything. If they forget their password later, **Forgot password** on the sign-in screen emails them a reset link.
+
+An email that already has a Keyring sign-in can't get a second account. Invite it instead, so the person keeps their own password.
 
 ## Currencies
 

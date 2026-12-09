@@ -32,7 +32,7 @@ export default function Access() {
   return (
     <View>
       <Head title="People and access" sub={`Each person has one or more roles. Each role sets one of four levels per portfolio. When roles disagree, the most generous level wins. ${ex}`}>
-        <Act className="btn pri" ok={adm} tip="Only someone with Full access on every portfolio can invite people" onClick={() => open(<PersonForm />)}><UserPlus />Invite person</Act>
+        <Act className="btn pri" ok={adm} tip="Only someone with Full access on every portfolio can add people" onClick={() => open(<PersonForm />)}><UserPlus />Add person</Act>
       </Head>
       <div className="lvls">{LD.map(([Icon, n, d]) => <div className="card" key={n}><h3><Icon />{n}</h3><p>{d}</p></div>)}</div>
 

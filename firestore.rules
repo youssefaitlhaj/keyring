@@ -110,7 +110,9 @@ service cloud.firestore {
       allow read: if member();
       // Roles and removals go through the setMemberRoles function, which keeps at least one Owner inside a transaction.
       allow update: if request.auth.uid == uid
-        && d().diff(resource.data).affectedKeys().hasOnly(['name', 'phone', 'photoPath', 'notif', 'displayCurrency', 'email', 'updatedAt', 'lastBy'])
+        && d().diff(resource.data).affectedKeys().hasOnly(['name', 'phone', 'photoPath', 'notif', 'displayCurrency', 'email', 'mustChangePassword', 'updatedAt', 'lastBy'])
+        // A password change asked for by an admin is cleared by the person, never set by them.
+        && (!d().diff(resource.data).affectedKeys().hasAny(['mustChangePassword']) || d().mustChangePassword == false)
         && text('name', 100) && optText('phone', 40) && (!('displayCurrency' in d()) || d().displayCurrency.matches('^[A-Z]{3}$'));
       allow create, delete: if false;
     }

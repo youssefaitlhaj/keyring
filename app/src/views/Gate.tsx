@@ -1,5 +1,9 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import { updatePassword } from 'firebase/auth';
+import { auth } from '../firebase';
 import { useStore } from '../data/Store';
+import { updateProfile } from '../data/write';
+import { errorText } from '../ui/Dialog';
 import SignIn from './SignIn';
 import { Mark } from '../ui/Shell';
 
@@ -7,9 +11,37 @@ const Notice = ({ title, children }: { title: string; children?: ReactNode }) =>
   <div className="auth"><div className="card"><div className="brand"><Mark />Keyring</div><h1>{title}</h1>{children}</div></div>
 );
 
+/** An admin set this person's first password and asked them to replace it before going further. */
+function ChoosePassword() {
+  const { user, signOut } = useStore(), [err, setErr] = useState('');
+  return (
+    <Notice title="Choose a new password">
+      <p className="sec">Your account was set up with a temporary password. Pick your own to continue</p>
+      <form className="fields" noValidate onSubmit={async e => {
+        e.preventDefault();
+        const f = new FormData(e.currentTarget), pw = String(f.get('pw')), pw2 = String(f.get('pw2'));
+        if (pw.length < 10) return setErr('Use at least 10 characters');
+        if (pw !== pw2) return setErr('The new passwords differ');
+        try {
+          await updatePassword(auth.currentUser!, pw);
+          await updateProfile({ mustChangePassword: false });
+        } catch (x) {
+          setErr((x as { code?: string }).code === 'auth/requires-recent-login' ? 'Sign out, sign in again with the temporary password, then choose yours' : errorText(x));
+        }
+      }}>
+        <label>New password<input className="ctl" name="pw" type="password" autoComplete="new-password" /></label>
+        <label>Repeat new password<input className="ctl" name="pw2" type="password" autoComplete="new-password" /></label>
+        <p className="err" role="alert">{err}</p>
+        <button className="btn pri">Save password</button>
+      </form>
+      <p className="sec">Signed in as {user?.email} · <button type="button" className="lnk" onClick={signOut}>Sign out</button></p>
+    </Notice>
+  );
+}
+
 /** Shows sign-in, the joining states, or the app once this person's access is known. */
 export function Gate({ children }: { children: ReactNode }) {
-  const { phase, error, signOut, user } = useStore();
+  const { phase, error, signOut, user, me } = useStore();
   if (phase === 'loading') return <p className="empty">Loading</p>;
   if (phase === 'signedOut') return <SignIn />;
   if (phase === 'joining' || phase === 'settingUp') return <Notice title="Setting up your access"><p className="sec">This takes a few seconds</p></Notice>;
@@ -21,5 +53,6 @@ export function Gate({ children }: { children: ReactNode }) {
         <button className="btn" onClick={signOut}>Sign out</button>
       </Notice>
     );
+  if (me?.mustChangePassword) return <ChoosePassword />;
   return <>{children}</>;
 }
