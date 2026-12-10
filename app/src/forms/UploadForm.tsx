@@ -25,7 +25,7 @@ export function UploadForm({ props, initial }: { props: Property[]; initial?: st
       <label className="full">Property<Dropdown label="Property" value={p.id} onChange={setPid} options={props.map(x => ({ v: x.id, l: `${x.code} ${x.name}` }))} /></label>
       <label>Category<Dropdown label="Category" value={cat} onChange={setCat} options={DOC_CATS.map(c => ({ v: c, l: c }))} /></label>
       <label>Expires<DatePicker label="Expires" value={expires} onChange={setExpires} optional /></label>
-      <FileField name="files" multiple onFiles={fs => setN(fs.length)} />
+      <FileField name="files" required multiple onFiles={fs => setN(fs.length)} />
     </DForm>
   );
 }

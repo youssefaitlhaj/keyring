@@ -11,3 +11,4 @@ playwright-report/
 functions/lib/
 shared/lib/
 e2e/shots/
+firebase.test.json

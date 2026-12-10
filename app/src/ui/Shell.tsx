@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { Building2, CalendarDays, FolderOpen, Landmark, LayoutDashboard, Monitor, Moon, Settings, ShieldCheck, Sun, SwatchBook, Wallet } from 'lucide-react';
+import { Building2, CalendarDays, FolderOpen, Landmark, LayoutDashboard, Monitor, Moon, Settings, ShieldCheck, Sun, Wallet } from 'lucide-react';
 import { setTheme, useTheme, type Theme } from '../theme';
 import { Dropdown } from './Dropdown';
 import { Avatar } from './bits';
@@ -37,7 +37,6 @@ export function Shell({ children, counts = {}, me, onSignOut }: {
           </nav>
           <div className="side-f">
             <nav className="nav sub" aria-label="More">
-              {import.meta.env.DEV && <NavLink to="/ui" aria-label="Components"><SwatchBook /><span>Components</span></NavLink>}
               <NavLink to="/settings" aria-label="Settings"><Settings /><span>Settings</span></NavLink>
             </nav>
             <div className="seg icons" role="group" aria-label="Theme">

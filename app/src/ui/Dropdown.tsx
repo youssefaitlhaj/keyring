@@ -5,10 +5,11 @@ import { place, isOpen, watchPopover } from './popover';
 export type Opt = { v: string; l: string; html?: ReactNode; sub?: string; g?: string };
 
 /** The prototype's custom select: a button and a popover list, keyboard friendly. */
-export function Dropdown({ value, options, onChange, label, className = '', name, disabled }: {
-  value: string; options: Opt[]; onChange: (v: string) => void; label: string; className?: string; name?: string; disabled?: boolean;
+export function Dropdown({ value, options, onChange, label, className = '', name, disabled, required }: {
+  value: string; options: Opt[]; onChange: (v: string) => void; label: string; className?: string; name?: string; disabled?: boolean; required?: boolean;
 }) {
   const btn = useRef<HTMLButtonElement>(null), pop = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (value) btn.current?.removeAttribute('aria-invalid'); }, [value]); // a chosen value clears the required mark
   const cur = options.find(o => o.v === value) ?? options[0];
   useEffect(() => watchPopover(pop.current!, btn.current!), []);
   const toggle = () => {
@@ -31,7 +32,7 @@ export function Dropdown({ value, options, onChange, label, className = '', name
   };
   return (
     <div className={`dd ${className}`}>
-      {name && <input type="hidden" name={name} value={cur?.v ?? ''} />}
+      {(name || required) && <input type="hidden" name={name} value={cur?.v ?? ''} data-req={required || undefined} />}
       <button ref={btn} type="button" className="ctl dd-btn" aria-haspopup="listbox" aria-expanded="false" aria-label={label} disabled={disabled}
         onClick={toggle} onKeyDown={e => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); toggle(); } }}>
         <span className="dd-val">{cur ? cur.html ?? cur.l : ''}</span><ChevronsUpDown className="chev" />

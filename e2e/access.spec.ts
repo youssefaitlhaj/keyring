@@ -30,11 +30,11 @@ test('hiding Porto from Accountant hides its properties and documents from Helen
   await expect(h.locator('nav a[href="/documents"] .ct')).toHaveText(String(visible));
 
   // The rules refuse it too, not only the screens
-  const login = await fetch(`http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=fake`, {
+  const login = await fetch(`http://${process.env.FIREBASE_AUTH_EMULATOR_HOST}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=fake`, {
     method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'helena.duarte@example.com', password: PASSWORD, returnSecureToken: true }),
   }).then(r => r.json());
   const porDoc = (await db.collection('documents').where('pf', '==', 'por').limit(1).get()).docs[0].id;
-  const res = await fetch(`http://127.0.0.1:8080/v1/projects/${PROJECT}/databases/(default)/documents/documents/${porDoc}`, { headers: { authorization: `Bearer ${login.idToken}` } });
+  const res = await fetch(`http://${process.env.FIRESTORE_EMULATOR_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/documents/${porDoc}`, { headers: { authorization: `Bearer ${login.idToken}` } });
   expect(res.status).toBe(403);
   expect((await res.json()).error.status).toBe('PERMISSION_DENIED');
 });

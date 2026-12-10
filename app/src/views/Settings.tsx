@@ -5,7 +5,7 @@ import { auth } from '../firebase';
 import { useStore } from '../data/Store';
 import { uploadAvatar } from '../data/files';
 import { updateProfile } from '../data/write';
-import { errorText } from '../ui/Dialog';
+import { REQUIRED, clearMark, errorText, markMissing } from '../ui/Dialog';
 import { Dropdown } from '../ui/Dropdown';
 import { Avatar, Head } from '../ui/bits';
 import { toast } from '../ui/Toast';
@@ -31,8 +31,9 @@ export default function Settings() {
     <View>
       <Head title="Settings" sub="Your profile, how Keyring looks and what it emails you about" />
       <Row t="Profile" d="Your photo and details, as other people on your portfolios see them">
-        <form onSubmit={async e => {
+        <form noValidate onInput={clearMark} onChange={clearMark} onSubmit={async e => {
           e.preventDefault();
+          if (markMissing(e.currentTarget)) return setErr(REQUIRED);
           const f = new FormData(e.currentTarget), name = String(f.get('name') ?? '').trim(), email = String(f.get('email') ?? '').trim(), phone = String(f.get('phone') ?? '').trim();
           if (!name) return setErr('Enter your name');
           if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setErr('Enter a valid email');
@@ -58,8 +59,8 @@ export default function Settings() {
             <p className="muted">PNG, JPG or WebP, up to 5 MB</p>
           </div></div>
           <div className="fields2">
-            <label>Full name<input className="ctl" name="name" maxLength={60} autoComplete="name" defaultValue={me.name} /></label>
-            <label>Email<input className="ctl" name="email" type="email" autoComplete="email" defaultValue={user.email ?? me.email} /></label>
+            <label>Full name<input className="ctl" name="name" required maxLength={60} autoComplete="name" defaultValue={me.name} /></label>
+            <label>Email<input className="ctl" name="email" required type="email" autoComplete="email" defaultValue={user.email ?? me.email} /></label>
             <label>Phone<input className="ctl" name="phone" type="tel" maxLength={20} autoComplete="tel" placeholder="Optional" defaultValue={me.phone} /></label>
             <label>Display currency<Dropdown label="Display currency" value={cur} onChange={setCur} options={currencies.map(c => ({ v: c, l: c }))} /></label>
             <label>Roles<span className="ctl ro">{roleNames}</span></label>
@@ -84,8 +85,9 @@ export default function Settings() {
       </Row>
       <Row t="Password" d={hasPw ? 'At least 10 characters' : 'You sign in with Google or an email link, so there is no password to change'}>
         {hasPw ? (
-          <form className="pw" onSubmit={async e => {
+          <form className="pw" noValidate onInput={clearMark} onChange={clearMark} onSubmit={async e => {
             e.preventDefault();
+            if (markMissing(e.currentTarget)) return setPwErr(REQUIRED);
             const form = e.currentTarget, f = new FormData(form), c = String(f.get('cur')), pw = String(f.get('pw')), pw2 = String(f.get('pw2'));
             if (pw.length < 10) return setPwErr('Use at least 10 characters');
             if (pw !== pw2) return setPwErr('The new passwords differ');

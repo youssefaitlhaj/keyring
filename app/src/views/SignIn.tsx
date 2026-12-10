@@ -5,6 +5,7 @@ import {
 } from 'firebase/auth';
 import { auth } from '../firebase';
 import { Mark } from '../ui/Shell';
+import { REQUIRED, clearMark, markMissing } from '../ui/Dialog';
 
 const MSG: Record<string, string> = {
   'auth/invalid-credential': 'The email or password is wrong',
@@ -36,6 +37,7 @@ export default function SignIn() {
 
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (markMissing(e.currentTarget)) return setErr(REQUIRED);
     const f = new FormData(e.currentTarget), pw = String(f.get('pw') ?? ''), name = String(f.get('name') ?? '').trim();
     if (!/^\S+@\S+\.\S+$/.test(email)) return setErr('Enter a valid email address');
     if (mode === 'link') return run(async () => { await signInWithEmailLink(auth, email, location.href); history.replaceState(null, '', '/'); });
@@ -60,10 +62,10 @@ export default function SignIn() {
         <div className="brand"><Mark />Keyring</div>
         <h1>{mode === 'up' ? 'Create your account' : mode === 'link' ? 'Confirm your email' : 'Sign in'}</h1>
         <p className="sec">{mode === 'link' ? 'Enter the email address the invitation was sent to' : 'Your properties, money and documents, shared with the people you choose'}</p>
-        <form className="fields" onSubmit={submit} noValidate>
-          {mode === 'up' && <label>Your name<input className="ctl" name="name" autoComplete="name" /></label>}
-          <label>Email<input className="ctl" type="email" name="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value.trim())} /></label>
-          {mode !== 'link' && <label>Password<input className="ctl" type="password" name="pw" autoComplete={mode === 'up' ? 'new-password' : 'current-password'} /></label>}
+        <form className="fields" onSubmit={submit} onInput={clearMark} noValidate>
+          {mode === 'up' && <label>Your name<input className="ctl" name="name" required autoComplete="name" /></label>}
+          <label>Email<input className="ctl" type="email" name="email" required autoComplete="email" value={email} onChange={e => setEmail(e.target.value.trim())} /></label>
+          {mode !== 'link' && <label>Password<input className="ctl" type="password" name="pw" required autoComplete={mode === 'up' ? 'new-password' : 'current-password'} /></label>}
           <p className="err" role="alert">{err}</p>
           {note && <p className="sec" role="status">{note}</p>}
           <button className="btn pri" disabled={busy}>{mode === 'up' ? 'Create account' : mode === 'link' ? 'Continue' : 'Sign in'}</button>

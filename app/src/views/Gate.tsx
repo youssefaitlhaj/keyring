@@ -3,7 +3,7 @@ import { updatePassword } from 'firebase/auth';
 import { auth } from '../firebase';
 import { useStore } from '../data/Store';
 import { updateProfile } from '../data/write';
-import { errorText } from '../ui/Dialog';
+import { REQUIRED, clearMark, errorText, markMissing } from '../ui/Dialog';
 import SignIn from './SignIn';
 import { Mark } from '../ui/Shell';
 
@@ -17,8 +17,9 @@ function ChoosePassword() {
   return (
     <Notice title="Choose a new password">
       <p className="sec">Your account was set up with a temporary password. Pick your own to continue</p>
-      <form className="fields" noValidate onSubmit={async e => {
+      <form className="fields" noValidate onInput={clearMark} onSubmit={async e => {
         e.preventDefault();
+        if (markMissing(e.currentTarget)) return setErr(REQUIRED);
         const f = new FormData(e.currentTarget), pw = String(f.get('pw')), pw2 = String(f.get('pw2'));
         if (pw.length < 10) return setErr('Use at least 10 characters');
         if (pw !== pw2) return setErr('The new passwords differ');
@@ -29,8 +30,8 @@ function ChoosePassword() {
           setErr((x as { code?: string }).code === 'auth/requires-recent-login' ? 'Sign out, sign in again with the temporary password, then choose yours' : errorText(x));
         }
       }}>
-        <label>New password<input className="ctl" name="pw" type="password" autoComplete="new-password" /></label>
-        <label>Repeat new password<input className="ctl" name="pw2" type="password" autoComplete="new-password" /></label>
+        <label>New password<input className="ctl" name="pw" required type="password" autoComplete="new-password" /></label>
+        <label>Repeat new password<input className="ctl" name="pw2" required type="password" autoComplete="new-password" /></label>
         <p className="err" role="alert">{err}</p>
         <button className="btn pri">Save password</button>
       </form>

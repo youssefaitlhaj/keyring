@@ -9,7 +9,7 @@
   ],
   "scripts": {
     "test": "vitest run",
-    "test:rules": "firebase emulators:exec --only firestore,storage \"vitest run --config tests/rules/vitest.config.ts\"",
+    "test:rules": "node scripts/test-config.mjs && firebase --config firebase.test.json emulators:exec --only firestore,storage \"vitest run --config tests/rules/vitest.config.ts\"",
     "dev": "npm run build -w functions && firebase emulators:exec --ui --only auth,firestore,storage,functions \"npm run dev -w app\"",
     "emulators": "firebase emulators:start --only auth,firestore,storage,functions",
     "seed": "tsx scripts/seed.ts",

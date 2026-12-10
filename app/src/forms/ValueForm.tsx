@@ -17,8 +17,8 @@ export function ValueForm({ p }: { p: Property }) {
       await addValuation(p, { value, date, source: String(f.get('source') ?? '').trim() || undefined });
       toast(`${p.code} now valued at ${short(value, cur)}`);
     }}>
-      <MoneyField name="value" label="Current value" cur={cur} value={p.value} />
-      <label>Valued on<DatePicker label="Valued on" value={date} onChange={setDate} /></label>
+      <MoneyField name="value" label="Current value" cur={cur} value={p.value} required />
+      <label>Valued on<DatePicker label="Valued on" value={date} onChange={setDate} required /></label>
       <label className="full">Source<input className="ctl" name="source" maxLength={80} placeholder="Optional, such as a bank valuation" /></label>
     </DForm>
   );

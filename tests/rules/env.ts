@@ -7,8 +7,8 @@ export const PDF = { contentType: 'application/pdf' };
 export const setup = async () => {
   const env = await initializeTestEnvironment({
     projectId: 'demo-keyring',
-    firestore: { rules: readFileSync('firestore.rules', 'utf8'), host: '127.0.0.1', port: 8080 },
-    storage: { rules: readFileSync('storage.rules', 'utf8'), host: '127.0.0.1', port: 9199 },
+    firestore: { rules: readFileSync('firestore.rules', 'utf8'), host: '127.0.0.1', port: Number(process.env.FIRESTORE_EMULATOR_HOST?.split(':')[1] ?? 8080) },
+    storage: { rules: readFileSync('storage.rules', 'utf8'), host: '127.0.0.1', port: Number(process.env.FIREBASE_STORAGE_EMULATOR_HOST?.split(':')[1] ?? 9199) },
   });
   await env.clearFirestore();
   await env.withSecurityRulesDisabled(async c => {

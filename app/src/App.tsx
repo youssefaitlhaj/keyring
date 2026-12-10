@@ -1,5 +1,5 @@
-import { lazy, Suspense } from 'react';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { lazy, Suspense, useEffect } from 'react';
+import { BrowserRouter, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
 import { Shell, NAV } from './ui/Shell';
 import { DialogHost } from './ui/Dialog';
 import { Toaster } from './ui/Toast';
@@ -19,7 +19,9 @@ const Documents = lazy(() => import('./views/Documents'));
 const Settings = lazy(() => import('./views/Settings'));
 
 function Routed() {
-  const { me, props, docs, roles, signOut } = useStore();
+  const { me, props, docs, roles, signOut } = useStore(), { pathname } = useLocation(), how = useNavigationType();
+  // A new page opens at the top; Back and Forward (POP) keep the browser's own scroll position.
+  useEffect(() => { if (how !== 'POP') window.scrollTo(0, 0); }, [pathname]); // eslint-disable-line react-hooks/exhaustive-deps
   const sub = me?.roles.map(r => roles.find(x => x.id === r)?.name).filter(Boolean).join(', ');
   return (
     <Shell counts={{ [NAV[1][0]]: props.length, [NAV[5][0]]: docs.length }} me={me ? { name: me.name, photo: me.photoUrl, sub } : undefined} onSignOut={signOut}>

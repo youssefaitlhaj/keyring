@@ -142,8 +142,8 @@ async function commitAll(writes: ((b: WriteBatch) => void)[]) {
 
 /** Empties Firestore and Auth. run.sh gives each spec file fresh emulators, so no triggers are queued on what this deletes. */
 export async function wipe() {
-  await fetch(`http://127.0.0.1:8080/emulator/v1/projects/${PROJECT}/databases/(default)/documents`, { method: 'DELETE' });
-  await fetch(`http://127.0.0.1:9099/emulator/v1/projects/${PROJECT}/accounts`, { method: 'DELETE' });
+  await fetch(`http://${process.env.FIRESTORE_EMULATOR_HOST}/emulator/v1/projects/${PROJECT}/databases/(default)/documents`, { method: 'DELETE' });
+  await fetch(`http://${process.env.FIREBASE_AUTH_EMULATOR_HOST}/emulator/v1/projects/${PROJECT}/accounts`, { method: 'DELETE' });
 }
 
 export async function seed() {

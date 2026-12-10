@@ -16,8 +16,10 @@ export const storage = getStorage(app);
 export const fns = getFunctions(app, 'europe-west1');
 
 if (local) {
-  connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
-  connectFirestoreEmulator(db, '127.0.0.1', 8080);
-  connectStorageEmulator(storage, '127.0.0.1', 9199);
-  connectFunctionsEmulator(fns, '127.0.0.1', 5001);
+  // Tests run their own emulators on other ports (e2e/ports.ts), passed in by playwright.config.ts.
+  const port = (k: string, d: number) => Number(import.meta.env[`VITE_EMU_${k}`] ?? d);
+  connectAuthEmulator(auth, `http://127.0.0.1:${port('AUTH', 9099)}`, { disableWarnings: true });
+  connectFirestoreEmulator(db, '127.0.0.1', port('FIRESTORE', 8080));
+  connectStorageEmulator(storage, '127.0.0.1', port('STORAGE', 9199));
+  connectFunctionsEmulator(fns, '127.0.0.1', port('FUNCTIONS', 5001));
 }

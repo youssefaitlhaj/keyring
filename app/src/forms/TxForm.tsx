@@ -30,10 +30,10 @@ export function TxForm({ props, initial }: { props: Property[]; initial?: string
       await addTx(p, { date, type, cat: c, amount, note: String(f.get('note') ?? '').trim() }, file);
       toast(`${type === 'in' ? 'Income' : 'Expense'} of ${fmt(amount, cur)} added to ${p.code}`);
     }}>
-      <label className="full">Property<Dropdown label="Property" value={p.id} onChange={v => { setPid(v); setCat(defCat(props.find(x => x.id === v))); }} options={props.map(x => ({ v: x.id, l: `${x.code} ${x.name}` }))} /></label>
-      <label>Category<Dropdown label="Category" value={cat} onChange={setCat} options={catOpts} /></label>
+      <label className="full">Property<Dropdown required label="Property" value={p.id} onChange={v => { setPid(v); setCat(defCat(props.find(x => x.id === v))); }} options={props.map(x => ({ v: x.id, l: `${x.code} ${x.name}` }))} /></label>
+      <label>Category<Dropdown label="Category" value={cat} onChange={setCat} options={catOpts} required /></label>
       <MoneyField name="amt" label="Amount" cur={cur} required />
-      <label>Date<DatePicker label="Date" value={date} onChange={setDate} /></label>
+      <label>Date<DatePicker label="Date" value={date} onChange={setDate} required /></label>
       <label>Note<input className="ctl" name="note" maxLength={120} placeholder="Optional" /></label>
       <FileField name="file" label="Attach a receipt or invoice" />
     </DForm>

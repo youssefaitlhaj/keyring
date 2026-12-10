@@ -4,16 +4,17 @@ import { fdate } from '@keyring/shared';
 import { CalendarGrid } from './CalendarGrid';
 import { place, isOpen, watchPopover } from './popover';
 
-export function DatePicker({ value, onChange, label, min, max, optional, name }: {
-  value: string; onChange: (v: string) => void; label: string; min?: string; max?: string; optional?: boolean; name?: string;
+export function DatePicker({ value, onChange, label, min, max, optional, name, required }: {
+  value: string; onChange: (v: string) => void; label: string; min?: string; max?: string; optional?: boolean; name?: string; required?: boolean;
 }) {
   const btn = useRef<HTMLButtonElement>(null), pop = useRef<HTMLDivElement>(null), [open, setOpen] = useState(false);
+  useEffect(() => { if (value) btn.current?.removeAttribute('aria-invalid'); }, [value]); // a chosen value clears the required mark
   useEffect(() => watchPopover(pop.current!, btn.current!, setOpen), []);
   useEffect(() => { if (open) place(pop.current!, btn.current!); }, [open]);
   const toggle = () => (isOpen(pop.current) ? pop.current!.hidePopover() : pop.current!.showPopover());
   return (
     <div className="dp">
-      {name && <input type="hidden" name={name} value={value} />}
+      {(name || required) && <input type="hidden" name={name} value={value} data-req={required || undefined} />}
       <button ref={btn} type="button" className="ctl dp-btn" aria-haspopup="dialog" aria-expanded="false" aria-label={label} onClick={toggle}>
         <span className={`dp-val${value ? '' : ' unset'}`}>{value ? fdate(value) : 'Pick a date'}</span><Calendar />
       </button>

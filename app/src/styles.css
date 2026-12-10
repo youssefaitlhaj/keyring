@@ -390,3 +390,5 @@ dialog.viewer{width:100vw;height:100dvh;margin:0;border:0;border-radius:0}
 .rates{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 20px;border-top:1px solid var(--line);font-size:13px}
 .how{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
 .fields label.ck{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:14px}
+.ctl[aria-invalid=true],.ctl:has(>input[aria-invalid=true]){border-color:var(--neg);box-shadow:0 0 0 1px var(--neg)}
+.file:has(>input[aria-invalid=true]){border-color:var(--neg)}

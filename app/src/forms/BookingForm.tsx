@@ -20,10 +20,10 @@ export function BookingForm({ p }: { p: Property }) {
       await addBooking(p, { checkIn, nights, guest, payout }, addDays(checkIn, nights));
       toast(`Stay added${payout ? `, ${fmt(payout, cur)} payout recorded` : ''}`);
     }}>
-      <label>Check-in<DatePicker label="Check-in" value={checkIn} onChange={setCheckIn} /></label>
-      <label>Nights<input className="ctl" name="nights" type="number" min={1} max={365} step={1} defaultValue={3} /></label>
-      <label>Guest<input className="ctl" name="guest" maxLength={100} /></label>
-      <MoneyField name="payout" label="Payout" cur={cur} />
+      <label>Check-in<DatePicker label="Check-in" value={checkIn} onChange={setCheckIn} required /></label>
+      <label>Nights<input className="ctl" name="nights" required type="number" min={1} max={365} step={1} defaultValue={3} /></label>
+      <label>Guest<input className="ctl" name="guest" required maxLength={100} /></label>
+      <MoneyField name="payout" label="Payout" cur={cur} required />
     </DForm>
   );
 }

@@ -50,9 +50,9 @@ export function PropertyForm({ p }: { p?: Property }) {
       toast(p ? 'Changes saved' : `${code} added`);
       if (!p) nav(`/properties/${encodeURIComponent(code)}`);
     }}>
-      <label className="full">Street address<input className="ctl" name="name" maxLength={80} defaultValue={p?.name} /></label>
+      <label className="full">Street address<input className="ctl" name="name" required maxLength={80} defaultValue={p?.name} /></label>
       <label>Postcode<input className="ctl" name="zip" maxLength={12} defaultValue={p?.zip} /></label>
-      <label>City<input className="ctl" name="city" maxLength={40} defaultValue={p?.city} /></label>
+      <label>City<input className="ctl" name="city" required maxLength={40} defaultValue={p?.city} /></label>
       <label>Portfolio<Dropdown label="Portfolio" value={pf} onChange={setPf} disabled={!!p} options={pfs.map(f => ({ v: f.id, l: f.name, sub: f.currency }))} /></label>
       <label>Stage<Dropdown label="Stage" value={stage} onChange={v => setStage(v as Stage)} options={[
         { v: 'ready', l: 'Delivered', sub: 'Yours and ready to use' }, { v: 'reno', l: 'Renovating', sub: 'Delivered, works under way' }, { v: 'plan', l: 'Not delivered', sub: 'Still paying the developer' }]} /></label>
@@ -69,8 +69,8 @@ export function PropertyForm({ p }: { p?: Property }) {
       <label hidden={letting !== 'longterm'}>Tenant<input className="ctl" name="tenant" maxLength={60} defaultValue={p?.tenant} /></label>
       <label hidden={letting !== 'longterm'}>Lease ends<DatePicker label="Lease ends" value={leaseEnd} onChange={setLeaseEnd} optional /></label>
       <MoneyField name="deposit" label="Deposit held" cur={cur} value={p?.deposit} hidden={letting !== 'longterm'} />
-      <MoneyField name="price" label="Purchase or contract price" cur={cur} value={p?.price} />
-      <MoneyField name="value" label="Current value" cur={cur} value={p?.value} />
+      <MoneyField name="price" label="Purchase or contract price" cur={cur} value={p?.price} required />
+      <MoneyField name="value" label="Current value" cur={cur} value={p?.value} required />
       <MoneyField name="loan" label="Loan balance" cur={cur} value={p?.loan ?? 0} />
       <MoneyField name="loanPay" label="Loan payment a month" cur={cur} value={p?.loanPay ?? 0} />
       <label>Interest rate<span className="ctl affix"><input name="rate" type="text" inputMode="decimal" defaultValue={p?.rate ?? ''} aria-label="Interest rate in percent" /><span className="muted">%</span></span></label>

@@ -28,15 +28,15 @@ export function PersonForm({ m }: { m?: Member }) {
         else { await invite(email, name, rs); toast(`Invite emailed to ${email}`); }
       } catch (e) { return errorText(e); }
     }}>
-      <label>Name<input className="ctl" name="name" maxLength={60} defaultValue={m?.name} readOnly={!!m} /></label>
-      <label>Email<input className="ctl" name="email" type="email" defaultValue={m?.email} readOnly={!!m} /></label>
+      <label>Name<input className="ctl" name="name" required maxLength={60} defaultValue={m?.name} readOnly={!!m} /></label>
+      <label>Email<input className="ctl" name="email" required type="email" defaultValue={m?.email} readOnly={!!m} /></label>
       {!m && <>
         <div className="checks how" role="radiogroup" aria-label="How they sign in">
           <label><input type="radio" name="how" checked={how === 'link'} onChange={() => setHow('link')} />Email them a sign-in link</label>
           <label><input type="radio" name="how" checked={how === 'password'} onChange={() => setHow('password')} />Set a password now</label>
         </div>
         {pw && <>
-          <label>Password<input className="ctl" name="password" type="text" autoComplete="new-password" minLength={10} maxLength={128} spellCheck={false} /></label>
+          <label>Password<input className="ctl" name="password" required type="text" autoComplete="new-password" minLength={10} maxLength={128} spellCheck={false} /></label>
           <label className="full ck"><input type="checkbox" name="mustChange" defaultChecked />Ask them to choose their own password when they first sign in</label>
         </>}
       </>}

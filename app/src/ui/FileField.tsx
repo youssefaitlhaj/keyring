@@ -3,7 +3,7 @@ import { Upload } from 'lucide-react';
 import { ACCEPT } from '../data/files';
 
 /** The prototype's drop-or-choose file box. Dropping onto it fills the input. */
-export function FileField({ name, multiple, label = 'Choose files or drop them here', onFiles }: { name: string; multiple?: boolean; label?: string; onFiles?: (fs: File[]) => void }) {
+export function FileField({ name, multiple, required, label = 'Choose files or drop them here', onFiles }: { name: string; multiple?: boolean; required?: boolean; label?: string; onFiles?: (fs: File[]) => void }) {
   const [names, setNames] = useState(''), [on, setOn] = useState(false);
   const picked = (fl: FileList | null) => { const fs = [...(fl ?? [])]; setNames(fs.map(f => f.name).join(', ')); onFiles?.(fs); };
   return (
@@ -14,7 +14,7 @@ export function FileField({ name, multiple, label = 'Choose files or drop them h
         input.files = e.dataTransfer.files;
         picked(input.files);
       }}>
-      <input className="vh" type="file" name={name} multiple={multiple} accept={ACCEPT} onChange={e => picked(e.target.files)} />
+      <input className="vh" type="file" name={name} required={required} multiple={multiple} accept={ACCEPT} onChange={e => picked(e.target.files)} />
       <Upload /><span>{names || label}</span><small>PDF, photos, Word or Excel, up to 25 MB each</small>
     </label>
   );

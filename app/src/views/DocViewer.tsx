@@ -7,7 +7,7 @@ import { days, fdate, todayISO, type Doc } from '@keyring/shared';
 import { useStore } from '../data/Store';
 import { blob } from '../data/files';
 import { updateDocMeta } from '../data/write';
-import { errorText } from '../ui/Dialog';
+import { REQUIRED, clearMark, errorText, markMissing } from '../ui/Dialog';
 import { Dropdown } from '../ui/Dropdown';
 import { DatePicker } from '../ui/DatePicker';
 import { toast } from '../ui/Toast';
@@ -117,14 +117,15 @@ export function DocViewer({ ids, start, onClose, onDelete }: { ids: string[]; st
 function MetaForm({ d }: { d: Doc }) {
   const [cat, setCat] = useState(d.cat), [exp, setExp] = useState(d.expires ?? ''), [err, setErr] = useState('');
   return (
-    <form className="vform" onSubmit={async e => {
+    <form className="vform" noValidate onInput={clearMark} onSubmit={async e => {
       e.preventDefault();
+      if (markMissing(e.currentTarget)) return setErr(REQUIRED);
       const name = String(new FormData(e.currentTarget).get('name') ?? '').trim();
       if (!name) return setErr('Enter a name');
       try { await updateDocMeta(d.id, { name, cat, expires: exp || null }); setErr(''); toast('Details saved'); } catch (x) { setErr(errorText(x)); }
     }}>
       <h3>Edit</h3>
-      <label>Name<input className="ctl" name="name" maxLength={120} defaultValue={d.name} /></label>
+      <label>Name<input className="ctl" name="name" required maxLength={120} defaultValue={d.name} /></label>
       <label>Category<Dropdown label="Category" value={cat} onChange={setCat} options={DOC_CATS.map(c => ({ v: c, l: c }))} /></label>
       <label>Expires<DatePicker label="Expires" value={exp} onChange={setExp} optional /></label>
       <p className="err" role="alert">{err}</p>

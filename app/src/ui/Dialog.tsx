@@ -25,6 +25,26 @@ export function DialogHost({ children }: { children: ReactNode }) {
   );
 }
 
+export const REQUIRED = 'Fill in the required fields';
+
+/** Marks every empty required control in the form (native `required`, or the hidden `data-req` input of a
+ * Dropdown or DatePicker, whose visible button gets the mark). True when something is missing. */
+export function markMissing(form: HTMLFormElement) {
+  let missing = false;
+  for (const el of form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input[required], textarea[required], input[data-req]')) {
+    if (el.closest('[hidden]')) continue; // not shown for this kind of property
+    const empty = el.type === 'file' ? !(el as HTMLInputElement).files?.length : !el.value.trim();
+    const shown = el.type === 'hidden' ? el.closest('.dd, .dp')?.querySelector('button') : el;
+    if (empty) { missing = true; shown?.setAttribute('aria-invalid', 'true'); }
+  }
+  return missing;
+}
+/** onInput/onChange on a form: a field that has been filled loses its mark. */
+export const clearMark = (e: { target: EventTarget }) => {
+  const el = e.target as HTMLInputElement;
+  if (el.getAttribute?.('aria-invalid') && (el.type === 'file' ? el.files?.length : el.value?.trim())) el.removeAttribute('aria-invalid');
+};
+
 /** The prototype's dialog form. onSubmit returns an error message to show, or nothing to close. */
 export function DForm({ title, submit, danger, onSubmit, children }: {
   title: string; submit: string; danger?: boolean; children: ReactNode;
@@ -33,6 +53,7 @@ export function DForm({ title, submit, danger, onSubmit, children }: {
   const { close } = useDialog(), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
   const go = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (markMissing(e.currentTarget)) return setErr(REQUIRED);
     setBusy(true);
     try {
       const r = await onSubmit(new FormData(e.currentTarget), e.currentTarget);
@@ -45,7 +66,7 @@ export function DForm({ title, submit, danger, onSubmit, children }: {
     }
   };
   return (
-    <form className="dform" onSubmit={go} noValidate>
+    <form className="dform" onSubmit={go} onInput={clearMark} onChange={clearMark} noValidate>
       <header><h2>{title}</h2><button type="button" className="ib" onClick={close} aria-label="Close"><X /></button></header>
       <div className="fields">{children}<p className="err" role="alert">{err}</p></div>
       <footer>
