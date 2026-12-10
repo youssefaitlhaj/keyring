@@ -7,8 +7,8 @@ import { Avatar } from './bits';
 import { t } from '@keyring/shared';
 
 export const NAV = [
-  ['/', LayoutDashboard, t('Overview'), t('Overview')], ['/properties', Building2, t('Properties'), t('Homes')], ['/worth', Landmark, t('Net worth'), t('Worth')],
-  ['/calendar', CalendarDays, t('Calendar'), t('Calendar')], ['/money', Wallet, t('Money'), t('Money')], ['/documents', FolderOpen, t('Documents'), t('Docs')],
+  ['/', LayoutDashboard, t('Overview'), t('Overview|tab')], ['/properties', Building2, t('Properties'), t('Homes')], ['/worth', Landmark, t('Net worth'), t('Worth')],
+  ['/calendar', CalendarDays, t('Calendar'), t('Calendar|tab')], ['/money', Wallet, t('Money'), t('Money')], ['/documents', FolderOpen, t('Documents'), t('Docs')],
   ['/access', ShieldCheck, t('People and access'), t('Access')],
 ] as const;
 const THEMES: [Theme, typeof Sun, string][] = [['light', Sun, t('Light')], ['dark', Moon, t('Dark')], ['system', Monitor, t('System')]];

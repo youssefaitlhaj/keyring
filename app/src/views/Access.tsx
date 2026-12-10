@@ -25,7 +25,7 @@ export default function Access() {
   let ex = '';
   for (const m of s.members) if (!ex && m.roles.length > 1) for (const f of pfs) {
     const ls = m.roles.map(r => byId[r]?.levels[f.id] ?? 0);
-    if (new Set(ls).size > 1) { ex = t('{name} is {v1} on {name2}, so they get {v2} there.', { name: m.name, v1: m.roles.map((r, i) => `${byId[r]?.name} (${LV[ls[i]]})`).join(' and '), name2: f.name, v2: LV[Math.max(...ls)] }); break; }
+    if (new Set(ls).size > 1) { ex = t('{name} is {v1} on {name2}, so they get {v2} there.', { name: m.name, v1: m.roles.map((r, i) => `${byId[r]?.name} (${LV[ls[i]]})`).join(t(' and ')), name2: f.name, v2: LV[Math.max(...ls)] }); break; }
   }
   const confirm = (title: string, text: string, go: () => Promise<unknown>, submit = t('Delete')) => open(<DForm title={title} submit={submit} danger onSubmit={async () => { try { await go(); } catch (e) { return errorText(e); } }}><p className="sec">{text}</p></DForm>);
   const adminTip = t('Only someone with Full access on every portfolio can change this');

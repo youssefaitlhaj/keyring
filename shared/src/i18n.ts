@@ -10,8 +10,11 @@ export const setLang = (l: Lang) => { if (l !== lang) { lang = l; subs.forEach(f
 export const getLang = () => lang;
 export const locale = () => (lang === 'fr' ? 'fr-FR' : 'en-GB');
 
-/** The text in the current language. The English is the key; {name} is filled from vars. */
+/**
+ * The text in the current language. The English is the key; {name} is filled from vars.
+ * A key may end in |context when one English word needs two translations ('Overview|tab'); English drops it.
+ */
 export const t = (en: string, vars?: Record<string, string | number>) => {
-  const s = (lang === 'fr' && fr[en]) || en;
+  const s = (lang === 'fr' && fr[en]) || en.replace(/\|\w+$/, '');
   return vars ? s.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m)) : s;
 };

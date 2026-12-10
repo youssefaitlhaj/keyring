@@ -22,6 +22,9 @@ it('t fills placeholders and falls back to English', () => {
   expect(t('A sentence nobody translated, {n}', { n: 3 })).toBe('A sentence nobody translated, 3');
   setLang('en');
   expect(t('{n} of {m}', { n: 1, m: 2 })).toBe('1 of 2');
+  expect(t('Overview|tab')).toBe('Overview');
+  setLang('fr');
+  expect(t('Overview|tab')).toBe('Accueil');
 });
 
 const files: string[] = sourceFiles('.');

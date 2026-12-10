@@ -35,7 +35,7 @@ export default function Overview() {
   const range = t('Jan to {v1}', { v1: monthName(last).slice(0, 3) });
   return (
     <View>
-      <Head title={`${MFULL[+last.slice(5) - 1]} ${last.slice(0, 4)}`} sub={<>{t('Net')} {signed(lm.n, cur)} {t('after all costs,')} {fmt(Math.abs(lm.n - pm.n), cur)} {lm.n >= pm.n ? 'more' : 'less'} {t('than')} {monthName(prev)}.
+      <Head title={`${MFULL[+last.slice(5) - 1]} ${last.slice(0, 4)}`} sub={<>{t('Net')} {signed(lm.n, cur)} {t('after all costs,')} {fmt(Math.abs(lm.n - pm.n), cur)} {lm.n >= pm.n ? t('more than') : t('less than')} {monthName(prev)}.
         {worst.n < 0 && <> {worst.p.name} {t('cost the most at')} {fmt(-worst.n, cur)}.</>} {ps.length} {t('properties worth')} {short(value, cur)}. <Link to="/worth">{t('Net worth')} {short(nw, cur)}</Link> {t('after loans and payments still due.')}</>}>{acts}</Head>
       <FxNote scope={sc} />
       <div className="stats">
