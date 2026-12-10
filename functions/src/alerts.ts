@@ -7,11 +7,24 @@ import { db } from './db';
 const DEAD = ['messaging/registration-token-not-registered', 'messaging/invalid-registration-token'];
 const rows = <T>(q: QuerySnapshot) => q.docs.map(d => ({ id: d.id, ...d.data() }) as T);
 
+/**
+ * One browser has one push token. If a sign-out could not remove its record (offline), the next person to turn on
+ * alerts there saves the same token; only the newest record may receive alerts, or the first person's would reach them.
+ */
+export function latestOwners<R extends { token: string; at: number }>(rows: R[]) {
+  const newest = new Map<string, R>();
+  for (const r of rows) { const n = newest.get(r.token); if (!n || r.at > n.at) newest.set(r.token, r); }
+  const keep = [...newest.values()];
+  return { keep, stale: rows.filter(r => !keep.includes(r)) };
+}
+
 /** Sends each person with a registered device what matters to them today, within what they may see. */
 export async function runAlerts(today: string) {
   const devices = await db().collectionGroup('devices').get();
+  const { keep, stale } = latestOwners(devices.docs.map(d => ({ d, token: String(d.get('token')), at: d.get('createdAt')?.toMillis?.() ?? 0 })));
+  await Promise.all(stale.map(r => r.d.ref.delete()));
   const byUid = new Map<string, QueryDocumentSnapshot[]>();
-  for (const d of devices.docs) { const uid = d.ref.parent.parent!.id; byUid.set(uid, [...(byUid.get(uid) ?? []), d]); }
+  for (const { d } of keep) { const uid = d.ref.parent.parent!.id; byUid.set(uid, [...(byUid.get(uid) ?? []), d]); }
   if (!byUid.size) return 0;
   const [pfs, props, txs, bookings, docs] = await Promise.all(['portfolios', 'properties', 'transactions', 'bookings', 'documents'].map(c => db().collection(c).get()));
   const pf = new Map(pfs.docs.map(p => [p.id, { cur: p.get('currency') ?? 'EUR', archived: !!p.get('archived') }]));
