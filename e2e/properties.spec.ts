@@ -146,7 +146,8 @@ test('owner moves a Lisbon flat to Marrakech and both totals follow', async ({ p
   await page.locator('.pop:popover-open .opt[data-v=mar]').click();
   await expect(dlg).toContainText(`Price ${fmt(p.price, 'EUR')} becomes ${fmt(Math.round(convert(p.price, 'EUR', 'MAD', fx)!), 'MAD')}`);
   await dlg.getByRole('button', { name: 'Move' }).click();
-  await expect(page.locator('#toast')).toHaveText('LIS-02 moved to Marrakech');
+  await expect(page.locator('#toast')).toHaveText(`LIS-02 moved to Marrakech, now MAR-0${marBefore + 1}`);
+  await expect(page).toHaveURL(new RegExp(`/properties/MAR-0${marBefore + 1}$`));
   await expect(page.locator('#main')).toContainText('Marrakech');
   await expect(page.locator('#main')).toContainText('MAD');
 
@@ -160,4 +161,17 @@ test('owner moves a Lisbon flat to Marrakech and both totals follow', async ({ p
   await page.locator('.pop:popover-open .opt[data-v=mar]').click();
   await expect(page.locator('.pcard')).toHaveCount(marBefore + 1);
   await expect.poll(async () => (await db.doc('portfolios/mar').get()).get('propCount')).toBe(marBefore + 1);
+});
+
+test('a workspace from before property types gets the standard list, so properties can still be saved', async ({ page }) => {
+  const old = await db.collection('types').get();
+  await Promise.all(old.docs.map(d => d.ref.delete()));
+  await signIn(page, 'owner@example.com');
+  await ready(page);
+  await expect.poll(async () => (await db.collection('types').get()).size, { timeout: 15000 }).toBe(8);
+  await page.goto('/properties/LIS-01');
+  await ready(page);
+  await page.getByRole('button', { name: 'Edit details' }).click();
+  await page.locator('#dlg').getByRole('button', { name: 'Type', exact: true }).click();
+  await expect(page.locator('.pop:popover-open').getByRole('option', { name: 'Apartment' })).toBeVisible();
 });

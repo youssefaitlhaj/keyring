@@ -1,5 +1,5 @@
 import { collection, deleteDoc, doc, serverTimestamp, setDoc, updateDoc, writeBatch } from 'firebase/firestore';
-import { todayISO, type Booking, type Doc, type Fx, type Level, type Property, type Tx } from '@keyring/shared';
+import { DEFAULT_TYPES, todayISO, type Booking, type Doc, type Fx, type Level, type Property, type Tx } from '@keyring/shared';
 import { httpsCallable } from 'firebase/functions';
 import { sendSignInLinkToEmail } from 'firebase/auth';
 import { auth, db, fns } from '../firebase';
@@ -106,4 +106,12 @@ export const deleteType = (id: string) => deleteDoc(doc(db, 'types', id));
 export const archivePortfolio = (id: string, archived: boolean) => updateDoc(doc(db, 'portfolios', id), { archived, ...stamp() });
 
 /** Server-side, since it rewrites records in two portfolios and copies files: see functions/src/move.ts. */
-export const moveProperty = (propId: string, toPf: string) => httpsCallable(fns, 'moveProperty')({ propId, toPf });
+export const moveProperty = async (propId: string, toPf: string) =>
+  (await httpsCallable<{ propId: string; toPf: string }, { code: string }>(fns, 'moveProperty')({ propId, toPf })).data;
+
+/** The standard property types, under fixed ids, for a workspace that has none. */
+export function seedTypes() {
+  const b = writeBatch(db);
+  DEFAULT_TYPES.forEach(([id, name], order) => b.set(doc(db, 'types', id), { name, order, ...stamp() }));
+  return b.commit();
+}

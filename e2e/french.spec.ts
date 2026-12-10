@@ -26,3 +26,18 @@ test('the app in French', async ({ page, browser }) => {
   await expect(other.locator('#main h1').first()).toHaveText(/^(novembre|décembre) 2026$/, { timeout: 30000 });
   await other.close();
 });
+
+test('a browser that refuses to store the language does not reload forever', async ({ browser }) => {
+  const page = await browser.newPage();
+  await page.addInitScript(() => {
+    const set = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k: string, v: string) { if (k === 'kr-lang') throw new DOMException('blocked', 'SecurityError'); return set.call(this, k, v); };
+  });
+  let loads = 0;
+  page.on('load', () => loads++);
+  await signIn(page, 'owner@example.com'); // this person chose French in the test above
+  await ready(page);
+  await page.waitForTimeout(4000);
+  expect(loads).toBeLessThanOrEqual(2);
+  await page.close();
+});

@@ -1,7 +1,7 @@
 import { FieldValue, type DocumentReference } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
-import { convert, convertAmount, convertProperty, type Fx, type Property } from '@keyring/shared';
+import { convert, convertAmount, convertProperty, prefixOf, type Fx, type Property } from '@keyring/shared';
 import { caller, db } from './db';
 
 const ID = /^[\w-]{1,64}$/; // ids end up in document and file paths
@@ -26,8 +26,17 @@ export async function runMove(uid: string, propId: string, toPf: string) {
   const rate = convert(1, ca, cb, (fxSnap.data() as Fx | undefined) ?? null);
   if (!rate) throw new HttpsError('failed-precondition', `No exchange rate between ${ca} and ${cb} yet`);
 
-  const q = (c: string) => db().collection(c).where('pf', '==', from).where('propId', '==', propId).get();
-  const [txs, bookings, docs, vals] = await Promise.all([q('transactions'), q('bookings'), q('documents'), pRef.collection('valuations').get()]);
+  const q = (c: string) => db().collection(c).where('propId', '==', propId).get();
+  const [allTx, allBk, allDocs, vals] = await Promise.all([q('transactions'), q('bookings'), q('documents'), pRef.collection('valuations').get()]);
+  // A run that failed half-way left some records in another portfolio. Only the same target may finish it: their
+  // amounts are already in that currency, so converting them again for a third portfolio would be wrong.
+  const elsewhere = [...allTx.docs, ...allBk.docs, ...allDocs.docs].map(d => d.get('pf')).concat(vals.docs.map(d => d.get('pf')).filter(Boolean)).find(x => x !== from && x !== toPf);
+  if (elsewhere) throw new HttpsError('failed-precondition', `Finish moving it to ${(await db().doc(`portfolios/${elsewhere}`).get()).get('name') ?? elsewhere} first`);
+  const mine = (s: typeof allTx) => ({ docs: s.docs.filter(d => d.get('pf') === from), get size() { return this.docs.length; }, get empty() { return !this.docs.length; } });
+  const [txs, bookings, docs] = [mine(allTx), mine(allBk), mine(allDocs)];
+  // The code follows the new portfolio, numbered after every property there (including ones the mover can't see).
+  const pre = prefixOf(b.get('name') ?? ''), taken = await db().collection('properties').where('code', '>=', `${pre}-`).where('code', '<', `${pre}.`).get();
+  const code = `${pre}-${String(Math.max(0, ...taken.docs.map(d => parseInt(String(d.get('code')).slice(pre.length + 1)) || 0)) + 1).padStart(2, '0')}`;
   const bucket = getStorage().bucket(), to = (id: string) => `docs/${toPf}/${propId}/${id}`;
   const files = docs.docs.filter(d => d.get('path')).map(d => [d.get('path') as string, to(d.id)]);
   // 1. Copies first, so no record ever points at a file that isn't there. A record whose file is already gone keeps moving.
@@ -45,14 +54,15 @@ export async function runMove(uid: string, propId: string, toPf: string) {
     await batch.commit();
   }
   // 3. The property itself, last.
-  await pRef.set({ ...convertProperty(p, rate), pf: toPf, lastBy: uid, updatedAt: FieldValue.serverTimestamp() });
+  await pRef.set({ ...convertProperty(p, rate), pf: toPf, code, lastBy: uid, updatedAt: FieldValue.serverTimestamp() });
   // 4. Money is now recorded in the target's currency, so it locks.
   if (!txs.empty && !b.get('hasTx')) await b.ref.update({ hasTx: true });
-  // 5. The old files.
-  await Promise.all(files.map(([o]) => bucket.file(o).delete().catch(() => undefined)));
+  // 5. Everything under the old path, including files a half-finished earlier run copied but never removed.
+  // onPropertyWritten does the same on the portfolio change, as a second chance if this fails.
+  await bucket.deleteFiles({ prefix: `docs/${from}/${propId}/` });
   const name = (await db().doc(`members/${uid}`).get()).get('name') ?? 'Someone';
-  await db().collection('activity').add({ at: FieldValue.serverTimestamp(), uid, name, pf: toPf, propId, text: `Moved ${p.code} from ${a.get('name')} to ${b.get('name')}` });
-  return { moved: { txs: txs.size, bookings: bookings.size, docs: docs.size }, rate };
+  await db().collection('activity').add({ at: FieldValue.serverTimestamp(), uid, name, pf: toPf, propId, text: `Moved ${p.code} from ${a.get('name')} to ${b.get('name')}, now ${code}` });
+  return { moved: { txs: txs.size, bookings: bookings.size, docs: docs.size }, rate, code };
 }
 
 export const moveProperty = onCall({ timeoutSeconds: 300 }, async req => {

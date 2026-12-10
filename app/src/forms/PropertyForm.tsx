@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { t, todayISO, type Letting, type Property, type Stage } from '@keyring/shared';
+import { t, todayISO, type Letting, type Property, type Stage, prefixOf } from '@keyring/shared';
 import { useStore } from '../data/Store';
 import { saveProperty } from '../data/write';
 import { DForm } from '../ui/Dialog';
@@ -9,7 +9,6 @@ import { DatePicker } from '../ui/DatePicker';
 import { toast } from '../ui/Toast';
 import { MoneyField, toCents } from './fields';
 
-const prefixOf = (name: string) => name.normalize('NFD').replace(/[^A-Za-z]/g, '').slice(0, 3).toUpperCase().padEnd(3, 'X');
 
 /** Add or edit a property. Fields follow the stage, as in the prototype. */
 export function PropertyForm({ p }: { p?: Property }) {
@@ -54,7 +53,7 @@ export function PropertyForm({ p }: { p?: Property }) {
       <label className="full">{t('Street address')}<input className="ctl" name="name" required maxLength={80} defaultValue={p?.name} /></label>
       <label>{t('Postcode')}<input className="ctl" name="zip" maxLength={12} defaultValue={p?.zip} /></label>
       <label>{t('City')}<input className="ctl" name="city" required maxLength={40} defaultValue={p?.city} /></label>
-      <label>{t('Type')}<Dropdown label={t('Type')} required value={type} onChange={setType} options={types.map(t => ({ v: t.id, l: t.name }))} /></label>
+      <label>{t('Type')}<Dropdown label={t('Type')} required={types.length > 0} value={type} onChange={setType} options={types.map(t => ({ v: t.id, l: t.name }))} /></label>
       <label>{t('Portfolio')}<Dropdown label={t('Portfolio')} value={pf} onChange={setPf} disabled={!!p} options={pfs.map(f => ({ v: f.id, l: f.name, sub: f.currency }))} /></label>
       <label>{t('Stage')}<Dropdown label={t('Stage')} value={stage} onChange={v => setStage(v as Stage)} options={[
         { v: 'ready', l: t('Delivered'), sub: t('Yours and ready to use') }, { v: 'reno', l: t('Renovating'), sub: t('Delivered, works under way') }, { v: 'plan', l: t('Not delivered'), sub: t('Still paying the developer') }]} /></label>

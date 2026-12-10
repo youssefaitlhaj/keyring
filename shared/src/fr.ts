@@ -694,6 +694,9 @@ export const fr: Record<string, string> = {
   'more than': 'de plus que',
   'less than': 'de moins que',
   ' and ': ' et ',
+  '{code} moved to {pf}, now {next}': '{code} déplacé vers {pf}, désormais {next}',
+  'Its money, stays and documents go with it, and it takes the next code in that portfolio': 'Son argent, ses séjours et ses documents le suivent, et il prend le code suivant de ce portefeuille',
+  'Finish moving it to {name} first': "Terminez d'abord son déplacement vers {name}",
   'English': 'English',
   'Français': 'Français',
 };

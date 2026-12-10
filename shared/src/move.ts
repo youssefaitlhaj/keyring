@@ -14,3 +14,6 @@ export const convertProperty = (p: Property, rate: number): Property => {
   if (p.sched) q.sched = p.sched.map(s => ({ ...s, amount: convertAmount(s.amount, rate) }));
   return q;
 };
+
+/** The three letters a portfolio's property codes start with: "Marrakech" gives MAR-01, MAR-02… */
+export const prefixOf = (name: string) => name.normalize('NFD').replace(/[^A-Za-z]/g, '').slice(0, 3).toUpperCase().padEnd(3, 'X');

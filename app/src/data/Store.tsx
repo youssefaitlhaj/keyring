@@ -7,6 +7,7 @@ import { getDownloadURL, ref } from 'firebase/storage';
 import { auth, db, fns, storage } from '../firebase';
 import { getTheme, setTheme } from '../theme';
 import { applyLang } from '../lang';
+import { seedTypes } from './write';
 import { t } from '@keyring/shared';
 
 export type Member = { id: string; name: string; email: string; phone?: string; photoPath?: string | null; photoUrl?: string; roles: string[]; notif?: Record<string, boolean>; displayCurrency?: string; mustChangePassword?: boolean; theme?: 'light' | 'dark' | 'system'; lang?: 'en' | 'fr' };
@@ -17,7 +18,7 @@ type State = {
   phase: Phase; user: User | null; error: string;
   me: Member | null; levels: Record<string, Level>; admin: boolean;
   portfolios: Portfolio[]; props: Property[]; txs: Tx[]; bookings: Booking[]; docs: Doc[];
-  roles: Role[]; members: Member[]; activity: Activity[]; fx: Fx | null; types: PropType[];
+  roles: Role[]; members: Member[]; activity: Activity[]; fx: Fx | null; types: PropType[]; typesSynced?: boolean;
 };
 type Store = State & {
   level: (pf: string) => Level; live: (pf: string) => boolean; inScope: (pf: string) => boolean; curOf: (pf: string) => string; pfName: (pf: string) => string; prop: (code: string) => Property | undefined; typeName: (id?: string) => string;
@@ -81,7 +82,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       onSnapshot(doc(db, 'members', uid), m => patch({ me: m.exists() ? ({ id: m.id, ...m.data() } as Member) : null })),
       onSnapshot(doc(db, 'config', 'fx'), f => patch({ fx: f.exists() ? (f.data() as Fx) : null })),
       onSnapshot(collection(db, 'roles'), r => patch({ roles: rows<Role>(r) })),
-      onSnapshot(collection(db, 'types'), r => patch({ types: rows<PropType>(r).sort((a, b) => a.order - b.order) })),
+      onSnapshot(collection(db, 'types'), r => patch({ types: rows<PropType>(r).sort((a, b) => a.order - b.order), typesSynced: !r.metadata.fromCache })),
       onSnapshot(collection(db, 'members'), r => patch({ members: rows<Member>(r) })),
     ];
     return () => u.forEach(f => f());
@@ -135,6 +136,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const myTheme = s.me?.theme, myLang = s.me?.lang;
   useEffect(() => { if (myTheme && myTheme !== getTheme()) setTheme(myTheme); }, [myTheme]);
   useEffect(() => { if (myLang) applyLang(myLang); }, [myLang]);
+  // Workspaces made before property types existed have none, and the Type field is required: an admin's visit adds the
+  // standard list. Only on the server's answer, never an empty offline copy, and with fixed ids so a second admin's write is the same.
+  useEffect(() => { if (s.admin && s.typesSynced && !s.types.length) seedTypes().catch(() => undefined); }, [s.admin, s.typesSynced, s.types.length]);
 
   const value = useMemo<Store>(() => {
     const pfMap = Object.fromEntries(s.portfolios.map(p => [p.id, p]));
@@ -160,8 +164,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       // Another open tab keeps the database in use; clearing then fails and that tab's own sign-out clears it.
       signOut: async () => {
         // The next person on this browser must not get this person's alerts.
+        // At most 3 s: offline, the record's deletion would wait for the server forever and sign-out would never happen.
+        // A record left behind stops receiving alerts once anyone else turns alerts on in this browser (sendAlerts, latestOwners).
         const dev = localStorage.getItem('kr-device');
-        if (dev) await import('./push').then(m => m.disableAlerts(dev)).catch(() => undefined);
+        if (dev) {
+          await Promise.race([import('./push').then(m => m.disableAlerts(dev)).catch(() => undefined), new Promise(r => setTimeout(r, 3000))]);
+          localStorage.removeItem('kr-device');
+        }
         await signOut(auth);
         await terminate(db);
         await clearIndexedDbPersistence(db).catch(() => undefined);

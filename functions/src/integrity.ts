@@ -17,6 +17,8 @@ export const onPropertyWritten = onDocumentWritten('properties/{id}', async e =>
   if (b?.exists && a?.exists && b.get('pf') !== a.get('pf')) {
     await db().doc(`portfolios/${b.get('pf')}`).update({ propCount: FieldValue.increment(-1) }).catch(() => undefined);
     await db().doc(`portfolios/${a.get('pf')}`).update({ propCount: FieldValue.increment(1) });
+    // moveProperty removes these too; this is the second chance if its own clean-up failed.
+    await getStorage().bucket().deleteFiles({ prefix: `docs/${b.get('pf')}/${e.params.id}/` }).catch(() => undefined);
   }
   if (b?.exists && !a?.exists) {
     const pf = b.get('pf');

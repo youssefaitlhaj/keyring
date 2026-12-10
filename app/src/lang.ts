@@ -8,6 +8,6 @@ document.documentElement.lang = getLang();
 
 /** Switches the language on this device. Those load-time labels need a fresh load, so the page reloads when it changes. */
 export const applyLang = (l: Lang) => {
-  try { localStorage.setItem(KEY, l); } catch { /* private mode: lasts this visit */ }
+  try { localStorage.setItem(KEY, l); } catch { return; } // storage blocked: a reload would forget it and reload again, forever
   if (l !== getLang()) location.reload();
 };
