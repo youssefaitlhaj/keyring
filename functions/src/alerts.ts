@@ -21,7 +21,7 @@ export function latestOwners<R extends { token: string; at: number }>(rows: R[])
 /** Sends each person with a registered device what matters to them today, within what they may see. */
 export async function runAlerts(today: string) {
   const devices = await db().collectionGroup('devices').get();
-  const { keep, stale } = latestOwners(devices.docs.map(d => ({ d, token: String(d.get('token')), at: d.get('createdAt')?.toMillis?.() ?? 0 })));
+  const { keep, stale } = latestOwners(devices.docs.map(d => ({ d, token: String(d.get('token')), at: d.updateTime.toMillis() }))); // server-set, unlike createdAt
   await Promise.all(stale.map(r => r.d.ref.delete()));
   const byUid = new Map<string, QueryDocumentSnapshot[]>();
   for (const { d } of keep) { const uid = d.ref.parent.parent!.id; byUid.set(uid, [...(byUid.get(uid) ?? []), d]); }
