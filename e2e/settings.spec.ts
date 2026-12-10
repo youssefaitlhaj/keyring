@@ -90,10 +90,16 @@ test('the alerts row explains a browser that blocks them, and check-ins have a s
 test('signing out still works with alerts on and no connection to the database', async ({ page }) => {
   await signIn(page, 'owner@example.com');
   await ready(page);
-  await page.evaluate(() => localStorage.setItem('kr-device', 'this-browser')); // as if alerts were turned on here
+  await page.evaluate(() => {
+    localStorage.setItem('kr-device', 'this-browser'); // as if alerts were turned on here
+    // headless Chromium can't hold a real push subscription; this one records whether sign-out drops it
+    const sub = { unsubscribe: async () => { localStorage.setItem('unsubscribed', '1'); return true; } };
+    navigator.serviceWorker.getRegistration = async () => ({ pushManager: { getSubscription: async () => sub } }) as unknown as ServiceWorkerRegistration;
+  });
   await page.route(/:(18080|8080)\//, r => r.abort()); // the database is unreachable; the app itself still loads
   await page.locator('.side .dd-btn').last().click();
   await page.locator('.pop:popover-open .opt[data-v=out]').click();
   await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible({ timeout: 15000 });
   expect(await page.evaluate(() => localStorage.getItem('kr-device'))).toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem('unsubscribed'))).toBe('1'); // this browser can no longer receive the old token's alerts
 });

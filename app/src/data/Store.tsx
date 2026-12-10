@@ -165,10 +165,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       signOut: async () => {
         // The next person on this browser must not get this person's alerts.
         // At most 3 s: offline, the record's deletion would wait for the server forever and sign-out would never happen.
-        // A record left behind stops receiving alerts once anyone else turns alerts on in this browser (sendAlerts, latestOwners).
+        // Dropping the browser's push subscription needs no server, so even a record left behind can't reach this browser.
         const dev = localStorage.getItem('kr-device');
         if (dev) {
-          await Promise.race([import('./push').then(m => m.disableAlerts(dev)).catch(() => undefined), new Promise(r => setTimeout(r, 3000))]);
+          const unsubscribe = navigator.serviceWorker?.getRegistration().then(r => r?.pushManager.getSubscription()).then(x => x?.unsubscribe()).catch(() => undefined);
+          await Promise.race([Promise.all([unsubscribe, import('./push').then(m => m.disableAlerts(dev)).catch(() => undefined)]), new Promise(r => setTimeout(r, 3000))]);
           localStorage.removeItem('kr-device');
         }
         await signOut(auth);
