@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { seed } from '../scripts/seed';
 import { signIn, ready } from './ui';
 import { db } from './admin';
+import { convert, fmt, type Fx } from '../shared/src';
 
 test.describe.configure({ mode: 'serial' });
 test.beforeAll(async () => { await seed(); });
@@ -129,4 +130,34 @@ test('the type is required when adding a property', async ({ page }) => {
   await page.locator('#dlg').getByRole('button', { name: 'Add property' }).click();
   await expect(page.locator('#dlg .err')).toHaveText('Fill in the required fields');
   await expect(page.locator('#dlg').getByRole('button', { name: 'Type', exact: true })).toHaveAttribute('aria-invalid', 'true');
+});
+
+test('owner moves a Lisbon flat to Marrakech and both totals follow', async ({ page }) => {
+  const p = (await db.doc('properties/LIS-02').get()).data()!;
+  const fx = (await db.doc('config/fx').get()).data() as Fx;
+  const marBefore = (await db.collection('properties').where('pf', '==', 'mar').get()).size;
+  await signIn(page, 'owner@example.com');
+  await ready(page);
+  await page.goto('/properties/LIS-02');
+  await ready(page);
+  await page.getByRole('button', { name: 'Move to another portfolio' }).click();
+  const dlg = page.locator('#dlg');
+  await dlg.getByRole('button', { name: 'Portfolio', exact: true }).click();
+  await page.locator('.pop:popover-open .opt[data-v=mar]').click();
+  await expect(dlg).toContainText(`Price ${fmt(p.price, 'EUR')} becomes ${fmt(Math.round(convert(p.price, 'EUR', 'MAD', fx)!), 'MAD')}`);
+  await dlg.getByRole('button', { name: 'Move' }).click();
+  await expect(page.locator('#toast')).toHaveText('LIS-02 moved to Marrakech');
+  await expect(page.locator('#main')).toContainText('Marrakech');
+  await expect(page.locator('#main')).toContainText('MAD');
+
+  await page.getByRole('tab', { name: /Documents/ }).click();
+  await page.locator('#main tbody tr', { hasText: 'Deed of purchase.pdf' }).locator('td').nth(1).click();
+  await expect(page.locator('#viewer .stage canvas')).toHaveCount(1);
+  await page.keyboard.press('Escape');
+
+  await page.locator('nav a[href="/properties"]').first().click();
+  await page.getByRole('button', { name: 'Portfolio', exact: true }).click();
+  await page.locator('.pop:popover-open .opt[data-v=mar]').click();
+  await expect(page.locator('.pcard')).toHaveCount(marBefore + 1);
+  await expect.poll(async () => (await db.doc('portfolios/mar').get()).get('propCount')).toBe(marBefore + 1);
 });

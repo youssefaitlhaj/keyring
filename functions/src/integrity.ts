@@ -10,10 +10,14 @@ export const onTxCreated = onDocumentCreated('transactions/{id}', async e => {
   if (pf && !(await ref.get()).get('hasTx')) await ref.update({ hasTx: true }); // once per portfolio, not per transaction
 });
 
-/** Keeps propCount for the delete guard, and removes a deleted property's money, stays, documents and files. */
+/** Keeps propCount for the delete guard (a move counts on both sides), and removes a deleted property's money, stays, documents and files. */
 export const onPropertyWritten = onDocumentWritten('properties/{id}', async e => {
   const b = e.data?.before, a = e.data?.after;
   if (!b?.exists && a?.exists) await db().doc(`portfolios/${a.get('pf')}`).update({ propCount: FieldValue.increment(1) });
+  if (b?.exists && a?.exists && b.get('pf') !== a.get('pf')) {
+    await db().doc(`portfolios/${b.get('pf')}`).update({ propCount: FieldValue.increment(-1) }).catch(() => undefined);
+    await db().doc(`portfolios/${a.get('pf')}`).update({ propCount: FieldValue.increment(1) });
+  }
   if (b?.exists && !a?.exists) {
     const pf = b.get('pf');
     await db().doc(`portfolios/${pf}`).update({ propCount: FieldValue.increment(-1) }).catch(() => undefined); // portfolio may be gone

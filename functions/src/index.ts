@@ -6,3 +6,4 @@ export { setMemberRoles, createAccount } from './members';
 export { refreshRates, refreshRatesNow } from './fx';
 export { logProperties, logTransactions, logDocuments, logMembers, logRoles, logPortfolios } from './activity';
 export { onTxCreated, onPropertyWritten } from './integrity';
+export { moveProperty } from './move';

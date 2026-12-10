@@ -6,3 +6,4 @@ export * from './attention';
 export * from './calendar';
 export * from './csv';
 export * from './access';
+export * from './move';

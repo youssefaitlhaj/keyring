@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Eye, Pencil, Plus, Trash2, Upload } from 'lucide-react';
+import { ArrowLeft, ArrowRightLeft, Eye, Pencil, Plus, Trash2, Upload } from 'lucide-react';
 import {
   addMonths, days, fdate, fmon, fmt, grossYield, io, monthName, nextInst, occupancy, overdue, owed, paid, pl, series,
   short, signed, status, todayISO, viaRole, worth, type Property as P,
@@ -13,6 +13,7 @@ import { Facade } from '../ui/Facade';
 import { Empty, Stat, pct } from '../ui/bits';
 import { toast } from '../ui/Toast';
 import { PropertyForm } from '../forms/PropertyForm';
+import { MoveForm } from '../forms/MoveForm';
 import { BookingForm } from '../forms/BookingForm';
 import { Ledger } from './Ledger';
 import { DocTable } from './Documents';
@@ -75,6 +76,7 @@ export default function Property() {
             {locked && <span className="badge"><Eye />View only</span>}
             <AddTxButton prop={p} label={p.stage === 'ready' ? 'Add transaction' : 'Add expense'} />
             <Act ok={!locked} tip={tip} onClick={() => open(<PropertyForm p={p} />)}><Pencil />Edit details</Act>
+            {lv === 3 && <Act ok={s.portfolios.some(f => f.id !== p.pf && s.live(f.id) && s.level(f.id) === 3)} tip="You need Full access on another portfolio" onClick={() => open(<MoveForm p={p} />)}><ArrowRightLeft />Move to another portfolio</Act>}
             {lv === 3 && <button className="btn ghost danger" onClick={del}><Trash2 />Delete</button>}
           </div>
         </div>

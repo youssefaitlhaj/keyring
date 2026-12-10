@@ -18,3 +18,7 @@ it('ignores a person editing their own profile', () =>
   expect(describeChange('members', { name: 'A', roles: ['x'] }, { name: 'B', roles: ['x'] }, 'EUR')).toBeNull());
 it('skips records written by the seed script', () =>
   expect(describeChange('transactions', null, { ...tx, lastBy: 'seed' }, 'EUR')).toBeNull());
+it('leaves a move to the line moveProperty writes', () => {
+  expect(describeChange('properties', { code: 'LIS-02', pf: 'lis', value: 1 }, { code: 'LIS-02', pf: 'mar', value: 11 }, 'MAD')).toBeNull();
+  expect(describeChange('transactions', { ...tx }, { ...tx, pf: 'mar', amount: 9 }, 'MAD')).toBeNull();
+});
