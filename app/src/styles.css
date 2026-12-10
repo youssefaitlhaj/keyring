@@ -127,7 +127,7 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none}
 .dd,.dp{position:relative}
 .dd-btn,.dp-btn{cursor:pointer;justify-content:space-between}
 .dd-val,.dp-val{flex:1;display:flex;align-items:center;gap:8px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.dp-val.unset{color:var(--mute)}
+.dp-val.unset,.dd-val.unset{color:var(--mute)}
 .dd-btn .chev{color:var(--mute)}.dp-btn svg{color:var(--mute)}
 .pop{margin:0;inset:auto;position:fixed;padding:6px;border:1px solid var(--line2);border-radius:12px;background:var(--card);color:var(--ink);box-shadow:var(--pop-shadow);max-height:320px;overflow:auto;display:none}
 .pop:popover-open{display:block;animation:pop .18s var(--ease)}
@@ -392,3 +392,6 @@ dialog.viewer{width:100vw;height:100dvh;margin:0;border:0;border-radius:0}
 .fields label.ck{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:14px}
 .ctl[aria-invalid=true],.ctl:has(>input[aria-invalid=true]){border-color:var(--neg);box-shadow:0 0 0 1px var(--neg)}
 .file:has(>input[aria-invalid=true]){border-color:var(--neg)}
+.tlist{display:grid}
+.trow{display:grid;grid-template-columns:1fr auto auto auto;align-items:center;gap:12px;min-height:44px;border-bottom:1px solid var(--line)}
+.trow:last-child{border-bottom:0}

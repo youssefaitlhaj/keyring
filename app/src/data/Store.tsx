@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import { clearIndexedDbPersistence, collection, doc, limit, onSnapshot, orderBy, query, terminate, where, type DocumentData, type Query } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
-import type { Booking, Doc, Fx, Level, Portfolio, Property, Role, Tx } from '@keyring/shared';
+import type { Booking, Doc, Fx, Level, Portfolio, PropType, Property, Role, Tx } from '@keyring/shared';
 import { getDownloadURL, ref } from 'firebase/storage';
 import { auth, db, fns, storage } from '../firebase';
 import { getTheme, setTheme } from '../theme';
@@ -15,10 +15,10 @@ type State = {
   phase: Phase; user: User | null; error: string;
   me: Member | null; levels: Record<string, Level>; admin: boolean;
   portfolios: Portfolio[]; props: Property[]; txs: Tx[]; bookings: Booking[]; docs: Doc[];
-  roles: Role[]; members: Member[]; activity: Activity[]; fx: Fx | null;
+  roles: Role[]; members: Member[]; activity: Activity[]; fx: Fx | null; types: PropType[];
 };
 type Store = State & {
-  level: (pf: string) => Level; curOf: (pf: string) => string; pfName: (pf: string) => string; prop: (code: string) => Property | undefined;
+  level: (pf: string) => Level; curOf: (pf: string) => string; pfName: (pf: string) => string; prop: (code: string) => Property | undefined; typeName: (id?: string) => string;
   scope: string; setScope: (pf: string) => void; displayCur: string; signOut: () => Promise<void>;
 };
 const Ctx = createContext<Store | null>(null);
@@ -36,7 +36,7 @@ function listen<T>(make: (ids: string[]) => Query, ids: string[], set: (v: T[]) 
   return () => unsubs.forEach(u => u());
 }
 
-const empty: State = { phase: 'loading', user: null, error: '', me: null, levels: {}, admin: false, portfolios: [], props: [], txs: [], bookings: [], docs: [], roles: [], members: [], activity: [], fx: null };
+const empty: State = { phase: 'loading', user: null, error: '', me: null, levels: {}, admin: false, portfolios: [], props: [], txs: [], bookings: [], docs: [], roles: [], members: [], activity: [], fx: null, types: [] };
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [s, setS] = useState<State>(empty), [scope, setScope] = useState('all');
@@ -79,6 +79,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       onSnapshot(doc(db, 'members', uid), m => patch({ me: m.exists() ? ({ id: m.id, ...m.data() } as Member) : null })),
       onSnapshot(doc(db, 'config', 'fx'), f => patch({ fx: f.exists() ? (f.data() as Fx) : null })),
       onSnapshot(collection(db, 'roles'), r => patch({ roles: rows<Role>(r) })),
+      onSnapshot(collection(db, 'types'), r => patch({ types: rows<PropType>(r).sort((a, b) => a.order - b.order) })),
       onSnapshot(collection(db, 'members'), r => patch({ members: rows<Member>(r) })),
     ];
     return () => u.forEach(f => f());
@@ -141,6 +142,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       level: pf => s.levels[pf] ?? 0,
       curOf: pf => pfMap[pf]?.currency ?? 'EUR',
       pfName: pf => pfMap[pf]?.name ?? '',
+      typeName: id => s.types.find(t => t.id === id)?.name ?? 'No type',
       prop: code => s.props.find(p => p.code === code),
       scope: scope !== 'all' && (s.levels[scope] ?? 0) >= 1 ? scope : 'all',
       setScope,

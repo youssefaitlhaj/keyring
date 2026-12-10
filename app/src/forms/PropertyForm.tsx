@@ -13,9 +13,10 @@ const prefixOf = (name: string) => name.normalize('NFD').replace(/[^A-Za-z]/g, '
 
 /** Add or edit a property. Fields follow the stage, as in the prototype. */
 export function PropertyForm({ p }: { p?: Property }) {
-  const { portfolios, level, curOf, props } = useStore(), nav = useNavigate();
+  const { portfolios, level, curOf, props, types } = useStore(), nav = useNavigate();
   const pfs = portfolios.filter(f => level(f.id) >= 2);
   const [pf, setPf] = useState(p?.pf ?? pfs[0]?.id), [stage, setStage] = useState<Stage>(p?.stage ?? 'ready'), [letting, setLetting] = useState<Letting>(p?.letting ?? 'longterm');
+  const [type, setType] = useState(p?.type ?? '');
   const [delivery, setDelivery] = useState(p?.delivery ?? ''), [leaseEnd, setLeaseEnd] = useState(p?.leaseEnd ?? '');
   const cur = curOf(pf), plan = stage === 'plan', reno = stage === 'reno';
   return (
@@ -40,7 +41,7 @@ export function PropertyForm({ p }: { p?: Property }) {
       const pre = prefixOf(portfolios.find(x => x.id === pf)!.name), n = Math.max(0, ...props.filter(x => x.code.startsWith(pre + '-')).map(x => parseInt(x.code.slice(pre.length + 1)) || 0));
       const code = p?.code ?? `${pre}-${String(n + 1).padStart(2, '0')}`;
       const next: Omit<Property, 'id'> & { id?: string } = {
-        ...p, pf, code, name, city, zip: s('zip') || undefined, area, rooms: s('rooms') || undefined, stage, letting,
+        ...p, pf, code, type: type || undefined, name, city, zip: s('zip') || undefined, area, rooms: s('rooms') || undefined, stage, letting,
         rent: money.rent || undefined, rentDay, adr: money.adr || undefined, deposit: money.deposit || undefined, tenant: s('tenant') || undefined, leaseEnd: leaseEnd || undefined,
         price: money.price, value: money.value || money.price, valuedAt: p?.valuedAt ?? today, loan: money.loan, rate, loanPay: money.loanPay,
         worksBudget: money.worksBudget || undefined, developer: plan ? s('developer') || undefined : p?.developer, delivery: plan ? delivery : p?.delivery, sched,
@@ -53,6 +54,7 @@ export function PropertyForm({ p }: { p?: Property }) {
       <label className="full">Street address<input className="ctl" name="name" required maxLength={80} defaultValue={p?.name} /></label>
       <label>Postcode<input className="ctl" name="zip" maxLength={12} defaultValue={p?.zip} /></label>
       <label>City<input className="ctl" name="city" required maxLength={40} defaultValue={p?.city} /></label>
+      <label>Type<Dropdown label="Type" required value={type} onChange={setType} options={types.map(t => ({ v: t.id, l: t.name }))} /></label>
       <label>Portfolio<Dropdown label="Portfolio" value={pf} onChange={setPf} disabled={!!p} options={pfs.map(f => ({ v: f.id, l: f.name, sub: f.currency }))} /></label>
       <label>Stage<Dropdown label="Stage" value={stage} onChange={v => setStage(v as Stage)} options={[
         { v: 'ready', l: 'Delivered', sub: 'Yours and ready to use' }, { v: 'reno', l: 'Renovating', sub: 'Delivered, works under way' }, { v: 'plan', l: 'Not delivered', sub: 'Still paying the developer' }]} /></label>
@@ -70,7 +72,7 @@ export function PropertyForm({ p }: { p?: Property }) {
       <label hidden={letting !== 'longterm'}>Lease ends<DatePicker label="Lease ends" value={leaseEnd} onChange={setLeaseEnd} optional /></label>
       <MoneyField name="deposit" label="Deposit held" cur={cur} value={p?.deposit} hidden={letting !== 'longterm'} />
       <MoneyField name="price" label="Purchase or contract price" cur={cur} value={p?.price} required />
-      <MoneyField name="value" label="Current value" cur={cur} value={p?.value} required />
+      <MoneyField name="value" label="Current value" cur={cur} value={p?.value} />
       <MoneyField name="loan" label="Loan balance" cur={cur} value={p?.loan ?? 0} />
       <MoneyField name="loanPay" label="Loan payment a month" cur={cur} value={p?.loanPay ?? 0} />
       <label>Interest rate<span className="ctl affix"><input name="rate" type="text" inputMode="decimal" defaultValue={p?.rate ?? ''} aria-label="Interest rate in percent" /><span className="muted">%</span></span></label>

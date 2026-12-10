@@ -10,12 +10,16 @@ export type Stage = 'ready' | 'reno' | 'plan';
 export type Letting = 'longterm' | 'holiday' | 'none';
 
 export type Portfolio = { id: string; name: string; currency: Cur; hasTx?: boolean; propCount?: number };
+/** A kind of property (apartment, villa, ...), from a list admins manage. */
+export type PropType = { id: string; name: string; order: number };
+/** The list a new workspace and the sample data start with. */
+export const DEFAULT_TYPES: [string, string][] = [['apartment', 'Apartment'], ['house', 'House'], ['villa', 'Villa'], ['shop', 'Shop'], ['office', 'Office'], ['land', 'Land'], ['garage', 'Garage'], ['building', 'Building']];
 export type Role = { id: string; name: string; levels: Record<string, Level>; locked?: boolean };
 export type Instalment = { due: string; label: string; amount: number; paidAt: string | null };
 
 /** Every amount is integer cents in the portfolio's currency. */
 export type Property = {
-  id: string; pf: string; code: string; name: string; city: string; zip?: string; area?: number; rooms?: string;
+  id: string; pf: string; code: string; name: string; city: string; type?: string; zip?: string; area?: number; rooms?: string;
   stage: Stage; letting: Letting;
   rent?: number; rentDay?: number; tenant?: string; leaseEnd?: string; deposit?: number; adr?: number; vacantSince?: string;
   price: number; value: number; valuedAt?: string; loan: number; rate?: number; loanPay: number;

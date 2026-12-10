@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { seed } from '../scripts/seed';
 import { signIn, ready } from './ui';
+import { db } from './admin';
 
 test.describe.configure({ mode: 'serial' });
 test.beforeAll(async () => { await seed(); });
@@ -23,6 +24,8 @@ test('owner adds an off-plan property, pays an instalment and books an expense',
   const dlg = page.locator('#dlg');
   await dlg.locator('[name=name]').fill('Marvila Riverside, 2º A');
   await dlg.locator('[name=city]').fill('Lisboa');
+  await dlg.getByRole('button', { name: 'Type', exact: true }).click();
+  await page.locator('.pop:popover-open .opt[data-v=apartment]').click();
   await dlg.getByRole('button', { name: 'Portfolio' }).click();
   await page.locator('.pop:popover-open .opt', { hasText: 'Lisbon long-term' }).click();
   await dlg.getByRole('button', { name: 'Stage' }).click();
@@ -77,4 +80,53 @@ test('a View-only person cannot add', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Add property' })).toHaveAttribute('aria-disabled', 'true');
   await page.goto('/properties/LIS-01');
   await expect(page.locator('.badge')).toHaveText('View only');
+});
+
+test('owner adds a type, gives it to a property, and filters by it', async ({ page }) => {
+  await signIn(page, 'owner@example.com');
+  await ready(page);
+  await page.goto('/settings');
+  const card = page.locator('section', { has: page.getByRole('heading', { name: 'Property types' }) });
+  await card.getByRole('button', { name: 'Add type' }).click();
+  await page.locator('#dlg [name=name]').fill('Chalet');
+  await page.locator('#dlg').getByRole('button', { name: 'Add type' }).click();
+  await expect(page.locator('#toast')).toHaveText('Chalet added');
+  await expect(card).toContainText('Chalet');
+
+  await page.goto('/properties/LIS-01');
+  await ready(page);
+  await page.getByRole('button', { name: 'Edit details' }).click();
+  await page.locator('#dlg').getByRole('button', { name: 'Type', exact: true }).click();
+  await page.locator('.pop:popover-open').getByRole('option', { name: 'Chalet' }).click();
+  await page.locator('#dlg').getByRole('button', { name: 'Save changes' }).click();
+  await expect(page.locator('#dlg')).toBeHidden();
+  await expect(page.locator('#main')).toContainText('Chalet');
+
+  await page.goto('/properties');
+  await ready(page);
+  await page.getByRole('button', { name: 'Type', exact: true }).click();
+  await page.locator('.pop:popover-open').getByRole('option', { name: /^Chalet/ }).click();
+  await expect(page.locator('.pcard')).toHaveCount(1);
+  await expect(page.locator('.pcard')).toContainText('LIS-01');
+});
+
+test('a type in use cannot be removed', async ({ page }) => {
+  const n = (await db.collection('properties').where('type', '==', 'apartment').get()).size;
+  expect(n).toBeGreaterThan(1);
+  await signIn(page, 'owner@example.com');
+  await ready(page);
+  await page.goto('/settings');
+  const remove = page.getByRole('button', { name: 'Remove Apartment' });
+  await expect(remove).toHaveAttribute('aria-disabled', 'true');
+  await expect(remove).toHaveAttribute('data-tip', `Used by ${n} properties`);
+});
+
+test('the type is required when adding a property', async ({ page }) => {
+  await signIn(page, 'owner@example.com');
+  await ready(page);
+  await page.goto('/properties');
+  await page.getByRole('button', { name: 'Add property' }).click();
+  await page.locator('#dlg').getByRole('button', { name: 'Add property' }).click();
+  await expect(page.locator('#dlg .err')).toHaveText('Fill in the required fields');
+  await expect(page.locator('#dlg').getByRole('button', { name: 'Type', exact: true })).toHaveAttribute('aria-invalid', 'true');
 });

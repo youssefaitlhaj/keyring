@@ -15,9 +15,9 @@ export const View = ({ children }: { children: ReactNode }) => <div className="v
 export const lockTip = (name: string, l: Level) => `Your access to ${name} is ${LV[l]}`;
 
 /** A button that explains, rather than hides, why the person can't use it. */
-export function Act({ ok, tip, onClick, className = 'btn', children }: { ok: boolean; tip: string; onClick: () => void; className?: string; children: ReactNode }) {
+export function Act({ ok, tip, onClick, className = 'btn', label, children }: { ok: boolean; tip: string; onClick: () => void; className?: string; label?: string; children: ReactNode }) {
   return (
-    <button type="button" className={className} aria-disabled={!ok || undefined} data-tip={ok ? undefined : tip} onClick={() => ok && onClick()}>
+    <button type="button" className={className} aria-label={label} aria-disabled={!ok || undefined} data-tip={ok ? undefined : tip} onClick={() => ok && onClick()}>
       {children}
     </button>
   );

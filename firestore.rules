@@ -28,7 +28,7 @@ service cloud.firestore {
     function canDelete() { return lv(resource.data.pf) == 3; }
 
     function validProperty() {
-      return text('code', 20) && text('name', 200) && optText('city', 100)
+      return text('code', 20) && text('name', 200) && optText('city', 100) && optText('type', 40)
         && d().stage in ['ready', 'reno', 'plan'] && d().letting in ['longterm', 'holiday', 'none']
         && cents(d().price) && cents(d().value) && cents(d().loan) && cents(d().loanPay)
         && optCents('rent') && optCents('adr') && optCents('deposit') && optCents('worksBudget')
@@ -116,6 +116,11 @@ service cloud.firestore {
         && (!('theme' in d()) || d().theme in ['light', 'dark', 'system']) && (!('lang' in d()) || d().lang in ['en', 'fr'])
         && text('name', 100) && optText('phone', 40) && (!('displayCurrency' in d()) || d().displayCurrency.matches('^[A-Z]{3}$'));
       allow create, delete: if false;
+    }
+    match /types/{t} {
+      allow read: if member();
+      allow create, update: if admin() && text('name', 40) && d().name.size() > 0 && d().order is int;
+      allow delete: if admin();
     }
     match /roles/{r} {
       allow read: if member();

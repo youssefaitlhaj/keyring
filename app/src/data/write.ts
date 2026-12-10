@@ -95,3 +95,8 @@ export const refreshRates = () => httpsCallable<void, Fx>(fns, 'refreshRatesNow'
 
 /** Admin only: a sign-in account with a password, a member at once. */
 export const createAccount = (a: { email: string; password: string; name: string; roles: string[]; mustChange: boolean }) => httpsCallable(fns, 'createAccount')(a);
+
+/** Property types: a new one goes to the end of the list. Admins only (rules). */
+export const saveType = (t: { id?: string; name: string; order: number }) =>
+  t.id ? updateDoc(doc(db, 'types', t.id), { name: t.name, ...stamp() }) : setDoc(doc(collection(db, 'types')), { name: t.name, order: t.order, ...stamp() });
+export const deleteType = (id: string) => deleteDoc(doc(db, 'types', id));

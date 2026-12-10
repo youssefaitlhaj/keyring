@@ -10,7 +10,8 @@ export function Dropdown({ value, options, onChange, label, className = '', name
 }) {
   const btn = useRef<HTMLButtonElement>(null), pop = useRef<HTMLDivElement>(null);
   useEffect(() => { if (value) btn.current?.removeAttribute('aria-invalid'); }, [value]); // a chosen value clears the required mark
-  const cur = options.find(o => o.v === value) ?? options[0];
+  // A required choice with nothing picked stays empty, so the form can ask for it; otherwise the first option stands in.
+  const cur = options.find(o => o.v === value) ?? (required ? undefined : options[0]);
   useEffect(() => watchPopover(pop.current!, btn.current!), []);
   const toggle = () => {
     const p = pop.current!;
@@ -35,7 +36,7 @@ export function Dropdown({ value, options, onChange, label, className = '', name
       {(name || required) && <input type="hidden" name={name} value={cur?.v ?? ''} data-req={required || undefined} />}
       <button ref={btn} type="button" className="ctl dd-btn" aria-haspopup="listbox" aria-expanded="false" aria-label={label} disabled={disabled}
         onClick={toggle} onKeyDown={e => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); toggle(); } }}>
-        <span className="dd-val">{cur ? cur.html ?? cur.l : ''}</span><ChevronsUpDown className="chev" />
+        <span className={`dd-val${cur ? '' : ' unset'}`}>{cur ? cur.html ?? cur.l : 'Choose'}</span><ChevronsUpDown className="chev" />
       </button>
       <div ref={pop} className="pop" popover="auto" role="listbox" aria-label={label} onKeyDown={listKeys}>
         {options.map((o, i) => (

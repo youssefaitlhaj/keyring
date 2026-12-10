@@ -95,6 +95,16 @@ describe('people, roles and portfolios', () => {
     await assertSucceeds(setDoc(doc(o, 'portfolios/empty'), { name: 'Empty', currency: 'EUR', hasTx: false, propCount: 0, lastBy: 'o' }));
     await assertSucceeds(updateDoc(doc(o, 'portfolios/empty'), { currency: 'USD' }));
   });
+  it('only admins manage property types', async () => {
+    await assertSucceeds(setDoc(doc(o, 'types/flat'), { name: 'Flat', order: 9 }));
+    await assertSucceeds(updateDoc(doc(o, 'types/flat'), { name: 'Flats' }));
+    await assertFails(setDoc(doc(o, 'types/long'), { name: 'x'.repeat(41), order: 10 }));
+    await assertFails(setDoc(doc(u, 'types/mine'), { name: 'Mine', order: 11 }));
+    await assertSucceeds(getDoc(doc(u, 'types/flat')));
+    await assertSucceeds(deleteDoc(doc(o, 'types/flat')));
+  });
+  it("refuses a property type longer than 40 characters", () =>
+    assertFails(updateDoc(doc(u, 'properties/LIS-01'), { type: 'x'.repeat(41), lastBy: 'u' })));
   it('refuses an invalid currency code', () => assertFails(updateDoc(doc(o, 'portfolios/alg'), { currency: 'dollars' })));
   it('refuses deleting a portfolio that has properties', () => assertFails(deleteDoc(doc(o, 'portfolios/por'))));
   it('refuses setting counters from the app', () => assertFails(updateDoc(doc(o, 'portfolios/alg'), { hasTx: false, propCount: 0 })));

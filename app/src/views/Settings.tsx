@@ -1,16 +1,17 @@
 import { useState, type ReactNode } from 'react';
 import { EmailAuthProvider, reauthenticateWithCredential, updatePassword, verifyBeforeUpdateEmail } from 'firebase/auth';
-import { Monitor, Moon, Sun } from 'lucide-react';
+import { Monitor, Moon, Pencil, Plus, Sun, Trash2 } from 'lucide-react';
 import { auth } from '../firebase';
 import { useStore } from '../data/Store';
 import { uploadAvatar } from '../data/files';
-import { updateProfile } from '../data/write';
-import { REQUIRED, clearMark, errorText, markMissing } from '../ui/Dialog';
+import { deleteType, saveType, updateProfile } from '../data/write';
+import { DForm, REQUIRED, clearMark, errorText, markMissing, useDialog } from '../ui/Dialog';
 import { Dropdown } from '../ui/Dropdown';
 import { Avatar, Head } from '../ui/bits';
 import { toast } from '../ui/Toast';
 import { chooseTheme, useTheme, type Theme } from '../theme';
-import { View } from './common';
+import { Act, View } from './common';
+import type { PropType } from '@keyring/shared';
 
 const NOTIF = [['rent', 'Rent not received', 'The day after rent is due and nothing has arrived'], ['docs', 'Documents about to expire', '60 days before insurance, licences or certificates run out'],
   ['pay', 'Payments to developers', '30 days before each instalment is due'], ['week', 'Weekly summary', 'Every Monday: money in, money out and what needs attention']] as const;
@@ -19,8 +20,42 @@ const Row = ({ t, d, children }: { t: string; d: ReactNode; children: ReactNode 
 const Mini = ({ k }: { k: string }) => <span className="mini" style={{ colorScheme: k }}><i /><b /><b /><b /><u /></span>;
 const wrongPw = (e: unknown) => ['auth/wrong-password', 'auth/invalid-credential', 'auth/invalid-login-credentials'].includes((e as { code?: string }).code ?? '');
 
+function TypeForm({ t, order }: { t?: PropType; order: number }) {
+  return (
+    <DForm title={t ? `Rename ${t.name}` : 'Add a property type'} submit={t ? 'Save' : 'Add type'} onSubmit={async f => {
+      const name = String(f.get('name') ?? '').trim();
+      await saveType({ id: t?.id, name, order });
+      toast(t ? `Renamed to ${name}` : `${name} added`);
+    }}>
+      <label className="full">Name<input className="ctl" name="name" required maxLength={40} defaultValue={t?.name} /></label>
+    </DForm>
+  );
+}
+
+/** Admins keep the list of property types; one still used by a property can't be removed. */
+function Types() {
+  const { types, props } = useStore(), { open } = useDialog();
+  const n = (id: string) => props.filter(p => p.type === id).length;
+  const used = (k: number) => `Used by ${k} ${k === 1 ? 'property' : 'properties'}`;
+  return (
+    <Row t="Property types" d="The kinds of property people pick from. Only admins change this list">
+      <div className="tlist">{types.map(ty => (
+        <div className="trow" key={ty.id}>
+          <span>{ty.name}</span><span className="muted">{n(ty.id) ? used(n(ty.id)) : 'Not used'}</span>
+          <button type="button" className="ib" aria-label={`Rename ${ty.name}`} onClick={() => open(<TypeForm t={ty} order={ty.order} />)}><Pencil /></button>
+          <Act className="ib" label={`Remove ${ty.name}`} ok={!n(ty.id)} tip={used(n(ty.id))} onClick={() => open(
+            <DForm title={`Remove ${ty.name}?`} submit="Remove" danger onSubmit={async () => { await deleteType(ty.id); toast(`${ty.name} removed`); }}>
+              <p className="full">No property uses it.</p>
+            </DForm>)}><Trash2 /></Act>
+        </div>
+      ))}</div>
+      <div className="sfoot"><button type="button" className="btn" onClick={() => open(<TypeForm order={Math.max(-1, ...types.map(x => x.order)) + 1} />)}><Plus />Add type</button></div>
+    </Row>
+  );
+}
+
 export default function Settings() {
-  const { me, roles, fx } = useStore(), theme = useTheme(), user = auth.currentUser!;
+  const { me, roles, fx, admin } = useStore(), theme = useTheme(), user = auth.currentUser!;
   const [cur, setCur] = useState(me?.displayCurrency ?? 'EUR'), [err, setErr] = useState(''), [pwErr, setPwErr] = useState('');
   const [notif, setNotif] = useState<Record<string, boolean>>(me?.notif ?? {});
   if (!me) return null;
@@ -83,6 +118,7 @@ export default function Settings() {
             <input type="checkbox" role="switch" checked={!!notif[k]} onChange={e => { const n = { ...notif, [k]: e.target.checked }; setNotif(n); updateProfile({ notif: n }).catch(x => toast(errorText(x))); }} /></label>
         ))}
       </Row>
+      {admin && <Types />}
       <Row t="Password" d={hasPw ? 'At least 10 characters' : 'You sign in with Google or an email link, so there is no password to change'}>
         {hasPw ? (
           <form className="pw" noValidate onInput={clearMark} onChange={clearMark} onSubmit={async e => {

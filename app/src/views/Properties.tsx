@@ -14,6 +14,7 @@ import { ActPill, Act, STAGE, useLabel, View } from './common';
 const FILTERS = { All: () => true, Active: active, Inactive: (p: Property) => !active(p) } as const;
 
 function Card({ p, T, bookings, cur, pfName }: { p: Property; T: Tx[]; bookings: Booking[]; cur: string; pfName: string }) {
+  const { typeName } = useStore();
   const today = todayISO(), last = addMonths(today.slice(0, 7), -1), pt = T.filter(t => t.propId === p.id), n = io(pt, last).n, y = pl(pt, today).n;
   const [tone, text] = status(p, T, today, () => cur, bookings), gy = grossYield(p, T, today);
   const figs: [string, string, boolean?][] = p.stage === 'plan'
@@ -25,7 +26,7 @@ function Card({ p, T, bookings, cur, pfName }: { p: Property; T: Tx[]; bookings:
       <div className="pbody">
         <div className="pn"><span className="tag">{p.code}</span><span className={`st ${tone}`}>{text}</span></div>
         <h3>{p.name}</h3>
-        <div className="muted">{p.city} · {pfName} · {useLabel(p)}</div>
+        <div className="muted">{typeName(p.type)} · {p.city} · {pfName} · {useLabel(p)}</div>
         <div className="pfig">{figs.map(([k, v, ng]) => <div key={k}><span>{k}</span><b className={ng ? 'neg' : ''}>{v}</b></div>)}</div>
       </div>
     </Link>
@@ -34,9 +35,9 @@ function Card({ p, T, bookings, cur, pfName }: { p: Property; T: Tx[]; bookings:
 
 export default function Properties() {
   const s = useStore(), { open } = useDialog(), nav = useNavigate();
-  const [act, setAct] = useState<keyof typeof FILTERS>('All'), [stage, setStage] = useState('all'), [q, setQ] = useState(''), [view, setView] = useState<'cards' | 'list'>('cards');
+  const [act, setAct] = useState<keyof typeof FILTERS>('All'), [stage, setStage] = useState('all'), [type, setType] = useState('all'), [q, setQ] = useState(''), [view, setView] = useState<'cards' | 'list'>('cards');
   const all = s.props.filter(p => s.scope === 'all' || p.pf === s.scope), today = todayISO(), last = addMonths(today.slice(0, 7), -1), needle = q.trim().toLowerCase();
-  const ps = all.filter(p => FILTERS[act](p) && (stage === 'all' || p.stage === stage) && (!needle || `${p.code} ${p.name} ${p.city} ${p.tenant ?? ''}`.toLowerCase().includes(needle)));
+  const ps = all.filter(p => FILTERS[act](p) && (stage === 'all' || p.stage === stage) && (type === 'all' || p.type === type) && (!needle || `${p.code} ${p.name} ${p.city} ${p.tenant ?? ''}`.toLowerCase().includes(needle)));
   const canAdd = s.portfolios.some(f => s.level(f.id) >= 2);
   return (
     <View>
@@ -53,6 +54,9 @@ export default function Properties() {
           </div>
           <div style={{ width: 190 }}>
             <Dropdown label="Stage" value={stage} onChange={setStage} options={[{ v: 'all', l: 'All stages' }, ...Object.entries(STAGE).map(([v, l]) => ({ v, l, sub: `${all.filter(p => p.stage === v).length} of ${all.length}` }))]} />
+          </div>
+          <div style={{ width: 190 }}>
+            <Dropdown label="Type" value={type} onChange={setType} options={[{ v: 'all', l: 'All types' }, ...s.types.map(t => ({ v: t.id, l: t.name, sub: `${all.filter(p => p.type === t.id).length} of ${all.length}` }))]} />
           </div>
         </div>
         <div className="acts">

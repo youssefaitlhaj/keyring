@@ -70,7 +70,7 @@ export default function Property() {
         <div>
           <div className="pn"><span className="tag">{p.code}</span><span className={`st ${tone}`}>{text}</span><ActPill p={p} /></div>
           <h1>{p.name}</h1>
-          <p>{p.zip} {p.city} · {s.pfName(p.pf)} · {useLabel(p)}</p>
+          <p>{s.typeName(p.type)} · {p.zip} {p.city} · {s.pfName(p.pf)} · {useLabel(p)}</p>
           <div className="acts">
             {locked && <span className="badge"><Eye />View only</span>}
             <AddTxButton prop={p} label={p.stage === 'ready' ? 'Add transaction' : 'Add expense'} />

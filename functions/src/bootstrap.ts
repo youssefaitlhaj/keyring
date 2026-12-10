@@ -4,6 +4,7 @@ import { logger } from 'firebase-functions/v2';
 import { db, caller } from './db';
 import { recompute } from './access';
 import { fetchRates, saveRates } from './fx';
+import { DEFAULT_TYPES } from '@keyring/shared';
 
 /** The name typed at sign-up (sent with the claim) wins over the token, which may not carry it yet. */
 const nameOf = (data: unknown, token: Record<string, unknown>) => {
@@ -23,6 +24,7 @@ export const claimWorkspace = onCall(async req => {
     t.set(db().doc('config/app'), { ownerUids: [uid], createdAt: FieldValue.serverTimestamp() });
     t.set(pf, { name: 'My properties', currency: 'EUR', hasTx: false, propCount: 0, createdAt: FieldValue.serverTimestamp() });
     t.set(db().doc('roles/owner'), { name: 'Owner', levels: { [pf.id]: 3 }, locked: true });
+    DEFAULT_TYPES.forEach(([id, name], order) => t.set(db().doc(`types/${id}`), { name, order }));
     t.set(db().doc(`members/${uid}`), profile(email, nameOf(req.data, req.auth!.token), ['owner']));
     t.set(db().doc(`access/${uid}`), { levels: { [pf.id]: 3 }, admin: true, updatedAt: FieldValue.serverTimestamp() });
   });
