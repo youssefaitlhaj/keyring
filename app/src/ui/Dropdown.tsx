@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { Check, ChevronsUpDown } from 'lucide-react';
 import { place, isOpen, watchPopover } from './popover';
+import { t } from '@keyring/shared';
 
 export type Opt = { v: string; l: string; html?: ReactNode; sub?: string; g?: string };
 
@@ -36,7 +37,7 @@ export function Dropdown({ value, options, onChange, label, className = '', name
       {(name || required) && <input type="hidden" name={name} value={cur?.v ?? ''} data-req={required || undefined} />}
       <button ref={btn} type="button" className="ctl dd-btn" aria-haspopup="listbox" aria-expanded="false" aria-label={label} disabled={disabled}
         onClick={toggle} onKeyDown={e => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); toggle(); } }}>
-        <span className={`dd-val${cur ? '' : ' unset'}`}>{cur ? cur.html ?? cur.l : 'Choose'}</span><ChevronsUpDown className="chev" />
+        <span className={`dd-val${cur ? '' : ' unset'}`}>{cur ? cur.html ?? cur.l : t('Choose')}</span><ChevronsUpDown className="chev" />
       </button>
       <div ref={pop} className="pop" popover="auto" role="listbox" aria-label={label} onKeyDown={listKeys}>
         {options.map((o, i) => (

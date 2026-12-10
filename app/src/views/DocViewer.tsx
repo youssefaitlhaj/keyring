@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Download, ExternalLink, Eye, FileX, Printer, Trash2, X, ZoomIn, ZoomOut } from 'lucide-react';
 import * as pdfjs from 'pdfjs-dist';
 import worker from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
-import { days, fdate, todayISO, type Doc } from '@keyring/shared';
+import { t, days, fdate, todayISO, type Doc } from '@keyring/shared';
 import { useStore } from '../data/Store';
 import { blob } from '../data/files';
 import { updateDocMeta } from '../data/write';
@@ -33,7 +33,7 @@ export async function download(d: Doc) {
 export async function printDoc(d: Doc) {
   const f = document.createElement('iframe');
   f.className = 'printer'; f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1;
-  f.onload = () => setTimeout(() => { try { f.contentWindow!.focus(); f.contentWindow!.print(); } catch { toast('Printing was blocked. Download the file and print it from there'); } }, 400);
+  f.onload = () => setTimeout(() => { try { f.contentWindow!.focus(); f.contentWindow!.print(); } catch { toast(t('Printing was blocked. Download the file and print it from there')); } }, 400);
   f.src = await urlOf(d);
   document.body.append(f);
   setTimeout(() => f.remove(), 120000);
@@ -56,7 +56,7 @@ function Pdf({ url, zoom, onFit }: { url: string; zoom: number | null; onFit: (z
         out.push(c);
       }
       if (!dead) el.replaceChildren(...out);
-    }, () => !dead && (box.current!.textContent = 'This PDF could not be read. Download it instead'));
+    }, () => !dead && (box.current!.textContent = t('This PDF could not be read. Download it instead')));
     return () => { dead = true; void task.destroy(); };
   }, [url, zoom]); // eslint-disable-line react-hooks/exhaustive-deps
   return <div ref={box} className="pages" />;
@@ -74,7 +74,7 @@ export function DocViewer({ ids, start, onClose, onDelete }: { ids: string[]; st
   if (!d || !p) return <dialog ref={ref} className="viewer" />;
   const lv = s.level(d.pf), k = kindOf(d), n = list.length, x = d.expires ? days(todayISO(), d.expires) : null;
   const go = (step: number) => setI(v => Math.max(0, Math.min(n - 1, v + step)));
-  const z = zoom ?? (k === 'img' ? 1 : fit), zl = k === 'img' && zoom === null ? 'Fit' : `${Math.round(z * 100)}%`;
+  const z = zoom ?? (k === 'img' ? 1 : fit), zl = k === 'img' && zoom === null ? t('Fit') : `${Math.round(z * 100)}%`;
   const tb = (Icon: typeof X, label: string, on: () => void, dis = false) => <button className="ib" aria-label={label} data-tip={label} aria-disabled={dis || undefined} onClick={() => !dis && on()}><Icon /></button>;
   const hist = s.activity.filter(a => a.propId === d.propId && a.text.includes(d.name)).slice(0, 5);
   return (
@@ -83,31 +83,31 @@ export function DocViewer({ ids, start, onClose, onDelete }: { ids: string[]; st
       <header className="vbar">
         <div className="vt"><h2 id="vtitle">{d.name}</h2><Link className="tag" to={`/properties/${encodeURIComponent(p.code)}`} onClick={() => ref.current!.close()}>{p.code}</Link></div>
         <div className="vtools">
-          {n > 1 && <>{tb(ChevronLeft, 'Previous document', () => go(-1), i === 0)}<span className="vcount">{i + 1} of {n}</span>{tb(ChevronRight, 'Next document', () => go(1), i === n - 1)}<span className="vsep" /></>}
-          {k !== 'other' && <span className="vzoom">{tb(ZoomOut, 'Zoom out', () => setZoom(Math.max(0.25, z - 0.25)))}<button className="btn sm ghost" id="vz" data-tip="Fit to width" onClick={() => setZoom(null)}>{zl}</button>{tb(ZoomIn, 'Zoom in', () => setZoom(Math.min(4, z + 0.25)))}<span className="vsep" /></span>}
-          {tb(Download, 'Download', () => download(d).catch(e => toast(errorText(e))))}
-          {tb(Printer, k === 'other' ? 'Download to print' : 'Print', () => printDoc(d), k === 'other')}
-          {k !== 'other' && tb(ExternalLink, 'Open in a new tab', () => url && window.open(url, '_blank', 'noopener'))}
-          <span className="vsep" />{tb(X, 'Close', () => ref.current!.close())}
+          {n > 1 && <>{tb(ChevronLeft, t('Previous document'), () => go(-1), i === 0)}<span className="vcount">{i + 1} {t('of')} {n}</span>{tb(ChevronRight, t('Next document'), () => go(1), i === n - 1)}<span className="vsep" /></>}
+          {k !== 'other' && <span className="vzoom">{tb(ZoomOut, t('Zoom out'), () => setZoom(Math.max(0.25, z - 0.25)))}<button className="btn sm ghost" id="vz" data-tip={t('Fit to width')} onClick={() => setZoom(null)}>{zl}</button>{tb(ZoomIn, t('Zoom in'), () => setZoom(Math.min(4, z + 0.25)))}<span className="vsep" /></span>}
+          {tb(Download, t('Download'), () => download(d).catch(e => toast(errorText(e))))}
+          {tb(Printer, k === 'other' ? t('Download to print') : t('Print'), () => printDoc(d), k === 'other')}
+          {k !== 'other' && tb(ExternalLink, t('Open in a new tab'), () => url && window.open(url, '_blank', 'noopener'))}
+          <span className="vsep" />{tb(X, t('Close'), () => ref.current!.close())}
         </div>
       </header>
       <div className="vbody">
         <div className={`stage${k === 'pdf' ? ' flush' : ''}`}>
-          {!url ? <p className="muted">Loading…</p>
+          {!url ? <p className="muted">{t('Loading…')}</p>
             : k === 'img' ? <img src={url} alt={d.name} style={zoom === null ? undefined : { zoom: z, maxWidth: 'none' }} />
             : k === 'pdf' ? <Pdf url={url} zoom={zoom} onFit={setFit} />
-            : <div className="nopv"><FileX /><b>No preview for {ext(d)} files</b><span className="muted">Download it to open in Word or Excel</span><button className="btn" onClick={() => download(d)}><Download />Download</button></div>}
+            : <div className="nopv"><FileX /><b>{t('No preview for')} {ext(d)} {t('files')}</b><span className="muted">{t('Download it to open in Word or Excel')}</span><button className="btn" onClick={() => download(d)}><Download />{t('Download')}</button></div>}
         </div>
         <aside className="vside">
-          <section><h3>Details</h3><dl className="dl">
-            <dt>Property</dt><dd>{p.name}</dd>
-            <dt>File</dt><dd>{ext(d)} · {sizeOf(d)}</dd>
-            <dt>Added</dt><dd>{fdate(d.date)}{d.by ? ` by ${d.by}` : ''}</dd>
-            <dt>Expires</dt><dd>{d.expires ? <>{fdate(d.expires)} <span className="muted">{x! < 0 ? `${-x!} days ago` : `in ${x} days`}</span></> : 'No end date'}</dd>
+          <section><h3>{t('Details')}</h3><dl className="dl">
+            <dt>{t('Property')}</dt><dd>{p.name}</dd>
+            <dt>{t('File')}</dt><dd>{ext(d)} · {sizeOf(d)}</dd>
+            <dt>{t('Added')}</dt><dd>{fdate(d.date)}{d.by ? ` by ${d.by}` : ''}</dd>
+            <dt>{t('Expires')}</dt><dd>{d.expires ? <>{fdate(d.expires)} <span className="muted">{x! < 0 ? t('{v1} days ago', { v1: -x! }) : t('in {x} days', { x: x! })}</span></> : t('No end date')}</dd>
           </dl></section>
-          {lv >= 2 ? <MetaForm key={d.id} d={d} /> : <span className="badge" style={{ justifySelf: 'start' }}><Eye />View only</span>}
-          {hist.length > 0 && <section><h3>History</h3><div className="vlog">{hist.map(h => <div key={h.id}><time>{h.at ? h.at.toDate().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : 'Now'}</time>{h.name} {h.text}</div>)}</div></section>}
-          {lv === 3 && <button className="btn ghost danger" style={{ justifySelf: 'start' }} onClick={() => onDelete(d)}><Trash2 />Delete document</button>}
+          {lv >= 2 ? <MetaForm key={d.id} d={d} /> : <span className="badge" style={{ justifySelf: 'start' }}><Eye />{t('View only')}</span>}
+          {hist.length > 0 && <section><h3>{t('History')}</h3><div className="vlog">{hist.map(h => <div key={h.id}><time>{h.at ? h.at.toDate().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : t('Now')}</time>{h.name} {h.text}</div>)}</div></section>}
+          {lv === 3 && <button className="btn ghost danger" style={{ justifySelf: 'start' }} onClick={() => onDelete(d)}><Trash2 />{t('Delete document')}</button>}
         </aside>
       </div>
     </dialog>
@@ -121,15 +121,15 @@ function MetaForm({ d }: { d: Doc }) {
       e.preventDefault();
       if (markMissing(e.currentTarget)) return setErr(REQUIRED);
       const name = String(new FormData(e.currentTarget).get('name') ?? '').trim();
-      if (!name) return setErr('Enter a name');
-      try { await updateDocMeta(d.id, { name, cat, expires: exp || null }); setErr(''); toast('Details saved'); } catch (x) { setErr(errorText(x)); }
+      if (!name) return setErr(t('Enter a name'));
+      try { await updateDocMeta(d.id, { name, cat, expires: exp || null }); setErr(''); toast(t('Details saved')); } catch (x) { setErr(errorText(x)); }
     }}>
-      <h3>Edit</h3>
-      <label>Name<input className="ctl" name="name" required maxLength={120} defaultValue={d.name} /></label>
-      <label>Category<Dropdown label="Category" value={cat} onChange={setCat} options={DOC_CATS.map(c => ({ v: c, l: c }))} /></label>
-      <label>Expires<DatePicker label="Expires" value={exp} onChange={setExp} optional /></label>
+      <h3>{t('Edit')}</h3>
+      <label>{t('Name')}<input className="ctl" name="name" required maxLength={120} defaultValue={d.name} /></label>
+      <label>{t('Category')}<Dropdown label={t('Category')} value={cat} onChange={setCat} options={DOC_CATS.map(c => ({ v: c, l: t(c) }))} /></label>
+      <label>{t('Expires')}<DatePicker label={t('Expires')} value={exp} onChange={setExp} optional /></label>
       <p className="err" role="alert">{err}</p>
-      <button className="btn">Save details</button>
+      <button className="btn">{t('Save details')}</button>
     </form>
   );
 }

@@ -4,13 +4,14 @@ import { Building2, CalendarDays, FolderOpen, Landmark, LayoutDashboard, Monitor
 import { chooseTheme, useTheme, type Theme } from '../theme';
 import { Dropdown } from './Dropdown';
 import { Avatar } from './bits';
+import { t } from '@keyring/shared';
 
 export const NAV = [
-  ['/', LayoutDashboard, 'Overview', 'Overview'], ['/properties', Building2, 'Properties', 'Homes'], ['/worth', Landmark, 'Net worth', 'Worth'],
-  ['/calendar', CalendarDays, 'Calendar', 'Calendar'], ['/money', Wallet, 'Money', 'Money'], ['/documents', FolderOpen, 'Documents', 'Docs'],
-  ['/access', ShieldCheck, 'People and access', 'Access'],
+  ['/', LayoutDashboard, t('Overview'), t('Overview')], ['/properties', Building2, t('Properties'), t('Homes')], ['/worth', Landmark, t('Net worth'), t('Worth')],
+  ['/calendar', CalendarDays, t('Calendar'), t('Calendar')], ['/money', Wallet, t('Money'), t('Money')], ['/documents', FolderOpen, t('Documents'), t('Docs')],
+  ['/access', ShieldCheck, t('People and access'), t('Access')],
 ] as const;
-const THEMES: [Theme, typeof Sun, string][] = [['light', Sun, 'Light'], ['dark', Moon, 'Dark'], ['system', Monitor, 'System']];
+const THEMES: [Theme, typeof Sun, string][] = [['light', Sun, t('Light')], ['dark', Moon, t('Dark')], ['system', Monitor, t('System')]];
 
 export const Mark = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" aria-hidden="true">
@@ -27,35 +28,35 @@ export function Shell({ children, counts = {}, me, onSignOut }: {
   return (
     <>
       <div className="app">
-        <aside className="side" aria-label="Navigation">
-          <Link className="brand" to="/"><Mark />Keyring</Link>
-          <span className="lbl">Sections</span>
-          <nav className="nav main" aria-label="Sections">
+        <aside className="side" aria-label={t('Navigation')}>
+          <Link className="brand" to="/"><Mark />{t('Keyring')}</Link>
+          <span className="lbl">{t('Sections')}</span>
+          <nav className="nav main" aria-label={t('Sections')}>
             {NAV.map(([to, Icon, name]) => (
               <NavLink key={to} to={to} end={to === '/'}><Icon /><span>{name}</span>{counts[to] !== undefined && <span className="ct">{counts[to]}</span>}</NavLink>
             ))}
           </nav>
           <div className="side-f">
-            <nav className="nav sub" aria-label="More">
-              <NavLink to="/settings" aria-label="Settings"><Settings /><span>Settings</span></NavLink>
+            <nav className="nav sub" aria-label={t('More')}>
+              <NavLink to="/settings" aria-label={t('Settings')}><Settings /><span>{t('Settings')}</span></NavLink>
             </nav>
-            <div className="seg icons" role="group" aria-label="Theme">
+            <div className="seg icons" role="group" aria-label={t('Theme')}>
               {THEMES.map(([k, Icon, n]) => (
                 <button key={k} type="button" aria-pressed={theme === k} aria-label={`${n} theme`} data-tip={n} onClick={() => chooseTheme(k)}><Icon /></button>
               ))}
             </div>
             {me && (
-              <Dropdown className="user" label="Account" value="me" onChange={v => (v === 'out' ? onSignOut?.() : nav('/settings'))}
+              <Dropdown className="user" label={t('Account')} value="me" onChange={v => (v === 'out' ? onSignOut?.() : nav('/settings'))}
                 options={[
                   { v: 'me', l: me.name, html: <><Avatar name={me.name} photo={me.photo} /><span className="dd-name">{me.name}</span></>, sub: me.sub },
-                  { v: 'settings', l: 'Settings' }, { v: 'out', l: 'Sign out' },
+                  { v: 'settings', l: t('Settings') }, { v: 'out', l: t('Sign out') },
                 ]} />
             )}
           </div>
         </aside>
         <main id="main">{children}</main>
       </div>
-      <nav className="tabbar" aria-label="Sections">
+      <nav className="tabbar" aria-label={t('Sections')}>
         {NAV.map(([to, Icon, , s]) => <NavLink key={to} to={to} end={to === '/'}><Icon />{s}</NavLink>)}
       </nav>
     </>

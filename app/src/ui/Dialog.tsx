@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { X } from 'lucide-react';
+import { t } from '@keyring/shared';
 
 type Ctx = { open: (n: ReactNode) => void; close: () => void };
 const DialogCtx = createContext<Ctx>({ open: () => {}, close: () => {} });
@@ -25,7 +26,7 @@ export function DialogHost({ children }: { children: ReactNode }) {
   );
 }
 
-export const REQUIRED = 'Fill in the required fields';
+export const REQUIRED = t('Fill in the required fields');
 
 /** Marks every empty required control in the form (native `required`, or the hidden `data-req` input of a
  * Dropdown or DatePicker, whose visible button gets the mark). True when something is missing. */
@@ -67,10 +68,10 @@ export function DForm({ title, submit, danger, onSubmit, children }: {
   };
   return (
     <form className="dform" onSubmit={go} onInput={clearMark} onChange={clearMark} noValidate>
-      <header><h2>{title}</h2><button type="button" className="ib" onClick={close} aria-label="Close"><X /></button></header>
+      <header><h2>{title}</h2><button type="button" className="ib" onClick={close} aria-label={t('Close')}><X /></button></header>
       <div className="fields">{children}<p className="err" role="alert">{err}</p></div>
       <footer>
-        <button type="button" className="btn ghost" onClick={close}>Cancel</button>
+        <button type="button" className="btn ghost" onClick={close}>{t('Cancel')}</button>
         <button className={`btn ${danger ? 'danger' : 'pri'}`} disabled={busy}>{submit}</button>
       </footer>
     </form>
@@ -80,8 +81,9 @@ export function DForm({ title, submit, danger, onSubmit, children }: {
 /** Plain words for errors from Firebase and elsewhere. */
 export const errorText = (x: unknown) => {
   const code = (x as { code?: string })?.code ?? '';
-  if (code.endsWith('permission-denied')) return 'Your access does not allow this';
-  if (code.endsWith('unavailable')) return 'You are offline. Try again when connected';
+  if (code.endsWith('permission-denied')) return t('Your access does not allow this');
+  if (code.endsWith('unavailable')) return t('You are offline. Try again when connected');
   // The Functions SDK appends the HTTP status, as in "... [409]"; people only need the sentence.
-  return (x as Error)?.message?.replace(/ \[\d{3}\]$/, '') || 'Something went wrong. Try again';
+  const m = (x as Error)?.message?.replace(/ \[\d{3}\]$/, '');
+  return m ? t(m) : t('Something went wrong. Try again'); // server messages are English sentences, translated like any other
 };

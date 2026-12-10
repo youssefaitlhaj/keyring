@@ -1,4 +1,4 @@
-import { paid, type Property } from '@keyring/shared';
+import { paid, t, type Property } from '@keyring/shared';
 
 const hash = (s: string) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
 
@@ -31,7 +31,7 @@ export function facadeSvg(p: Property, lit = 0) {
         for (let c = 0; c <= cols; c++) { const lx = x + c * (ww + gx) + gx / 2; s += `<line class="f-scaf" x1="${lx}" x2="${lx}" y1="${y - 6}" y2="116"/>`; }
         for (let f = 0; f <= floors; f++) { const ly = y + f * (wh + gy) + gy / 2; s += `<line class="f-scaf" x1="${x - 6}" x2="${x + bw + 6}" y1="${ly}" y2="${ly}"/>`; }
       }
-      if (p.letting === 'none') { const sx = x + bw + 14; s += `<line class="f-trunk" x1="${sx + 14}" x2="${sx + 14}" y1="116" y2="92"/><rect class="f-sign" x="${sx}" y="80" width="30" height="16" rx="2"/><text class="f-signt" x="${sx + 15}" y="91" text-anchor="middle">To let</text>`; }
+      if (p.letting === 'none') { const sx = x + bw + 14; s += `<line class="f-trunk" x1="${sx + 14}" x2="${sx + 14}" y1="116" y2="92"/><rect class="f-sign" x="${sx}" y="80" width="30" height="16" rx="2"/><text class="f-signt" x="${sx + 15}" y="91" text-anchor="middle">${t('To let')}</text>`; }
     }
   }
   return s;

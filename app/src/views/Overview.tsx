@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { MFULL, addMonths, attention, fmt, io, monthName, occupancy, pl, series, short, signed, todayISO, worth, type Booking, type Property } from '@keyring/shared';
+import { t, MFULL, addMonths, attention, fmt, io, monthName, occupancy, pl, series, short, signed, todayISO, worth, type Booking, type Property } from '@keyring/shared';
 import { useScope, FxNote } from '../data/scope';
 import { CashChart } from '../ui/CashChart';
 import { ATTN_ICONS, Empty, Head, Stat, pct } from '../ui/bits';
@@ -15,8 +15,8 @@ export default function Overview() {
   const sc = useScope(), { props: ps, txs: T, bookings, docs, cur } = sc;
   const today = todayISO(), last = addMonths(today.slice(0, 7), -1), prev = addMonths(last, -1), year = +today.slice(0, 4);
   const acts = <><Scope /><AddTxButton /></>;
-  if (sc.blocked) return <View><Head title="Overview">{acts}</Head><FxNote scope={sc} /></View>;
-  if (!ps.length) return <View><Head title="Overview">{acts}</Head><FxNote scope={sc} /><Empty>No properties to see in this portfolio.</Empty></View>;
+  if (sc.blocked) return <View><Head title={t('Overview')}>{acts}</Head><FxNote scope={sc} /></View>;
+  if (!ps.length) return <View><Head title={t('Overview')}>{acts}</Head><FxNote scope={sc} /><Empty>{t('No properties to see in this portfolio.')}</Empty></View>;
 
   const se = series(T, year), lm = io(T, last), pm = io(T, prev), yr = io(T, String(year)), ytd = pl(T, today);
   const value = ps.reduce((a, p) => a + p.value, 0), nw = ps.reduce((a, p) => a + worth(p), 0);
@@ -30,38 +30,36 @@ export default function Overview() {
   const oL = occAvg(ps, bookings, last), oP = occAvg(ps, bookings, prev), dO = Math.round((oL - oP) * 100);
   const vs = (a: number, b: number, inv = false) => {
     const d = a - b;
-    return <><span className={Math.round(d / 100) === 0 ? '' : (inv ? d < 0 : d > 0) ? 'up' : 'neg'}>{signed(d, cur)}</span> vs {monthName(prev)}</>;
+    return <><span className={Math.round(d / 100) === 0 ? '' : (inv ? d < 0 : d > 0) ? 'up' : 'neg'}>{signed(d, cur)}</span> {t('vs')} {monthName(prev)}</>;
   };
-  const range = `Jan to ${monthName(last).slice(0, 3)}`;
+  const range = t('Jan to {v1}', { v1: monthName(last).slice(0, 3) });
   return (
     <View>
-      <Head title={`${MFULL[+last.slice(5) - 1]} ${last.slice(0, 4)}`} sub={<>
-        Net {signed(lm.n, cur)} after all costs, {fmt(Math.abs(lm.n - pm.n), cur)} {lm.n >= pm.n ? 'more' : 'less'} than {monthName(prev)}.
-        {worst.n < 0 && <> {worst.p.name} cost the most at {fmt(-worst.n, cur)}.</>} {ps.length} properties worth {short(value, cur)}. <Link to="/worth">Net worth {short(nw, cur)}</Link> after loans and payments still due.
-      </>}>{acts}</Head>
+      <Head title={`${MFULL[+last.slice(5) - 1]} ${last.slice(0, 4)}`} sub={<>{t('Net')} {signed(lm.n, cur)} {t('after all costs,')} {fmt(Math.abs(lm.n - pm.n), cur)} {lm.n >= pm.n ? 'more' : 'less'} {t('than')} {monthName(prev)}.
+        {worst.n < 0 && <> {worst.p.name} {t('cost the most at')} {fmt(-worst.n, cur)}.</>} {ps.length} {t('properties worth')} {short(value, cur)}. <Link to="/worth">{t('Net worth')} {short(nw, cur)}</Link> {t('after loans and payments still due.')}</>}>{acts}</Head>
       <FxNote scope={sc} />
       <div className="stats">
-        <Stat k="Net cash flow" v={signed(lm.n, cur)} d={vs(lm.n, pm.n)} />
-        <Stat k="Income" v={fmt(lm.i, cur)} d={vs(lm.i, pm.i)} />
-        <Stat k="Expenses" v={fmt(lm.o, cur)} d={vs(lm.o, pm.o, true)} />
-        <Stat k="Occupancy" v={pct(oL)} d={`${dO >= 0 ? '+' : '−'}${Math.abs(dO)} points vs ${monthName(prev)}`} />
+        <Stat k={t('Net cash flow')} v={signed(lm.n, cur)} d={vs(lm.n, pm.n)} />
+        <Stat k={t('Income')} v={fmt(lm.i, cur)} d={vs(lm.i, pm.i)} />
+        <Stat k={t('Expenses')} v={fmt(lm.o, cur)} d={vs(lm.o, pm.o, true)} />
+        <Stat k={t('Occupancy')} v={pct(oL)} d={t('{v1}{v2} points vs {v3}', { v1: dO >= 0 ? '+' : '−', v2: Math.abs(dO), v3: monthName(prev) })} />
       </div>
       <div className="g2">
         <section className="card">
-          <div className="ch"><h2>Cash flow {year}</h2><span className="sub">Net {signed(yr.n, cur)} to date</span></div>
+          <div className="ch"><h2>{t('Cash flow')} {year}</h2><span className="sub">{t('Net')} {signed(yr.n, cur)} {t('to date')}</span></div>
           <CashChart data={se} kind="cash" cur={cur} current={today.slice(0, 7)} />
-          <div className="legend"><span><i style={{ background: 'var(--bar)' }} />Income</span><span><i style={{ background: 'var(--bar2)' }} />Expenses</span><span><i style={{ background: 'var(--acc)', height: 3, verticalAlign: 3 }} />Net</span></div>
+          <div className="legend"><span><i style={{ background: 'var(--bar)' }} />{t('Income')}</span><span><i style={{ background: 'var(--bar2)' }} />{t('Expenses')}</span><span><i style={{ background: 'var(--acc)', height: 3, verticalAlign: 3 }} />{t('Net')}</span></div>
         </section>
         <section className="card">
-          <div className="ch"><h2>Where the money goes</h2><span className="sub">{range}, {fmt(ytd.o, cur)}</span></div>
+          <div className="ch"><h2>{t('Where the money goes')}</h2><span className="sub">{range}, {fmt(ytd.o, cur)}</span></div>
           <div className="rank">{cl.slice(0, 8).map(([c, v]) => (
-            <div className="row" key={c}><span>{c}</span><span>{fmt(v, cur)} <span className="muted">{pct(v / (ytd.o || 1))}</span></span><div className="bar"><b style={{ width: `${(v / cl[0][1]) * 100}%` }} /></div></div>
+            <div className="row" key={c}><span>{t(c)}</span><span>{fmt(v, cur)} <span className="muted">{pct(v / (ytd.o || 1))}</span></span><div className="bar"><b style={{ width: `${(v / cl[0][1]) * 100}%` }} /></div></div>
           ))}</div>
         </section>
       </div>
       <div className="g2 even">
         <section className="card">
-          <div className="ch"><h2>Making or losing money</h2><span className="sub">Net {range}</span></div>
+          <div className="ch"><h2>{t('Making or losing money')}</h2><span className="sub">{t('Net')} {range}</span></div>
           <div className="rank">{ranks.map(r => (
             <div className="row" key={r.p.id}>
               <Link to={`/properties/${encodeURIComponent(r.p.code)}`} className="pn"><span className="tag">{r.p.code}</span>{r.p.name}</Link>
@@ -71,11 +69,11 @@ export default function Overview() {
           ))}</div>
         </section>
         <section className="card">
-          <div className="ch"><h2>Needs attention</h2><span className="sub">{att.length} items</span></div>
+          <div className="ch"><h2>{t('Needs attention')}</h2><span className="sub">{att.length} {t('items')}</span></div>
           <div className="att">{att.length ? att.map((x, i) => {
             const Icon = ATTN_ICONS[x.icon], p = byId[x.propId];
             return <Link key={i} to={`/properties/${encodeURIComponent(p.code)}`}><Icon /><div><div className="t">{x.title}</div><div className="m">{x.text}</div></div><span className="tag">{p.code}</span></Link>;
-          }) : <p className="sec">Nothing open. Rent is in and no documents expire soon</p>}</div>
+          }) : <p className="sec">{t('Nothing open. Rent is in and no documents expire soon')}</p>}</div>
         </section>
       </div>
     </View>

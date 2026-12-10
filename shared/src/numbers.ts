@@ -1,6 +1,7 @@
 import type { Booking, Cur, Instalment, Property, Tx } from './types';
 import { days, addMonths, addDays, fmon, monthName } from './dates';
 import { short } from './money';
+import { t } from './i18n';
 
 export const stage = (p: Property) => p.stage;
 /** Rented or listed right now. */
@@ -68,16 +69,16 @@ const pct = (n: number) => Math.round(n * 100) + '%';
 export type Tone = '' | 'ok' | 'warn' | 'bad';
 export const status = (p: Property, txs: Tx[], today: string, cur: (pf: string) => Cur, bookings: Booking[] = []): [Tone, string] => {
   const c = cur(p.pf);
-  if (p.stage === 'plan') return ['', `${pct(paid(p) / (p.price || 1))} paid, delivery ${p.delivery ? fmon(p.delivery) : 'not set'}`];
+  if (p.stage === 'plan') return ['', `${pct(paid(p) / (p.price || 1))} paid, delivery ${p.delivery ? fmon(p.delivery) : t('not set')}`];
   if (p.stage === 'reno') {
     const spent = io(txs.filter(t => t.propId === p.id && t.cat === 'Renovation')).o;
-    return ['', `Works ${short(spent, c)} of ${short(p.worksBudget ?? 0, c)} spent`];
+    return ['', t('Works {v1} of {v2} spent', { v1: short(spent, c), v2: short(p.worksBudget ?? 0, c) })];
   }
   if (p.letting === 'longterm')
-    return overdue(p, txs, today) ? ['warn', `Rent ${days(rentDueDate(p, today), today)} days overdue`] : ['ok', `Let to ${p.tenant || 'tenant'}${p.leaseEnd ? ' until ' + fmon(p.leaseEnd) : ''}`];
+    return overdue(p, txs, today) ? ['warn', t('Rent {v1} days overdue', { v1: days(rentDueDate(p, today), today) })] : ['ok', t('Let to {v1}{v2}', { v1: p.tenant || 'tenant', v2: p.leaseEnd ? ' until ' + fmon(p.leaseEnd) : '' })];
   if (p.letting === 'holiday') {
     const last = addMonths(today.slice(0, 7), -1);
-    return ['ok', `${pct(occupancy(p, bookings, last) ?? 0)} booked in ${monthName(last)}`];
+    return ['ok', t('{v1} booked in {v2}', { v1: pct(occupancy(p, bookings, last) ?? 0), v2: monthName(last) })];
   }
-  return ['bad', `Vacant ${days(p.vacantSince || today, today)} days`];
+  return ['bad', t('Vacant {v1} days', { v1: days(p.vacantSince || today, today) })];
 };

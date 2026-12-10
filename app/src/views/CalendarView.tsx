@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { MFULL, fdate, monthEvents, todayISO, type Ev, type EvKind } from '@keyring/shared';
+import { t, MFULL, fdate, monthEvents, todayISO, type Ev, type EvKind } from '@keyring/shared';
 import { useStore } from '../data/Store';
 import { Head } from '../ui/bits';
 import { Scope } from '../ui/Scope';
 import { View } from './common';
 
-const KINDS: [EvKind, string][] = [['rent', 'Rent'], ['loan', 'Loan payments'], ['stay', 'Guest stays'], ['lease', 'Lease ends'], ['exp', 'Expiries'], ['buy', 'Purchase payments']];
-const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const KINDS: [EvKind, string][] = [['rent', t('Rent')], ['loan', t('Loan payments')], ['stay', t('Guest stays')], ['lease', t('Lease ends')], ['exp', t('Expiries')], ['buy', t('Purchase payments')]];
+const DAYS = [t('Mon'), t('Tue'), t('Wed'), t('Thu'), t('Fri'), t('Sat'), t('Sun')];
 
 export default function CalendarView() {
   const s = useStore(), today = todayISO();
@@ -28,12 +28,12 @@ export default function CalendarView() {
   const picked = by[sel] ?? [];
   return (
     <View>
-      <Head title={`${MFULL[ym.m]} ${ym.y}`} sub={`${E.length} dated items across ${ps.length} properties: rent, loan payments, guest stays, lease ends, expiring documents and payments to developers`}>
+      <Head title={`${MFULL[ym.m]} ${ym.y}`} sub={t('{length} dated items across {length2} properties: rent, loan payments, guest stays, lease ends, expiring documents and payments to developers', { length: E.length, length2: ps.length })}>
         <Scope />
         <div className="seg">
-          <button onClick={() => go(-1)} aria-label="Previous month"><ChevronLeft /></button>
-          <button onClick={() => go(0)}>Today</button>
-          <button onClick={() => go(1)} aria-label="Next month"><ChevronRight /></button>
+          <button onClick={() => go(-1)} aria-label={t('Previous month')}><ChevronLeft /></button>
+          <button onClick={() => go(0)}>{t('Today')}</button>
+          <button onClick={() => go(1)} aria-label={t('Next month')}><ChevronRight /></button>
         </div>
       </Head>
       <div className="toolbar"><div className="chips">
@@ -47,7 +47,7 @@ export default function CalendarView() {
             return (
               <button key={iso} type="button" className={`cday${d.getUTCMonth() !== ym.m ? ' out' : ''}${iso === today ? ' today' : ''}`} aria-pressed={iso === sel} aria-label={`${fdate(iso)}, ${ev.length} items`} onClick={() => setSel(iso)}>
                 <span className="dnum">{d.getUTCDate()}</span>
-                <span className="evs">{ev.slice(0, 3).map((e, j) => <span key={j} className={`ev ${e.kind}`} title={e.text}>{code(e.propId)?.code} {e.label}</span>)}{ev.length > 3 && <span className="more-ev">{ev.length - 3} more</span>}</span>
+                <span className="evs">{ev.slice(0, 3).map((e, j) => <span key={j} className={`ev ${e.kind}`} title={e.text}>{code(e.propId)?.code} {e.label}</span>)}{ev.length > 3 && <span className="more-ev">{ev.length - 3} {t('more')}</span>}</span>
                 <span className="dots">{ev.slice(0, 4).map((e, j) => <i key={j} className={`dot ${e.kind}`} />)}</span>
               </button>
             );
@@ -58,7 +58,7 @@ export default function CalendarView() {
           {picked.length ? <div className="agenda">{picked.map((e, i) => {
             const p = code(e.propId)!;
             return <Link key={i} to={`/properties/${encodeURIComponent(p.code)}`}><i className={`dot ${e.kind}`} /><div><div className="t">{e.text}</div><div className="m">{p.name}</div></div><span className="tag">{p.code}</span></Link>;
-          })}</div> : <p className="sec">Nothing due on this day. Pick another day in the month</p>}
+          })}</div> : <p className="sec">{t('Nothing due on this day. Pick another day in the month')}</p>}
         </section>
       </div>
     </View>

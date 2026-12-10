@@ -1,6 +1,7 @@
 import type { Booking, Cur, Doc, Property, Tx } from './types';
 import { fmt } from './money';
 import { overdue } from './numbers';
+import { t } from './i18n';
 
 export type EvKind = 'rent' | 'over' | 'loan' | 'stay' | 'lease' | 'exp' | 'buy';
 export type Ev = { date: string; kind: EvKind; propId: string; label: string; text: string };
@@ -15,16 +16,16 @@ export const monthEvents = (props: Property[], txs: Tx[], bookings: Booking[], d
     const c = cur(p.pf);
     if (p.stage === 'ready' && p.letting === 'longterm' && p.rent) {
       const ov = ym === today.slice(0, 7) && overdue(p, txs, today);
-      on(p, p.rentDay ?? 1, ov ? 'over' : 'rent', ov ? 'Rent overdue' : 'Rent', `${ov ? 'Rent overdue' : 'Rent due'} ${fmt(p.rent, c)}`);
+      on(p, p.rentDay ?? 1, ov ? 'over' : 'rent', ov ? t('Rent overdue') : t('Rent'), `${ov ? t('Rent overdue') : t('Rent due')} ${fmt(p.rent, c)}`);
     }
-    if (p.loanPay) on(p, 8, 'loan', 'Loan', `Loan payment ${fmt(p.loanPay, c)}`);
-    if (p.leaseEnd?.startsWith(ym)) on(p, +p.leaseEnd.slice(8), 'lease', 'Lease ends', `Lease ends, ${p.tenant || 'tenant'}`);
+    if (p.loanPay) on(p, 8, 'loan', t('Loan'), t('Loan payment {v1}', { v1: fmt(p.loanPay, c) }));
+    if (p.leaseEnd?.startsWith(ym)) on(p, +p.leaseEnd.slice(8), 'lease', t('Lease ends'), t('Lease ends, {v1}', { v1: p.tenant || 'tenant' }));
     for (const s of p.sched ?? [])
-      if (!s.paidAt && s.due.startsWith(ym)) on(p, +s.due.slice(8), 'buy', 'Payment', `${s.label}: ${fmt(s.amount, c)} to ${p.developer || 'the developer'}`);
-    if (p.stage === 'plan' && p.delivery?.startsWith(ym)) on(p, +p.delivery.slice(8), 'buy', 'Delivery', `Expected delivery from ${p.developer || 'the developer'}`);
+      if (!s.paidAt && s.due.startsWith(ym)) on(p, +s.due.slice(8), 'buy', t('Payment'), `${s.label}: ${fmt(s.amount, c)} to ${p.developer || t('the developer')}`);
+    if (p.stage === 'plan' && p.delivery?.startsWith(ym)) on(p, +p.delivery.slice(8), 'buy', t('Delivery'), t('Expected delivery from {v1}', { v1: p.developer || 'the developer' }));
   }
   for (const b of bookings)
-    if (ids.has(b.propId) && b.checkIn.startsWith(ym)) E.push({ date: b.checkIn, kind: 'stay', propId: b.propId, label: 'Check-in', text: `${b.guest} checks in, ${b.nights} nights` });
+    if (ids.has(b.propId) && b.checkIn.startsWith(ym)) E.push({ date: b.checkIn, kind: 'stay', propId: b.propId, label: t('Check-in'), text: t('{guest} checks in, {nights} nights', { guest: b.guest, nights: b.nights }) });
   for (const d of docs)
     if (ids.has(d.propId) && d.expires?.startsWith(ym)) E.push({ date: d.expires, kind: 'exp', propId: d.propId, label: d.cat, text: `${d.cat} expires: ${d.name}` });
   return E.sort((a, b) => a.date.localeCompare(b.date));

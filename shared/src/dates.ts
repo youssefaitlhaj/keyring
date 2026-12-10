@@ -1,4 +1,14 @@
-const MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+import { getLang, onLang } from './i18n';
+
+const EN_MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const EN_MFULL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+/** Month names in the current language; filled in place so every importer sees the change. */
+const MN: string[] = [], MFULL: string[] = [];
+onLang(() => {
+  const fr = getLang() === 'fr', name = (i: number, month: 'short' | 'long') => new Intl.DateTimeFormat('fr-FR', { month, timeZone: 'UTC' }).format(Date.UTC(2026, i, 1));
+  MN.splice(0, 12, ...EN_MN.map((m, i) => (fr ? name(i, 'short') : m)));
+  MFULL.splice(0, 12, ...EN_MFULL.map((m, i) => (fr ? name(i, 'long') : m)));
+});
 const dnum = (s: string) => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)) / 864e5;
 
 /** Whole days from a to b (YYYY-MM-DD), DST-safe. */
@@ -22,7 +32,6 @@ export const todayISO = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
-export { MN };
-export const MFULL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+export { MN, MFULL };
 /** 'YYYY-MM' to its full month name. */
 export const monthName = (ym: string) => MFULL[+ym.slice(5, 7) - 1];

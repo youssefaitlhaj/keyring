@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { MFULL, addDays, fdate, todayISO } from '@keyring/shared';
+import { t, MFULL, addDays, fdate, todayISO } from '@keyring/shared';
 
 const iso = (y: number, m: number, d: number) => new Date(Date.UTC(y, m, d)).toISOString().slice(0, 10);
 
@@ -32,11 +32,11 @@ export function CalendarGrid({ value, onPick, min, max, optional, autoFocus }: {
   return (
     <div className="cal">
       <div className="cal-h">
-        <button type="button" className="ib" onClick={() => nav(-1)} aria-label="Previous month"><ChevronLeft /></button>
+        <button type="button" className="ib" onClick={() => nav(-1)} aria-label={t('Previous month')}><ChevronLeft /></button>
         <b>{MFULL[m]} {y}</b>
-        <button type="button" className="ib" onClick={() => nav(1)} aria-label="Next month"><ChevronRight /></button>
+        <button type="button" className="ib" onClick={() => nav(1)} aria-label={t('Next month')}><ChevronRight /></button>
       </div>
-      <div className="cal-w">{['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map(d => <span key={d}>{d}</span>)}</div>
+      <div className="cal-w">{[t('Mo'), t('Tu'), t('We'), t('Th'), t('Fr'), t('Sa'), t('Su')].map(d => <span key={d}>{d}</span>)}</div>
       <div className="cal-g" role="grid" ref={grid}>
         {cells.map(s => (
           <button key={s} type="button" data-day={s} className={`day${s.slice(0, 7) !== ym ? ' out' : ''}${s === today ? ' today' : ''}`}
@@ -47,8 +47,8 @@ export function CalendarGrid({ value, onPick, min, max, optional, autoFocus }: {
         ))}
       </div>
       <div className="cal-f">
-        <button type="button" className="btn ghost sm" onClick={() => onPick(today)}>Today</button>
-        {optional && <button type="button" className="btn ghost sm" onClick={() => onPick('')}>Clear</button>}
+        <button type="button" className="btn ghost sm" onClick={() => onPick(today)}>{t('Today')}</button>
+        {optional && <button type="button" className="btn ghost sm" onClick={() => onPick('')}>{t('Clear')}</button>}
       </div>
     </div>
   );

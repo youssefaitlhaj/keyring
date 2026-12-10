@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { MN, fmt, short, signed, type Cur } from '@keyring/shared';
+import { t, MN, fmt, short, signed, type Cur } from '@keyring/shared';
 
 type Month = { m: string; i: number; o: number; n: number };
 const nice = (v: number) => { const p = 10 ** Math.floor(Math.log10(v || 1)), n = v / p; return (n >= 5 ? 5 : n >= 2 ? 2 : 1) * p; };
@@ -12,17 +12,17 @@ export function CashChart({ data, kind, cur, current }: { data: Month[]; kind: '
     ro.observe(box.current!);
     return () => ro.disconnect();
   }, []);
-  const label = (x: Month, i: number) => `${MN[i]} ${x.m.slice(0, 4)}${x.m === current ? ' to date' : ''}: in ${fmt(x.i, cur)}, out ${fmt(x.o, cur)}, net ${signed(x.n, cur)}`;
-  const { W, H } = size, sm = W < 520, l = sm ? 8 : 60, r = 8, t = 12, b = 28, ih = H - t - b, mid = t + ih / 2, bw = (W - l - r) / 12;
+  const label = (x: Month, i: number) => t('{month}: in {in}, out {out}, net {net}', { month: `${MN[i]} ${x.m.slice(0, 4)}${x.m === current ? t(' to date') : ''}`, in: fmt(x.i, cur), out: fmt(x.o, cur), net: signed(x.n, cur) });
+  const { W, H } = size, sm = W < 520, l = sm ? 8 : 60, r = 8, top = 12, b = 28, ih = H - top - b, mid = top + ih / 2, bw = (W - l - r) / 12;
   const mx = Math.max(1, ...data.map(x => (kind === 'cash' ? Math.max(x.i, x.o) : Math.abs(x.n)))) * (kind === 'cash' ? 1.1 : 1.15);
   const k = ih / 2 / mx, tk = nice(mx * 0.9), w = Math.max(4, bw * 0.46), cx = (i: number) => l + bw * i + bw / 2;
   return (
     <>
-      <div className="readout" aria-live="polite">{hover === null ? 'Hover a month for its figures' : label(data[hover], hover)}</div>
+      <div className="readout" aria-live="polite">{hover === null ? t('Hover a month for its figures') : label(data[hover], hover)}</div>
       <div className="fig" ref={box}>
         {W > 0 && (
-          <svg role="img" aria-label={kind === 'cash' ? 'Monthly income, expenses and net' : 'Monthly net cash'} width={W} height={H}>
-            {data.map((x, i) => <rect key={'h' + i} className="c-hit" x={l + bw * i} y={t} width={bw} height={ih} rx={6} onPointerOver={() => setHover(i)}><title>{label(x, i)}</title></rect>)}
+          <svg role="img" aria-label={kind === 'cash' ? t('Monthly income, expenses and net') : t('Monthly net cash')} width={W} height={H}>
+            {data.map((x, i) => <rect key={'h' + i} className="c-hit" x={l + bw * i} y={top} width={bw} height={ih} rx={6} onPointerOver={() => setHover(i)}><title>{label(x, i)}</title></rect>)}
             {[tk, 0, -tk].map(v => (
               <g key={v}>
                 <line className={v ? 'c-grid' : 'c-zero'} x1={l} x2={W - r} y1={mid - v * k} y2={mid - v * k} />

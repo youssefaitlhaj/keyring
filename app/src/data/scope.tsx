@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { convert, fdate, type Booking, type Cur, type Property, type Tx } from '@keyring/shared';
+import { t, convert, fdate, type Booking, type Cur, type Property, type Tx } from '@keyring/shared';
 import { useStore } from './Store';
 
 const MONEY: (keyof Property)[] = ['price', 'value', 'loan', 'loanPay', 'rent', 'adr', 'deposit', 'worksBudget'];
@@ -40,12 +40,10 @@ export function useScope() {
 export function FxNote({ scope }: { scope: ReturnType<typeof useScope> }) {
   const { pfName, portfolios } = useStore();
   if (!scope.converted) return null;
-  if (scope.blocked) return <p className="fxnote warn">Exchange rates not loaded yet. Pick a single portfolio to see its figures</p>;
+  if (scope.blocked) return <p className="fxnote warn">{t('Exchange rates not loaded yet. Pick a single portfolio to see its figures')}</p>;
   const left = portfolios.filter(p => scope.missing.includes(p.currency)).map(p => pfName(p.id));
   return (
-    <p className="fxnote">
-      Converted to {scope.cur} at rates of {fdate(scope.fx!.date)}. Rates by exchangerate-api.com
-      {scope.missing.length > 0 && <> · <span className="warn">No exchange rate for {scope.missing.join(', ')} yet, so {left.join(', ')} {left.length === 1 ? 'is' : 'are'} left out</span></>}
+    <p className="fxnote">{t('Converted to')} {scope.cur} {t('at rates of')} {fdate(scope.fx!.date)}{t('. Rates by exchangerate-api.com')}{scope.missing.length > 0 && <> · <span className="warn">{t('No exchange rate for')} {scope.missing.join(', ')} {t('yet, so')} {left.join(', ')} {left.length === 1 ? 'is' : 'are'} {t('left out')}</span></>}
     </p>
   );
 }

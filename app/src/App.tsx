@@ -6,6 +6,7 @@ import { Toaster } from './ui/Toast';
 import { Head } from './ui/bits';
 import { StoreProvider, useStore } from './data/Store';
 import { Gate } from './views/Gate';
+import { t } from '@keyring/shared';
 
 const Components = lazy(() => import('./views/Components'));
 const Overview = lazy(() => import('./views/Overview'));
@@ -25,7 +26,7 @@ function Routed() {
   const sub = me?.roles.map(r => roles.find(x => x.id === r)?.name).filter(Boolean).join(', ');
   return (
     <Shell counts={{ [NAV[1][0]]: props.length, [NAV[5][0]]: docs.length }} me={me ? { name: me.name, photo: me.photoUrl, sub } : undefined} onSignOut={signOut}>
-      <Suspense fallback={<p className="empty">Loading</p>}>
+      <Suspense fallback={<p className="empty">{t('Loading')}</p>}>
         <Routes>
           <Route path="/" element={<Overview />} />
           <Route path="/properties" element={<Properties />} />
@@ -36,7 +37,7 @@ function Routed() {
           <Route path="/access" element={<Access />} />
           <Route path="/documents" element={<Documents />} />
           <Route path="/settings" element={<Settings />} />
-          <Route path="*" element={<div className="view"><Head title="Not found" sub="This page doesn't exist" /></div>} />
+          <Route path="*" element={<div className="view"><Head title={t('Not found')} sub={t('This page doesn\'t exist')} /></div>} />
         </Routes>
       </Suspense>
     </Shell>

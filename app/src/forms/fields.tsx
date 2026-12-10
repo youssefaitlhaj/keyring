@@ -1,4 +1,4 @@
-import { symbol, type Cur } from '@keyring/shared';
+import { t, symbol, type Cur } from '@keyring/shared';
 
 /** Amount typed in whole or decimal units ("1350", "1 350,50") to cents; NaN when it isn't a number. */
 export const toCents = (v: FormDataEntryValue | null) => {
@@ -15,8 +15,9 @@ export const MoneyField = ({ name, label, cur, value, hidden, required }: { name
   </label>
 );
 
+// Stored values stay English (i18n-skip on each line); they are shown through t().
 export const CATS = {
-  in: ['Rent', 'Booking payouts', 'Deposit received', 'Other income'],
-  out: ['Loan payment', 'Repairs', 'Renovation', 'Cleaning', 'Utilities', 'Insurance', 'Property tax', 'Condo fees', 'Management', 'Platform fees', 'Furnishing', 'Legal and accounting', 'Purchase taxes', 'Notary and registry', 'Other expense'],
+  in: ['Rent', 'Booking payouts', 'Deposit received', 'Other income'], // i18n-skip
+  out: ['Loan payment', 'Repairs', 'Renovation', 'Cleaning', 'Utilities', 'Insurance', 'Property tax', 'Condo fees', 'Management', 'Platform fees', 'Furnishing', 'Legal and accounting', 'Purchase taxes', 'Notary and registry', 'Other expense'], // i18n-skip
 };
-export const catOpts = [...CATS.out.map(c => ({ v: 'out|' + c, l: c, g: 'Expense' })), ...CATS.in.map(c => ({ v: 'in|' + c, l: c, g: 'Income' }))];
+export const catOpts = [...CATS.out.map(c => ({ v: 'out|' + c, l: t(c), g: t('Expense') })), ...CATS.in.map(c => ({ v: 'in|' + c, l: t(c), g: t('Income') }))];

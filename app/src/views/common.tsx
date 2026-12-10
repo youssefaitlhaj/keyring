@@ -1,18 +1,18 @@
 import type { ReactNode } from 'react';
 import { Plus } from 'lucide-react';
-import { active, type Level, type Property } from '@keyring/shared';
+import { t, active, type Level, type Property } from '@keyring/shared';
 import { useStore } from '../data/Store';
 import { useDialog } from '../ui/Dialog';
 import { TxForm } from '../forms/TxForm';
 
-export const STAGE = { ready: 'Delivered', reno: 'Renovating', plan: 'Not delivered' } as const;
-export const LET = { longterm: 'Long-term', holiday: 'Holiday let', none: 'Not rented' } as const;
-export const LV = ['Hidden', 'View', 'Edit', 'Full'] as const;
+export const STAGE = { ready: t('Delivered'), reno: t('Renovating'), plan: t('Not delivered') } as const;
+export const LET = { longterm: t('Long-term'), holiday: t('Holiday let'), none: t('Not rented') } as const;
+export const LV = [t('Hidden'), t('View'), t('Edit'), t('Full')] as const;
 export const useLabel = (p: Property) =>
-  p.stage === 'plan' ? `${p.letting === 'none' ? 'Use not set' : LET[p.letting]} once delivered` : p.stage === 'reno' ? `${LET[p.letting === 'none' ? 'longterm' : p.letting]} after works` : LET[p.letting];
-export const ActPill = ({ p }: { p: Property }) => <span className={`pill${active(p) ? ' on' : ''}`}>{active(p) ? 'Active' : 'Inactive'}</span>;
+  p.stage === 'plan' ? t('{v1} once delivered', { v1: p.letting === 'none' ? 'Use not set' : LET[p.letting] }) : p.stage === 'reno' ? t('{v1} after works', { v1: LET[p.letting === 'none' ? 'longterm' : p.letting] }) : LET[p.letting];
+export const ActPill = ({ p }: { p: Property }) => <span className={`pill${active(p) ? ' on' : ''}`}>{active(p) ? t('Active') : t('Inactive')}</span>;
 export const View = ({ children }: { children: ReactNode }) => <div className="view">{children}</div>;
-export const lockTip = (name: string, l: Level) => `Your access to ${name} is ${LV[l]}`;
+export const lockTip = (name: string, l: Level) => t('Your access to {name} is {v1}', { name, v1: LV[l] });
 
 /** A button that explains, rather than hides, why the person can't use it. */
 export function Act({ ok, tip, onClick, className = 'btn', label, children }: { ok: boolean; tip: string; onClick: () => void; className?: string; label?: string; children: ReactNode }) {
@@ -24,9 +24,9 @@ export function Act({ ok, tip, onClick, className = 'btn', label, children }: { 
 }
 
 /** "Add transaction" for every property the person can edit in the current filter. */
-export function AddTxButton({ prop, label = 'Add transaction' }: { prop?: Property; label?: string }) {
+export function AddTxButton({ prop, label = t('Add transaction') }: { prop?: Property; label?: string }) {
   const { props, level, inScope, live, scope, pfName } = useStore(), { open } = useDialog();
   const editable = prop ? (level(prop.pf) >= 2 ? [prop] : []) : props.filter(p => level(p.pf) >= 2 && inScope(p.pf));
-  const tip = !live(prop?.pf ?? scope) ? `${pfName(prop?.pf ?? scope)} is archived` : prop ? lockTip(pfName(prop.pf), level(prop.pf)) : 'Your roles only allow viewing';
+  const tip = !live(prop?.pf ?? scope) ? t('{v1} is archived', { v1: pfName(prop?.pf ?? scope) }) : prop ? lockTip(pfName(prop.pf), level(prop.pf)) : t('Your roles only allow viewing');
   return <Act className="btn pri" ok={editable.length > 0} tip={tip} onClick={() => open(<TxForm props={editable} initial={prop?.id} />)}><Plus />{label}</Act>;
 }

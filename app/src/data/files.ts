@@ -1,5 +1,6 @@
 import { deleteObject, getBlob, ref, uploadBytes } from 'firebase/storage';
 import { storage } from '../firebase';
+import { t } from '@keyring/shared';
 
 const TYPES: Record<string, string> = {
   pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', heic: 'image/heic', heif: 'image/heif',
@@ -13,8 +14,8 @@ export const typeOf = (f: File) => TYPES[f.name.split('.').pop()?.toLowerCase() 
 /** Why a file can't be uploaded, or '' when it can. Storage rules check the same limits. */
 export const fileProblem = (fs: File[]) => {
   const big = fs.filter(f => f.size > MAX).length, bad = fs.filter(f => !typeOf(f)).length;
-  if (big) return big === 1 ? 'One file is over 25 MB' : `${big} files are over 25 MB`;
-  if (bad) return 'Use PDF, photos (JPG, PNG, WebP, HEIC), Word or Excel files';
+  if (big) return big === 1 ? t('One file is over 25 MB') : t('{big} files are over 25 MB', { big });
+  if (bad) return t('Use PDF, photos (JPG, PNG, WebP, HEIC), Word or Excel files');
   return '';
 };
 export const upload = async (path: string, f: File) => {
@@ -28,8 +29,8 @@ export const remove = (path: string) => deleteObject(ref(storage, path)).catch(e
 /** Your profile photo, at the one path the Storage rules let you write. */
 export async function uploadAvatar(uid: string, f: File) {
   const type = typeOf(f);
-  if (!['image/png', 'image/jpeg', 'image/webp'].includes(type)) throw new Error('Use a PNG, JPG or WebP photo');
-  if (f.size > 5 * 1024 * 1024) throw new Error('The photo is over 5 MB');
+  if (!['image/png', 'image/jpeg', 'image/webp'].includes(type)) throw new Error(t('Use a PNG, JPG or WebP photo'));
+  if (f.size > 5 * 1024 * 1024) throw new Error(t('The photo is over 5 MB'));
   const path = `users/${uid}/avatar`;
   await uploadBytes(ref(storage, path), f, { contentType: type });
   return path;

@@ -34,7 +34,7 @@ export async function addDocument(p: Property, f: File, meta: { cat: string; dat
 }
 
 export async function addTx(p: Property, t: Omit<Tx, 'id' | 'pf' | 'propId'>, receipt?: File) {
-  const receiptDocId = receipt ? await addDocument(p, receipt, { cat: t.type === 'in' ? 'Other' : 'Invoice', date: t.date }) : undefined;
+  const receiptDocId = receipt ? await addDocument(p, receipt, { cat: t.type === 'in' ? 'Other' : 'Invoice', date: t.date }) : undefined; // i18n-skip: stored
   await setDoc(doc(db, 'transactions', newId('transactions')), { ...clean({ ...t, receiptDocId }), pf: p.pf, propId: p.id, ...stamp() });
 }
 export const deleteTx = (id: string) => deleteDoc(doc(db, 'transactions', id));
@@ -43,6 +43,7 @@ export const deleteTx = (id: string) => deleteDoc(doc(db, 'transactions', id));
 export async function addBooking(p: Property, b: Omit<Booking, 'id' | 'pf' | 'propId'>, payoutDate: string) {
   const batch = writeBatch(db), s = stamp();
   batch.set(doc(db, 'bookings', newId('bookings')), { ...b, pf: p.pf, propId: p.id, ...s });
+  // i18n-skip-next: stored category and note
   if (b.payout > 0) batch.set(doc(db, 'transactions', newId('transactions')), { pf: p.pf, propId: p.id, date: payoutDate, type: 'in', cat: 'Booking payouts', amount: b.payout, note: `${b.guest}, ${b.nights} nights`, ...s });
   await batch.commit();
 }

@@ -6,6 +6,8 @@ import type { Booking, Doc, Fx, Level, Portfolio, PropType, Property, Role, Tx }
 import { getDownloadURL, ref } from 'firebase/storage';
 import { auth, db, fns, storage } from '../firebase';
 import { getTheme, setTheme } from '../theme';
+import { applyLang } from '../lang';
+import { t } from '@keyring/shared';
 
 export type Member = { id: string; name: string; email: string; phone?: string; photoPath?: string | null; photoUrl?: string; roles: string[]; notif?: Record<string, boolean>; displayCurrency?: string; mustChangePassword?: boolean; theme?: 'light' | 'dark' | 'system'; lang?: 'en' | 'fr' };
 export type Activity = { id: string; at?: { toDate(): Date }; uid: string | null; name: string; pf: string | null; propId: string | null; text: string };
@@ -58,7 +60,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         await httpsCallable(fns, 'claimWorkspace')({ name });
         patch({ phase: 'settingUp' });
       } catch (e) {
-        if ((e as { code?: string }).code !== 'functions/failed-precondition') return patch({ phase: 'noInvite', error: 'Could not reach the server. Check your connection and reload' });
+        if ((e as { code?: string }).code !== 'functions/failed-precondition') return patch({ phase: 'noInvite', error: t('Could not reach the server. Check your connection and reload') });
         try {
           await httpsCallable(fns, 'claimInvite')({ name });
           patch({ phase: 'settingUp' });
@@ -66,7 +68,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           patch({ phase: 'noInvite', error: (x as Error).message });
         }
       }
-    }, () => patch({ phase: 'noInvite', error: 'Could not load your access' }));
+    }, () => patch({ phase: 'noInvite', error: t('Could not load your access') }));
   }, [uid]);
 
   const ready = s.phase === 'ready';
@@ -130,8 +132,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const withPhoto = (m: Member) => ({ ...m, photoUrl: photos[photoKey(m)] || undefined });
 
   // Settings that follow the person: a choice made on another device applies here too.
-  const myTheme = s.me?.theme;
+  const myTheme = s.me?.theme, myLang = s.me?.lang;
   useEffect(() => { if (myTheme && myTheme !== getTheme()) setTheme(myTheme); }, [myTheme]);
+  useEffect(() => { if (myLang) applyLang(myLang); }, [myLang]);
 
   const value = useMemo<Store>(() => {
     const pfMap = Object.fromEntries(s.portfolios.map(p => [p.id, p]));
@@ -148,7 +151,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       inScope: pf => (sc === 'all' ? live(pf) : pf === sc),
       curOf: pf => pfMap[pf]?.currency ?? 'EUR',
       pfName: pf => pfMap[pf]?.name ?? '',
-      typeName: id => s.types.find(t => t.id === id)?.name ?? 'No type',
+      typeName: id => s.types.find(t => t.id === id)?.name ?? t('No type'),
       prop: code => s.props.find(p => p.code === code),
       scope: sc,
       setScope,

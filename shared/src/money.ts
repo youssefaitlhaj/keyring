@@ -1,9 +1,11 @@
 import type { Cur, Fx } from './types';
+import { getLang, locale, onLang } from './i18n';
 
 const formatters = new Map<Cur, Intl.NumberFormat>();
+onLang(() => formatters.clear());
 const nf = (cur: Cur) => {
   let f = formatters.get(cur);
-  if (!f) formatters.set(cur, (f = new Intl.NumberFormat('en-GB', { style: 'currency', currency: cur, maximumFractionDigits: 0, minimumFractionDigits: 0 })));
+  if (!f) formatters.set(cur, (f = new Intl.NumberFormat(locale(), { style: 'currency', currency: cur, maximumFractionDigits: 0, minimumFractionDigits: 0 })));
   return f;
 };
 export const symbol = (cur: Cur) => nf(cur).formatToParts(0).find(p => p.type === 'currency')!.value;
@@ -19,7 +21,9 @@ export const signed = (cents: number, cur: Cur) => (Math.round(cents / 100) > 0 
 /** €1.41M, €238k, €9,000: the prototype's compact format. */
 export const short = (cents: number, cur: Cur) => {
   const a = Math.abs(cents / 100), s = symbol(cur), sep = /^[A-Z]{3}$/.test(s) ? ' ' : '';
-  const body = a >= 1e6 ? (a / 1e6).toFixed(2) + 'M' : a >= 1e4 ? Math.round(a / 1e3) + 'k' : Math.round(a).toLocaleString('en-GB');
+  const body = a >= 1e6 ? (a / 1e6).toFixed(2) + 'M' : a >= 1e4 ? Math.round(a / 1e3) + 'k' : Math.round(a).toLocaleString(locale());
+  // French puts the symbol after the figure, with a comma for decimals: 1,41 M €
+  if (getLang() === 'fr') return (cents < 0 ? '−' : '') + body.replace('.', ',').replace(/([Mk])$/, '\u00a0$1') + '\u00a0' + s;
   return (cents < 0 ? '−' : '') + s + sep + body;
 };
 
