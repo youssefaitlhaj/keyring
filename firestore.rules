@@ -121,6 +121,12 @@ service cloud.firestore {
         && (!('theme' in d()) || d().theme in ['light', 'dark', 'system']) && (!('lang' in d()) || d().lang in ['en', 'fr'])
         && text('name', 100) && optText('phone', 40) && (!('displayCurrency' in d()) || d().displayCurrency.matches('^[A-Z]{3}$'));
       allow create, delete: if false;
+      // This person's phones and browsers that take alerts; tokens are private to them (the alerts function reads them).
+      match /devices/{id} {
+        allow read, delete: if request.auth.uid == uid;
+        allow create, update: if request.auth.uid == uid && d().keys().hasOnly(['token', 'label', 'createdAt'])
+          && d().token is string && d().token.size() > 0 && d().token.size() <= 4096 && optText('label', 100);
+      }
     }
     match /types/{t} {
       allow read: if member();

@@ -4,7 +4,7 @@ import ts from 'typescript';
 import fs from 'node:fs';
 import path from 'node:path';
 
-export const SHARED_TEXT = ['attention', 'calendar', 'numbers'].map(n => `shared/src/${n}.ts`);
+export const SHARED_TEXT = ['attention', 'calendar', 'numbers', 'alerts'].map(n => `shared/src/${n}.ts`);
 const TECH_ATTR = /^(className|style|type|name|role|key|to|href|id|autoComplete|inputMode|accept|rel|target|viewBox|value|defaultValue|data-v|lang|method|form|htmlFor|textAnchor|fill|stroke|transform|points|popover|popoverTarget|aria-haspopup|aria-current|aria-live)$/;
 const TECH_CALL = /^(querySelector|querySelectorAll|closest|getItem|setItem|removeItem|addEventListener|removeEventListener|dispatchEvent|setAttribute|removeAttribute|getAttribute|createElement|collection|doc|where|orderBy|ref|httpsCallable|matchMedia|Event|CustomEvent|navigate|nav|getElementById|test|replace|split|startsWith|endsWith|includes|padStart|t|log|warn|error|new|require|import|toLocaleString|toLocaleDateString|Intl|Set|get|has|delete|setProperty|key)$/;
 

@@ -8,3 +8,4 @@ export * from './csv';
 export * from './access';
 export * from './move';
 export * from './i18n';
+export * from './alerts';

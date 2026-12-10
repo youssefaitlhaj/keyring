@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { EmailAuthProvider, reauthenticateWithCredential, updatePassword, verifyBeforeUpdateEmail } from 'firebase/auth';
 import { Monitor, Moon, Pencil, Plus, Sun, Trash2 } from 'lucide-react';
 import { auth } from '../firebase';
@@ -14,9 +14,11 @@ import { Act, View } from './common';
 import type { PropType } from '@keyring/shared';
 import { getLang, t, type Lang } from '@keyring/shared';
 import { applyLang } from '../lang';
+import { alertState, deviceId, disableAlerts, enableAlerts, type AlertState } from '../data/push';
 
-const NOTIF = [['rent', t('Rent not received'), t('The day after rent is due and nothing has arrived')], ['docs', t('Documents about to expire'), t('60 days before insurance, licences or certificates run out')],
-  ['pay', t('Payments to developers'), t('30 days before each instalment is due')], ['week', t('Weekly summary'), t('Every Monday: money in, money out and what needs attention')]] as const;
+const NOTIF = [['checkin', t('Guest check-ins'), t('The day before and the morning of each check-in')], ['rent', t('Rent not received'), t('The day after rent is due and nothing has arrived')],
+  ['docs', t('Documents about to expire'), t('60, 30 and 7 days before insurance, licences or certificates run out')],
+  ['pay', t('Payments to developers'), t('Each day of the week before an instalment is due')], ['week', t('Weekly summary'), t('Every Monday: how many things need attention')]] as const;
 const THEMES: [Theme, typeof Sun, string][] = [['light', Sun, t('Light')], ['dark', Moon, t('Dark')], ['system', Monitor, t('System')]];
 const Row = ({ t, d, children }: { t: string; d: ReactNode; children: ReactNode }) => <section className="srow"><div><h2>{t}</h2><p>{d}</p></div><div className="card">{children}</div></section>;
 const Mini = ({ k }: { k: string }) => <span className="mini" style={{ colorScheme: k }}><i /><b /><b /><b /><u /></span>;
@@ -52,6 +54,27 @@ function Types() {
         </div>
       ))}</div>
       <div className="sfoot"><button type="button" className="btn" onClick={() => open(<TypeForm order={Math.max(-1, ...types.map(x => x.order)) + 1} />)}><Plus />{t('Add type')}</button></div>
+    </Row>
+  );
+}
+
+/** Phone and browser alerts for this device. They reach only the portfolios the person can see. */
+function Alerts() {
+  const [st, setSt] = useState<AlertState | null>(null), [busy, setBusy] = useState(false);
+  useEffect(() => { alertState().then(setSt, () => setSt('unsupported')); }, []);
+  const run = async (go: () => Promise<AlertState>, done: string) => {
+    setBusy(true);
+    try { const r = await go(); setSt(r); if (r === 'on' || r === 'off') toast(done); } catch (e) { toast(errorText(e)); } finally { setBusy(false); }
+  };
+  return (
+    <Row t={t('Alerts on this device')} d={t('A notification each morning at 8 for what you switch on below')}>
+      <div className="arow">
+        {st === 'on' ? <><span>{t('On for this device')}</span><button type="button" className="btn" disabled={busy} onClick={() => run(async () => { await disableAlerts(deviceId()!); return 'off'; }, t('Alerts off for this device'))}>{t('Turn off')}</button></>
+          : st === 'off' ? <button type="button" className="btn pri" disabled={busy} onClick={() => run(enableAlerts, t('Alerts on for this device'))}>{t('Turn on alerts')}</button>
+          : st === 'denied' ? <span className="muted">{t("Alerts are blocked in this browser's settings")}</span>
+          : st === 'ios' ? <span className="muted">{t('On iPhone, add Keyring to your home screen first (Share, then Add to Home Screen)')}</span>
+          : st === 'unsupported' ? <span className="muted">{t("This browser can't show alerts")}</span> : null}
+      </div>
     </Row>
   );
 }
@@ -116,7 +139,8 @@ export default function Settings() {
           </button>
         ))}</div>
       </Row>
-      <Row t={t('Email notifications')} d={<>{t('Sent to')} {me.email}{t('. Saved now, sent once email delivery is set up')}</>}>
+      <Alerts />
+      <Row t={t('Notifications')} d={t('Sent as alerts to the devices you turn on above, and by email to {email} once email delivery is set up', { email: me.email })}>
         {NOTIF.map(([k, title, d]) => (
           <label key={k} className="sw nrow"><span><b>{title}</b><small>{d}</small></span>
             <input type="checkbox" role="switch" checked={!!notif[k]} onChange={e => { const n = { ...notif, [k]: e.target.checked }; setNotif(n); updateProfile({ notif: n }).catch(x => toast(errorText(x))); }} /></label>

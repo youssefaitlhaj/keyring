@@ -22,6 +22,7 @@ export default defineConfig({
         globPatterns: ['**/*.{js,mjs,css,html,png,svg,woff2}'],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024, // the PDF worker is over the 2 MB default
         navigateFallback: '/index.html',
+        importScripts: ['push-sw.js'], // the alert handlers, in app/public
         navigateFallbackDenylist: [/^\/__\//], // Firebase Hosting's reserved URLs, such as /__/firebase/init.json and /__/auth
       },
     }),

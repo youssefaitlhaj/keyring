@@ -76,3 +76,13 @@ test('the theme follows the person to another device', async ({ browser }) => {
   await expect(b.locator('html')).toHaveAttribute('data-theme', 'light'); // b is still open, no reload
   await a.close(); await b.close();
 });
+
+test('the alerts row explains a browser that blocks them, and check-ins have a switch', async ({ page }) => {
+  // Headless Chromium always reports notifications as denied, so this is the state it can show; "Turn on alerts" needs a real browser.
+  await signIn(page, 'owner@example.com');
+  await ready(page);
+  await page.goto('/settings');
+  const row = page.locator('section', { has: page.getByRole('heading', { name: 'Alerts on this device' }) });
+  await expect(row).toContainText("Alerts are blocked in this browser's settings");
+  await expect(page.locator('label', { hasText: 'Guest check-ins' }).getByRole('switch')).toBeVisible();
+});

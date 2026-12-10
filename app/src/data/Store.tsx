@@ -159,6 +159,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       // The offline copy may hold portfolios the next person on this browser must not see, so it goes too.
       // Another open tab keeps the database in use; clearing then fails and that tab's own sign-out clears it.
       signOut: async () => {
+        // The next person on this browser must not get this person's alerts.
+        const dev = localStorage.getItem('kr-device');
+        if (dev) await import('./push').then(m => m.disableAlerts(dev)).catch(() => undefined);
         await signOut(auth);
         await terminate(db);
         await clearIndexedDbPersistence(db).catch(() => undefined);

@@ -110,6 +110,15 @@ describe('people, roles and portfolios', () => {
   it('refuses setting counters from the app', () => assertFails(updateDoc(doc(o, 'portfolios/alg'), { hasTx: false, propCount: 0 })));
 });
 
+it('a person manages only their own devices', async () => {
+  await assertSucceeds(setDoc(doc(u, 'members/u/devices/d1'), { token: 'tok', label: 'Mac', createdAt: 1 }));
+  await assertSucceeds(getDoc(doc(u, 'members/u/devices/d1')));
+  await assertFails(setDoc(doc(u, 'members/u/devices/d2'), { token: 'x'.repeat(5000), label: 'Mac', createdAt: 1 }));
+  await assertSucceeds(deleteDoc(doc(u, 'members/u/devices/d1')));
+  await assertFails(getDoc(doc(u, 'members/o/devices/x')));
+  await assertFails(setDoc(doc(u, 'members/o/devices/x'), { token: 'tok', label: 'Mac', createdAt: 1 }));
+});
+
 describe('an archived portfolio', () => {
   const archive = (on: boolean) => env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'portfolios/por'), { archived: on }, { merge: true }));
   beforeAll(() => archive(true));

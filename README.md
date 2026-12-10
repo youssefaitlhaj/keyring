@@ -83,6 +83,18 @@ An email that already has a Keyring sign-in can't get a second account. Invite i
 
 Each portfolio keeps its money in its own currency. You can change a portfolio's currency until its first transaction is recorded. Totals across portfolios are converted into each person's display currency, which they set in **Settings**, using rates from [exchangerate-api.com](https://www.exchangerate-api.com). The rates are refreshed every day at 06:00 Lisbon time. If a refresh fails, the previous day's rates stay in use. A portfolio whose currency has no rate is left out of the totals, and a note names it.
 
+## Alerts
+
+Each person can turn on alerts in **Settings**, once per phone or computer. Every morning at 08:00 Lisbon time, Keyring sends a notification about guest check-ins, rent that didn't arrive, payments due to developers and documents about to expire. The switches under **Notifications** choose which of these each person gets. Alerts only mention portfolios that person can see, and never archived ones. More than three on the same morning arrive as a single summary.
+
+- Alerts need the app online, with Cloud Messaging switched on in the Firebase console. They don't work on the emulators.
+- On iPhone, alerts only work in the installed app: open Keyring in Safari, tap Share, then Add to Home Screen.
+- Signing out turns this device's alerts off.
+
+## Languages
+
+Keyring is in English and French. Each person picks a language in **Settings**, and it follows them to their other devices. Before signing in, the app uses the browser's language. Names, notes and categories people type themselves are not translated.
+
 ## Not in this version
 
 - **Email notifications.** The switches in Settings are saved, but no emails are sent yet. Sending needs a mail provider.

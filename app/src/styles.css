@@ -395,3 +395,4 @@ dialog.viewer{width:100vw;height:100dvh;margin:0;border:0;border-radius:0}
 .tlist{display:grid}
 .trow{display:grid;grid-template-columns:1fr auto auto auto;align-items:center;gap:12px;min-height:44px;border-bottom:1px solid var(--line)}
 .trow:last-child{border-bottom:0}
+.arow{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
