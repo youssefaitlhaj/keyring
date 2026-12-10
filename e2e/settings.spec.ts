@@ -62,3 +62,17 @@ test('signing out clears the offline copy of the data', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
   await expect.poll(cached).toBe(0);
 });
+
+test('the theme follows the person to another device', async ({ browser }) => {
+  const a = await browser.newPage(), b = await browser.newPage(); // separate storage, like two devices
+  await signIn(a, 'owner@example.com');
+  await ready(a);
+  await a.goto('/settings');
+  await a.getByRole('radio', { name: 'Dark' }).click();
+  await signIn(b, 'owner@example.com');
+  await ready(b);
+  await expect(b.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await a.getByRole('radio', { name: 'Light' }).click();
+  await expect(b.locator('html')).toHaveAttribute('data-theme', 'light'); // b is still open, no reload
+  await a.close(); await b.close();
+});

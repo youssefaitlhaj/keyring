@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { Building2, CalendarDays, FolderOpen, Landmark, LayoutDashboard, Monitor, Moon, Settings, ShieldCheck, Sun, Wallet } from 'lucide-react';
-import { setTheme, useTheme, type Theme } from '../theme';
+import { chooseTheme, useTheme, type Theme } from '../theme';
 import { Dropdown } from './Dropdown';
 import { Avatar } from './bits';
 
@@ -41,7 +41,7 @@ export function Shell({ children, counts = {}, me, onSignOut }: {
             </nav>
             <div className="seg icons" role="group" aria-label="Theme">
               {THEMES.map(([k, Icon, n]) => (
-                <button key={k} type="button" aria-pressed={theme === k} aria-label={`${n} theme`} data-tip={n} onClick={() => setTheme(k)}><Icon /></button>
+                <button key={k} type="button" aria-pressed={theme === k} aria-label={`${n} theme`} data-tip={n} onClick={() => chooseTheme(k)}><Icon /></button>
               ))}
             </div>
             {me && (

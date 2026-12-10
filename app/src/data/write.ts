@@ -87,7 +87,7 @@ export async function deleteDocs(list: Doc[]) {
 }
 
 /** Your own member record; the rules allow only these fields. */
-export const updateProfile = (p: Partial<{ name: string; phone: string; email: string; displayCurrency: string; notif: Record<string, boolean>; photoPath: string | null; mustChangePassword: false }>) =>
+export const updateProfile = (p: Partial<{ name: string; phone: string; email: string; displayCurrency: string; notif: Record<string, boolean>; photoPath: string | null; mustChangePassword: false; theme: 'light' | 'dark' | 'system'; lang: 'en' | 'fr' }>) =>
   updateDoc(doc(db, 'members', auth.currentUser!.uid), { ...p, ...stamp() });
 
 /** Fetches today's rates now (admin only); the daily job does the same at 06:00. */

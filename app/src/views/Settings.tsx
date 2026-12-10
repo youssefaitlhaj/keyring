@@ -9,7 +9,7 @@ import { REQUIRED, clearMark, errorText, markMissing } from '../ui/Dialog';
 import { Dropdown } from '../ui/Dropdown';
 import { Avatar, Head } from '../ui/bits';
 import { toast } from '../ui/Toast';
-import { setTheme, useTheme, type Theme } from '../theme';
+import { chooseTheme, useTheme, type Theme } from '../theme';
 import { View } from './common';
 
 const NOTIF = [['rent', 'Rent not received', 'The day after rent is due and nothing has arrived'], ['docs', 'Documents about to expire', '60 days before insurance, licences or certificates run out'],
@@ -72,7 +72,7 @@ export default function Settings() {
       </Row>
       <Row t="Appearance" d="Light, dark, or the same as your device. Saved in this browser">
         <div className="themes" role="radiogroup" aria-label="Theme">{THEMES.map(([k, Icon, n]) => (
-          <button key={k} type="button" className="tcard" role="radio" aria-checked={theme === k} onClick={() => setTheme(k)}>
+          <button key={k} type="button" className="tcard" role="radio" aria-checked={theme === k} onClick={() => chooseTheme(k)}>
             <span className="tprev">{k === 'system' ? <><Mini k="light" /><Mini k="dark" /></> : <Mini k={k} />}</span><span className="tl"><Icon />{n}</span>
           </button>
         ))}</div>

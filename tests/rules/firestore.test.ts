@@ -74,6 +74,10 @@ describe('people, roles and portfolios', () => {
     // After choosing their own password a person clears the flag; nobody sets it on themselves.
     await assertSucceeds(updateDoc(doc(u, 'members/u'), { mustChangePassword: false }));
     await assertFails(updateDoc(doc(u, 'members/u'), { mustChangePassword: true }));
+    // Settings that follow the person across devices.
+    await assertSucceeds(updateDoc(doc(u, 'members/u'), { theme: 'dark', lang: 'fr' }));
+    await assertFails(updateDoc(doc(u, 'members/u'), { theme: 'pink' }));
+    await assertFails(updateDoc(doc(u, 'members/u'), { lang: 'de' }));
   });
   it('stops non-admins managing roles or invites', async () => {
     await assertFails(updateDoc(doc(u, 'roles/pm'), { 'levels.alg': 3 }));

@@ -5,8 +5,9 @@ import { httpsCallable } from 'firebase/functions';
 import type { Booking, Doc, Fx, Level, Portfolio, Property, Role, Tx } from '@keyring/shared';
 import { getDownloadURL, ref } from 'firebase/storage';
 import { auth, db, fns, storage } from '../firebase';
+import { getTheme, setTheme } from '../theme';
 
-export type Member = { id: string; name: string; email: string; phone?: string; photoPath?: string | null; photoUrl?: string; roles: string[]; notif?: Record<string, boolean>; displayCurrency?: string; mustChangePassword?: boolean };
+export type Member = { id: string; name: string; email: string; phone?: string; photoPath?: string | null; photoUrl?: string; roles: string[]; notif?: Record<string, boolean>; displayCurrency?: string; mustChangePassword?: boolean; theme?: 'light' | 'dark' | 'system'; lang?: 'en' | 'fr' };
 export type Activity = { id: string; at?: { toDate(): Date }; uid: string | null; name: string; pf: string | null; propId: string | null; text: string };
 export type Phase = 'loading' | 'signedOut' | 'joining' | 'noInvite' | 'settingUp' | 'ready';
 
@@ -126,6 +127,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
   }, [s.members, s.me]); // eslint-disable-line react-hooks/exhaustive-deps
   const withPhoto = (m: Member) => ({ ...m, photoUrl: photos[photoKey(m)] || undefined });
+
+  // Settings that follow the person: a choice made on another device applies here too.
+  const myTheme = s.me?.theme;
+  useEffect(() => { if (myTheme && myTheme !== getTheme()) setTheme(myTheme); }, [myTheme]);
 
   const value = useMemo<Store>(() => {
     const pfMap = Object.fromEntries(s.portfolios.map(p => [p.id, p]));
