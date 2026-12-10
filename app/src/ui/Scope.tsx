@@ -7,7 +7,7 @@ export function Scope() {
   return (
     <div style={{ width: 200 }}>
       <Dropdown className="pfdd" label="Portfolio" value={scope} onChange={setScope}
-        options={[{ v: 'all', l: 'All portfolios' }, ...portfolios.map(p => ({ v: p.id, l: p.name, sub: p.currency }))]} />
+        options={[{ v: 'all', l: 'All portfolios' }, ...portfolios.filter(p => !p.archived).map(p => ({ v: p.id, l: p.name, sub: p.currency })), ...portfolios.filter(p => p.archived).map(p => ({ v: p.id, l: p.name, sub: p.currency, g: 'Archived' }))]} />
     </div>
   );
 }

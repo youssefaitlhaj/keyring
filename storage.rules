@@ -6,13 +6,14 @@ service firebase.storage {
       let a = /databases/(default)/documents/access/$(request.auth.uid);
       return request.auth != null && firestore.exists(a) ? firestore.get(a).data.levels.get(pf, 0) : 0;
     }
+    function live(pf) { return !firestore.get(/databases/(default)/documents/portfolios/$(pf)).data.get('archived', false); }
     function docType() {
       return request.resource.contentType.matches('application/pdf|image/(jpeg|png|webp|heic|heif)|application/msword|application/vnd[.]ms-excel|application/vnd[.]openxmlformats-officedocument[.](wordprocessingml[.]document|spreadsheetml[.]sheet)');
     }
     match /docs/{pf}/{prop}/{file} {
       allow read: if lv(pf) >= 1;
-      allow create: if lv(pf) >= 2 && request.resource.size <= 25 * 1024 * 1024 && docType();
-      allow delete: if lv(pf) == 3;
+      allow create: if lv(pf) >= 2 && live(pf) && request.resource.size <= 25 * 1024 * 1024 && docType();
+      allow delete: if lv(pf) == 3 && live(pf);
     }
     match /users/{uid}/avatar {
       allow read: if request.auth != null;

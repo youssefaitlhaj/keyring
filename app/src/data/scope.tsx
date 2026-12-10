@@ -12,8 +12,7 @@ const MONEY: (keyof Property)[] = ['price', 'value', 'loan', 'loanPay', 'rent', 
 export function useScope() {
   const s = useStore();
   return useMemo(() => {
-    const inScope = (pf: string) => s.scope === 'all' || pf === s.scope;
-    const pfs = s.portfolios.filter(p => inScope(p.id));
+    const pfs = s.portfolios.filter(p => s.inScope(p.id));
     const curs = new Set(pfs.map(p => p.currency));
     const single = s.scope !== 'all' || (curs.size === 1 && curs.has(s.displayCur));
     const cur: Cur = s.scope !== 'all' ? s.curOf(s.scope) : s.displayCur;

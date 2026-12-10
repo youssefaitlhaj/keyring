@@ -62,10 +62,10 @@ export function DocTable({ docs, showProp }: { docs: Doc[]; showProp: boolean })
 
 export default function Documents() {
   const s = useStore(), { open } = useDialog(), [cat, setCat] = useState('All'), [soon, setSoon] = useState(false), [q, setQ] = useState('');
-  const all = s.docs.filter(d => s.scope === 'all' || d.pf === s.scope), needle = q.trim().toLowerCase();
+  const all = s.docs.filter(d => s.inScope(d.pf)), needle = q.trim().toLowerCase();
   const code = (id: string) => s.props.find(p => p.id === id)?.code ?? '';
   const D = all.filter(d => (cat === 'All' || d.cat === cat) && (!soon || expSoon(d)) && (!needle || `${d.name} ${code(d.propId)} ${d.cat} ${d.by ?? ''}`.toLowerCase().includes(needle)));
-  const editable = s.props.filter(p => s.level(p.pf) >= 2 && (s.scope === 'all' || p.pf === s.scope)), nSoon = all.filter(expSoon).length;
+  const editable = s.props.filter(p => s.level(p.pf) >= 2 && s.inScope(p.pf)), nSoon = all.filter(expSoon).length;
   return (
     <View>
       <Head title="Documents" sub={`${all.length} files across ${new Set(all.map(d => d.propId)).size} properties${nSoon ? `, ${nSoon} expiring within 60 days` : ''}. Open one to read, download or print it`}>

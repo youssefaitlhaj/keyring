@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, it } from 'vitest';
 import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
 import { getBytes, ref, uploadBytes, type FirebaseStorage } from 'firebase/storage';
+import { doc, setDoc } from 'firebase/firestore';
 import { setup, PDF, type RulesTestEnvironment } from './env';
 
 let env: RulesTestEnvironment, u: FirebaseStorage;
@@ -21,4 +22,12 @@ it('lets a person set only their own photo', async () => {
   await assertSucceeds(uploadBytes(ref(u, 'users/u/avatar'), new Uint8Array(10), { contentType: 'image/png' }));
   await assertFails(uploadBytes(ref(u, 'users/o/avatar'), new Uint8Array(10), { contentType: 'image/png' }));
   await assertFails(uploadBytes(ref(u, 'users/u/avatar'), new Uint8Array(10), { contentType: 'application/pdf' }));
+});
+
+it('refuses uploads into an archived portfolio', async () => {
+  const o = env.authenticatedContext('o').storage() as unknown as FirebaseStorage;
+  await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'portfolios/lis'), { archived: true }, { merge: true }));
+  await assertFails(uploadBytes(ref(o, 'docs/lis/LIS-01/arch1'), new Uint8Array(1024), PDF));
+  await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'portfolios/lis'), { archived: false }, { merge: true }));
+  await assertSucceeds(uploadBytes(ref(o, 'docs/lis/LIS-01/arch2'), new Uint8Array(1024), PDF));
 });

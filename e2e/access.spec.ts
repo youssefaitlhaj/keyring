@@ -161,3 +161,34 @@ test('an account is created ready to use when no password change is asked, and a
   await dlg.getByRole('button', { name: 'Create account' }).click();
   await expect(dlg.locator('.err')).toHaveText('An account with that email already exists. Invite it instead, so they keep their own password');
 });
+
+test('owner archives Porto; it leaves the totals and becomes read-only', async ({ page }) => {
+  await signIn(page, 'owner@example.com');
+  await ready(page);
+  const worth = page.getByRole('link', { name: /^Net worth / });
+  const before = await worth.textContent();
+  await page.goto('/access');
+  await page.getByRole('button', { name: 'Archive Porto' }).click();
+  await page.locator('#dlg').getByRole('button', { name: 'Archive' }).click();
+  await expect(page.locator('#toast')).toHaveText('Porto archived');
+  await expect(page.getByRole('button', { name: 'Restore Porto' })).toBeVisible();
+
+  await page.goto('/');
+  await ready(page);
+  await expect(worth).not.toHaveText(before!);
+  await page.getByRole('button', { name: 'Portfolio', exact: true }).click();
+  await expect(page.locator('.pop:popover-open .og')).toHaveText('Archived');
+  await page.locator('.pop:popover-open .opt[data-v=por]').click();
+  await page.locator('nav a[href="/properties"]').first().click();
+  await expect(page.locator('.pcard')).toHaveCount(3);
+  await expect(page.getByRole('button', { name: 'Add property' })).toHaveAttribute('aria-disabled', 'true');
+
+  await page.goto('/access');
+  await page.getByRole('button', { name: 'Restore Porto' }).click();
+  await expect(page.locator('#toast')).toHaveText('Porto restored');
+  await page.goto('/');
+  await ready(page);
+  await page.getByRole('button', { name: 'Portfolio', exact: true }).click();
+  await page.locator('.pop:popover-open .opt[data-v=all]').click();
+  await expect(worth).toHaveText(before!);
+});

@@ -100,3 +100,6 @@ export const createAccount = (a: { email: string; password: string; name: string
 export const saveType = (t: { id?: string; name: string; order: number }) =>
   t.id ? updateDoc(doc(db, 'types', t.id), { name: t.name, ...stamp() }) : setDoc(doc(collection(db, 'types')), { name: t.name, order: t.order, ...stamp() });
 export const deleteType = (id: string) => deleteDoc(doc(db, 'types', id));
+
+/** Archived: read-only and out of every total until restored. Admins only (rules). */
+export const archivePortfolio = (id: string, archived: boolean) => updateDoc(doc(db, 'portfolios', id), { archived, ...stamp() });

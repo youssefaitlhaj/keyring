@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { collection, onSnapshot } from 'firebase/firestore';
-import { Eye, EyeOff, KeyRound, Pencil, Plus, RefreshCw, Trash2, UserPlus } from 'lucide-react';
+import { Archive, ArchiveRestore, Eye, EyeOff, KeyRound, Pencil, Plus, RefreshCw, Trash2, UserPlus } from 'lucide-react';
 import { fdate, mergeLevels, viaRole, type Level } from '@keyring/shared';
 import { db } from '../firebase';
 import { useStore, type Member } from '../data/Store';
-import { deletePortfolio, refreshRates, removeMember, revokeInvite, savePortfolio, setRoleLevel } from '../data/write';
+import { archivePortfolio, deletePortfolio, refreshRates, removeMember, revokeInvite, savePortfolio, setRoleLevel } from '../data/write';
 import { DForm, errorText, useDialog } from '../ui/Dialog';
 import { Dropdown } from '../ui/Dropdown';
 import { Avatar, Head } from '../ui/bits';
@@ -27,7 +27,7 @@ export default function Access() {
     const ls = m.roles.map(r => byId[r]?.levels[f.id] ?? 0);
     if (new Set(ls).size > 1) { ex = `${m.name} is ${m.roles.map((r, i) => `${byId[r]?.name} (${LV[ls[i]]})`).join(' and ')} on ${f.name}, so they get ${LV[Math.max(...ls)]} there.`; break; }
   }
-  const confirm = (title: string, text: string, go: () => Promise<unknown>) => open(<DForm title={title} submit="Delete" danger onSubmit={async () => { try { await go(); } catch (e) { return errorText(e); } }}><p className="sec">{text}</p></DForm>);
+  const confirm = (title: string, text: string, go: () => Promise<unknown>, submit = 'Delete') => open(<DForm title={title} submit={submit} danger onSubmit={async () => { try { await go(); } catch (e) { return errorText(e); } }}><p className="sec">{text}</p></DForm>);
   const adminTip = 'Only someone with Full access on every portfolio can change this';
   return (
     <View>
@@ -42,16 +42,19 @@ export default function Access() {
           <thead><tr><th>Portfolio</th><th>Currency</th><th className="r">Properties</th><th><span className="vh">Actions</span></th></tr></thead>
           <tbody>{pfs.map(f => (
             <tr key={f.id} className="pfrow">
-              <td><b style={{ fontWeight: 500 }}>{f.name}</b></td>
+              <td><b style={{ fontWeight: 500 }}>{f.name}</b>{f.archived && <span className="badge" style={{ marginLeft: 8 }}><Archive />Archived</span>}</td>
               <td><div style={{ width: 120 }} data-tip={f.hasTx || f.propCount ? FIXED_TIP : !adm ? adminTip : undefined}>
-                <Dropdown label={`Currency of ${f.name}`} value={f.currency} disabled={!adm || !!f.hasTx || !!f.propCount}
+                <Dropdown label={`Currency of ${f.name}`} value={f.currency} disabled={!adm || !!f.hasTx || !!f.propCount || !!f.archived}
                   options={[...new Set([...COMMON, f.currency])].map(c => ({ v: c, l: c }))}
                   onChange={c => savePortfolio({ id: f.id, name: f.name, currency: c }).then(() => toast(`${f.name} now in ${c}`), fail)} />
               </div></td>
               <td className="r">{f.propCount ?? 0}</td>
               <td className="r nw">
-                {adm && <button className="ib" aria-label={`Edit ${f.name}`} data-tip="Rename" onClick={() => open(<PortfolioForm pf={f} />)}><Pencil /></button>}
-                {adm && <Act className="ib" ok={!f.propCount} tip="Delete or move its properties first" onClick={() => confirm(`Delete ${f.name}?`, 'The portfolio has no properties. Roles lose their level for it.', () => deletePortfolio(f.id).then(() => toast(`${f.name} deleted`)))}><Trash2 aria-label={`Delete ${f.name}`} /></Act>}
+                {adm && !f.archived && <button className="ib" aria-label={`Edit ${f.name}`} data-tip="Rename" onClick={() => open(<PortfolioForm pf={f} />)}><Pencil /></button>}
+                {adm && (f.archived
+                  ? <button className="ib" aria-label={`Restore ${f.name}`} data-tip="Restore" onClick={() => archivePortfolio(f.id, false).then(() => toast(`${f.name} restored`), fail)}><ArchiveRestore /></button>
+                  : <button className="ib" aria-label={`Archive ${f.name}`} data-tip="Archive" onClick={() => confirm(`Archive ${f.name}?`, 'It becomes read-only and leaves every total until you restore it', () => archivePortfolio(f.id, true).then(() => toast(`${f.name} archived`)), 'Archive')}><Archive /></button>)}
+                {adm && <Act className="ib" ok={!f.propCount} tip="Move or delete its properties first" onClick={() => confirm(`Delete ${f.name}?`, 'The portfolio has no properties. Roles lose their level for it.', () => deletePortfolio(f.id).then(() => toast(`${f.name} deleted`)))}><Trash2 aria-label={`Delete ${f.name}`} /></Act>}
               </td>
             </tr>
           ))}</tbody>

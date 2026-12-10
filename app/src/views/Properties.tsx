@@ -36,14 +36,14 @@ function Card({ p, T, bookings, cur, pfName }: { p: Property; T: Tx[]; bookings:
 export default function Properties() {
   const s = useStore(), { open } = useDialog(), nav = useNavigate();
   const [act, setAct] = useState<keyof typeof FILTERS>('All'), [stage, setStage] = useState('all'), [type, setType] = useState('all'), [q, setQ] = useState(''), [view, setView] = useState<'cards' | 'list'>('cards');
-  const all = s.props.filter(p => s.scope === 'all' || p.pf === s.scope), today = todayISO(), last = addMonths(today.slice(0, 7), -1), needle = q.trim().toLowerCase();
+  const all = s.props.filter(p => s.inScope(p.pf)), today = todayISO(), last = addMonths(today.slice(0, 7), -1), needle = q.trim().toLowerCase();
   const ps = all.filter(p => FILTERS[act](p) && (stage === 'all' || p.stage === stage) && (type === 'all' || p.type === type) && (!needle || `${p.code} ${p.name} ${p.city} ${p.tenant ?? ''}`.toLowerCase().includes(needle)));
-  const canAdd = s.portfolios.some(f => s.level(f.id) >= 2);
+  const canAdd = s.portfolios.some(f => s.inScope(f.id) && s.level(f.id) >= 2);
   return (
     <View>
       <Head title="Properties" sub={`${all.length} properties across ${new Set(all.map(p => p.pf)).size} portfolios. A lit window means the place is earning this month, a crane means it is still being built`}>
         <Scope />
-        <Act className="btn pri" ok={canAdd} tip="Your roles only allow viewing" onClick={() => open(<PropertyForm />)}><Plus />Add property</Act>
+        <Act className="btn pri" ok={canAdd} tip={s.live(s.scope) ? 'Your roles only allow viewing' : `${s.pfName(s.scope)} is archived`} onClick={() => open(<PropertyForm />)}><Plus />Add property</Act>
       </Head>
       <div className="toolbar">
         <div className="acts">

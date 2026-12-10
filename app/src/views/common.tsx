@@ -25,8 +25,8 @@ export function Act({ ok, tip, onClick, className = 'btn', label, children }: { 
 
 /** "Add transaction" for every property the person can edit in the current filter. */
 export function AddTxButton({ prop, label = 'Add transaction' }: { prop?: Property; label?: string }) {
-  const { props, level, scope, pfName } = useStore(), { open } = useDialog();
-  const editable = prop ? (level(prop.pf) >= 2 ? [prop] : []) : props.filter(p => level(p.pf) >= 2 && (scope === 'all' || p.pf === scope));
-  const tip = prop ? lockTip(pfName(prop.pf), level(prop.pf)) : 'Your roles only allow viewing';
+  const { props, level, inScope, live, scope, pfName } = useStore(), { open } = useDialog();
+  const editable = prop ? (level(prop.pf) >= 2 ? [prop] : []) : props.filter(p => level(p.pf) >= 2 && inScope(p.pf));
+  const tip = !live(prop?.pf ?? scope) ? `${pfName(prop?.pf ?? scope)} is archived` : prop ? lockTip(pfName(prop.pf), level(prop.pf)) : 'Your roles only allow viewing';
   return <Act className="btn pri" ok={editable.length > 0} tip={tip} onClick={() => open(<TxForm props={editable} initial={prop?.id} />)}><Plus />{label}</Act>;
 }

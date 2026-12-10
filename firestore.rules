@@ -7,6 +7,8 @@ service cloud.firestore {
     function signedIn() { return request.auth != null; }
     function hasAccess() { return signedIn() && exists(accessDoc()); }
     function lv(pf) { return hasAccess() ? get(accessDoc()).data.levels.get(pf, 0) : 0; }
+    // An archived portfolio is read-only for everyone until an admin restores it.
+    function live(pf) { return !get(/databases/$(db)/documents/portfolios/$(pf)).data.get('archived', false); }
     function admin() { return hasAccess() && get(accessDoc()).data.get('admin', false) == true; }
     function member() { return signedIn() && exists(/databases/$(db)/documents/members/$(request.auth.uid)); }
 
@@ -23,9 +25,9 @@ service cloud.firestore {
 
     // Portfolio-scoped records: read with View, write with Edit, delete with Full; pf never changes.
     function canRead() { return lv(resource.data.pf) >= 1; }
-    function canCreate() { return lv(d().pf) >= 2 && byMe(); }
-    function canUpdate() { return lv(resource.data.pf) >= 2 && d().pf == resource.data.pf && byMe(); }
-    function canDelete() { return lv(resource.data.pf) == 3; }
+    function canCreate() { return lv(d().pf) >= 2 && byMe() && live(d().pf); }
+    function canUpdate() { return lv(resource.data.pf) >= 2 && d().pf == resource.data.pf && byMe() && live(resource.data.pf); }
+    function canDelete() { return lv(resource.data.pf) == 3 && live(resource.data.pf); }
 
     function validProperty() {
       return text('code', 20) && text('name', 200) && optText('city', 100) && optText('type', 40)
@@ -44,8 +46,8 @@ service cloud.firestore {
       match /valuations/{v} {
         function propPf() { return get(propDoc(id)).data.pf; }
         allow read: if lv(propPf()) >= 1;
-        allow create: if lv(propPf()) >= 2 && byMe() && cents(d().value) && isDate(d().date) && optText('source', 200);
-        allow update, delete: if lv(propPf()) == 3;
+        allow create: if lv(propPf()) >= 2 && live(propPf()) && byMe() && cents(d().value) && isDate(d().date) && optText('source', 200);
+        allow update, delete: if lv(propPf()) == 3 && live(propPf());
       }
     }
 
@@ -101,7 +103,10 @@ service cloud.firestore {
       allow create: if admin() && text('name', 100) && validCurrency() && d().hasTx == false && d().propCount == 0;
       // hasTx and propCount belong to Functions; the currency is fixed once amounts are stored in it (properties or transactions).
       allow update: if admin() && text('name', 100) && validCurrency()
-        && d().diff(resource.data).affectedKeys().hasOnly(['name', 'currency', 'lastBy', 'updatedAt'])
+        && d().diff(resource.data).affectedKeys().hasOnly(['name', 'currency', 'archived', 'lastBy', 'updatedAt'])
+        && (!('archived' in d()) || d().archived is bool)
+        // While archived, only restoring is allowed.
+        && (!resource.data.get('archived', false) || d().diff(resource.data).affectedKeys().hasOnly(['archived', 'lastBy', 'updatedAt']))
         && ((resource.data.get('hasTx', false) == false && resource.data.get('propCount', 0) == 0) || d().currency == resource.data.currency);
       allow delete: if admin() && resource.data.get('propCount', 0) == 0;
     }

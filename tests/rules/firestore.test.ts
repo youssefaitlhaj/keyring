@@ -109,3 +109,20 @@ describe('people, roles and portfolios', () => {
   it('refuses deleting a portfolio that has properties', () => assertFails(deleteDoc(doc(o, 'portfolios/por'))));
   it('refuses setting counters from the app', () => assertFails(updateDoc(doc(o, 'portfolios/alg'), { hasTx: false, propCount: 0 })));
 });
+
+describe('an archived portfolio', () => {
+  const archive = (on: boolean) => env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'portfolios/por'), { archived: on }, { merge: true }));
+  beforeAll(() => archive(true));
+  afterAll(() => archive(false));
+  it('refuses new money, edits and deletions', async () => {
+    await assertFails(setDoc(doc(o, 'transactions/tArch'), tx('por', 'POR-01', 'o')));
+    await assertFails(updateDoc(doc(o, 'properties/POR-01'), { name: 'Renamed', lastBy: 'o' }));
+    await assertFails(setDoc(doc(o, 'properties/POR-09'), { pf: 'por', code: 'POR-09', name: 'x', city: 'x', stage: 'ready', letting: 'none', price: 1, value: 1, loan: 0, loanPay: 0, lastBy: 'o' }));
+  });
+  it('can still be read', () => assertSucceeds(getDoc(doc(o, 'properties/POR-01'))));
+  it('can be restored by an admin, and only by an admin', async () => {
+    await assertFails(updateDoc(doc(u, 'portfolios/por'), { archived: false }));
+    await assertSucceeds(updateDoc(doc(o, 'portfolios/por'), { archived: false }));
+    await assertSucceeds(updateDoc(doc(o, 'portfolios/por'), { archived: true }));
+  });
+});

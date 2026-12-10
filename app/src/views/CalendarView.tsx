@@ -14,7 +14,7 @@ export default function CalendarView() {
   const s = useStore(), today = todayISO();
   const [ym, setYm] = useState({ y: +today.slice(0, 4), m: +today.slice(5, 7) - 1 }), [sel, setSel] = useState(today);
   const [kinds, setKinds] = useState(new Set<EvKind>(KINDS.map(k => k[0])));
-  const ps = s.props.filter(p => s.scope === 'all' || p.pf === s.scope), code = (id: string) => s.props.find(p => p.id === id);
+  const ps = s.props.filter(p => s.inScope(p.pf)), code = (id: string) => s.props.find(p => p.id === id);
   const E = monthEvents(ps, s.txs, s.bookings, s.docs, ym.y, ym.m, today, s.curOf).filter(e => kinds.has(e.kind === 'over' ? 'rent' : e.kind));
   const by: Record<string, Ev[]> = {};
   for (const e of E) (by[e.date] ??= []).push(e);

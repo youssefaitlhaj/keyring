@@ -9,7 +9,7 @@ export type Stage = 'ready' | 'reno' | 'plan';
 /** For reno and plan this is the planned use once delivered or finished. */
 export type Letting = 'longterm' | 'holiday' | 'none';
 
-export type Portfolio = { id: string; name: string; currency: Cur; hasTx?: boolean; propCount?: number };
+export type Portfolio = { id: string; name: string; currency: Cur; hasTx?: boolean; propCount?: number; archived?: boolean };
 /** A kind of property (apartment, villa, ...), from a list admins manage. */
 export type PropType = { id: string; name: string; order: number };
 /** The list a new workspace and the sample data start with. */

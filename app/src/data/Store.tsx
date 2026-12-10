@@ -18,7 +18,7 @@ type State = {
   roles: Role[]; members: Member[]; activity: Activity[]; fx: Fx | null; types: PropType[];
 };
 type Store = State & {
-  level: (pf: string) => Level; curOf: (pf: string) => string; pfName: (pf: string) => string; prop: (code: string) => Property | undefined; typeName: (id?: string) => string;
+  level: (pf: string) => Level; live: (pf: string) => boolean; inScope: (pf: string) => boolean; curOf: (pf: string) => string; pfName: (pf: string) => string; prop: (code: string) => Property | undefined; typeName: (id?: string) => string;
   scope: string; setScope: (pf: string) => void; displayCur: string; signOut: () => Promise<void>;
 };
 const Ctx = createContext<Store | null>(null);
@@ -135,16 +135,22 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<Store>(() => {
     const pfMap = Object.fromEntries(s.portfolios.map(p => [p.id, p]));
+    const live = (pf: string) => !pfMap[pf]?.archived;
+    const sc = scope !== 'all' && (s.levels[scope] ?? 0) >= 1 ? scope : 'all';
     return {
       ...s,
       me: s.me && withPhoto(s.me),
       members: s.members.map(withPhoto),
-      level: pf => s.levels[pf] ?? 0,
+      // An archived portfolio is read-only for everyone (the rules agree), so its level stops at View.
+      level: pf => Math.min(s.levels[pf] ?? 0, live(pf) ? 3 : 1) as Level,
+      live,
+      // "All portfolios" leaves archived ones out; picking one by name still shows it.
+      inScope: pf => (sc === 'all' ? live(pf) : pf === sc),
       curOf: pf => pfMap[pf]?.currency ?? 'EUR',
       pfName: pf => pfMap[pf]?.name ?? '',
       typeName: id => s.types.find(t => t.id === id)?.name ?? 'No type',
       prop: code => s.props.find(p => p.code === code),
-      scope: scope !== 'all' && (s.levels[scope] ?? 0) >= 1 ? scope : 'all',
+      scope: sc,
       setScope,
       displayCur: s.me?.displayCurrency || 'EUR',
       // The offline copy may hold portfolios the next person on this browser must not see, so it goes too.
