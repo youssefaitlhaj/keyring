@@ -1,6 +1,8 @@
 import { test, expect } from '@playwright/test';
 import { seed } from '../scripts/seed';
 import { signIn, ready } from './ui';
+import { PORTS } from './ports';
+import { PROJECT, db } from './admin';
 
 test.describe.configure({ mode: 'serial' });
 test.beforeAll(async () => { await seed(); });
@@ -102,4 +104,32 @@ test('signing out still works with alerts on and no connection to the database',
   await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible({ timeout: 15000 });
   expect(await page.evaluate(() => localStorage.getItem('kr-device'))).toBeNull();
   expect(await page.evaluate(() => localStorage.getItem('unsubscribed'))).toBe('1'); // this browser can no longer receive the old token's alerts
+});
+
+test('changing language and email in one save still sends the email link', async ({ page }) => {
+  await signIn(page, 'tiago@example.com');
+  await ready(page);
+  await page.goto('/settings');
+  await page.getByRole('button', { name: 'Language' }).click();
+  await page.locator('.pop:popover-open .opt[data-v=fr]').click();
+  await page.locator('[name=email]').fill('tiago.faria@example.com');
+  await page.getByRole('button', { name: 'Save profile' }).click();
+  await expect(page.getByRole('heading', { name: 'Réglages' })).toBeVisible(); // reloaded in French
+  const codes = async () => ((await (await fetch(`http://127.0.0.1:${PORTS.auth}/emulator/v1/projects/${PROJECT}/oobCodes`)).json()).oobCodes ?? [])
+    .filter((c: { requestType: string; newEmail?: string }) => c.requestType === 'VERIFY_AND_CHANGE_EMAIL' && c.newEmail === 'tiago.faria@example.com').length;
+  await expect.poll(codes).toBe(1);
+});
+
+test('Settings shows alerts off for this device once the server has removed it', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(Notification, 'permission', { get: () => 'granted' }));
+  await db.doc('members/u1/devices/kept').set({ token: 'tok', label: 'Mac', createdAt: new Date() });
+  await signIn(page, 'owner@example.com');
+  await ready(page);
+  await page.evaluate(() => localStorage.setItem('kr-device', 'kept'));
+  await page.goto('/settings');
+  await expect(page.getByText('On for this device')).toBeVisible();
+  await db.doc('members/u1/devices/kept').delete(); // as sendAlerts does for a dead token
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Turn on alerts' })).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('kr-device'))).toBeNull();
 });

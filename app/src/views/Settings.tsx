@@ -29,7 +29,7 @@ function TypeForm({ t: ty, order }: { t?: PropType; order: number }) {
     <DForm title={ty ? t('Rename {name}', { name: ty.name }) : t('Add a property type')} submit={ty ? t('Save') : t('Add type')} onSubmit={async f => {
       const name = String(f.get('name') ?? '').trim();
       await saveType({ id: ty?.id, name, order });
-      toast(ty ? t('Renamed to {name}', { name }) : `${name} added`);
+      toast(ty ? t('Renamed to {name}', { name }) : t('{name} added', { name }));
     }}>
       <label className="full">{t('Name')}<input className="ctl" name="name" required maxLength={40} defaultValue={ty?.name} /></label>
     </DForm>
@@ -48,7 +48,7 @@ function Types() {
           <span>{ty.name}</span><span className="muted">{n(ty.id) ? used(n(ty.id)) : t('Not used')}</span>
           <button type="button" className="ib" aria-label={t('Rename {name}', { name: ty.name })} onClick={() => open(<TypeForm t={ty} order={ty.order} />)}><Pencil /></button>
           <Act className="ib" label={t('Remove {name}', { name: ty.name })} ok={!n(ty.id)} tip={used(n(ty.id))} onClick={() => open(
-            <DForm title={t('Remove {name}?', { name: ty.name })} submit={t('Remove')} danger onSubmit={async () => { await deleteType(ty.id); toast(`${ty.name} removed`); }}>
+            <DForm title={t('Remove {name}?', { name: ty.name })} submit={t('Remove')} danger onSubmit={async () => { await deleteType(ty.id); toast(t('{name} removed', { name: ty.name })); }}>
               <p className="full">{t('No property uses it.')}</p>
             </DForm>)}><Trash2 /></Act>
         </div>
@@ -99,12 +99,12 @@ export default function Settings() {
           if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setErr(t('Enter a valid email'));
           if (phone && !/^\+?[\d\s()-]{6,20}$/.test(phone)) return setErr(t('Enter a phone number using digits'));
           try {
+            // The email link first: saving a new language reloads the page as soon as the profile changes.
+            const newEmail = email.toLowerCase() !== (user.email ?? '').toLowerCase();
+            if (newEmail) await verifyBeforeUpdateEmail(user, email);
             await updateProfile({ name, phone, displayCurrency: cur, lang });
             setErr('');
-            if (email.toLowerCase() !== (user.email ?? '').toLowerCase()) {
-              await verifyBeforeUpdateEmail(user, email);
-              toast(t('We sent a link to {email}. Your email changes when you open it', { email }));
-            } else toast(t('Profile saved'));
+            toast(newEmail ? t('We sent a link to {email}. Your email changes when you open it', { email }) : t('Profile saved'));
             applyLang(lang);
           } catch (x) { setErr((x as { code?: string }).code === 'auth/requires-recent-login' ? t('Sign out and in again, then change your email') : errorText(x)); }
         }}>

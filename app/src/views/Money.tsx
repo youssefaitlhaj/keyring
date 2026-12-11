@@ -44,7 +44,7 @@ export default function Money() {
       body.push(row(p.id, <div className="pn"><Tag code={p.code} />{p.name}</div>, y, p.stage === 'ready' ? p.value : 0));
     }
     tot.i += sub.i; tot.o += sub.o; tot.n += sub.n; tot.v += val;
-    body.push(row(pf.id + '-t', `${pf.name} total`, sub, val, 'sub'));
+    body.push(row(pf.id + '-t', t('{name} total', { name: pf.name }), sub, val, 'sub'));
   }
   const cats = [...new Set(T.map(t => t.cat))].sort(), set = (k: keyof typeof f) => (v: string) => setF({ ...f, [k]: v });
   return (

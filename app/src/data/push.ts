@@ -1,5 +1,5 @@
 import { deleteToken, getMessaging, getToken, isSupported } from 'firebase/messaging';
-import { deleteDoc, doc, serverTimestamp, setDoc } from 'firebase/firestore';
+import { deleteDoc, doc, getDocFromServer, serverTimestamp, setDoc } from 'firebase/firestore';
 import { app, auth, db } from '../firebase';
 
 // Which device record this browser registered, so Settings can say "On for this device" and turn it off again.
@@ -15,7 +15,13 @@ export async function alertState(): Promise<AlertState> {
   if (ios() && !installed()) return 'ios'; // Safari on iPhone only allows alerts from the home-screen app
   if (!(await supported())) return 'unsupported';
   if (Notification.permission === 'denied') return 'denied';
-  return Notification.permission === 'granted' && deviceId() ? 'on' : 'off';
+  const id = deviceId();
+  if (Notification.permission !== 'granted' || !id || !auth.currentUser) return 'off';
+  // sendAlerts removes the records of dead tokens, removed people and older owners of a shared token: ask the server.
+  // Offline, the local note is the best answer there is.
+  const rec = await getDocFromServer(doc(db, 'members', auth.currentUser.uid, 'devices', id)).catch(() => null);
+  if (rec && !rec.exists()) { localStorage.removeItem(KEY); return 'off'; }
+  return 'on';
 }
 
 const label = () => navigator.userAgent.match(/iPhone|iPad|Android|Macintosh|Windows|Linux/)?.[0]?.replace('Macintosh', 'Mac') ?? 'Browser'; // i18n-skip: stored label

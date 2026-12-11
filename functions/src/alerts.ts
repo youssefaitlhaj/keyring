@@ -19,6 +19,10 @@ export function latestOwners<R extends { token: string; at: number }>(rows: R[])
 }
 
 /** Sends each person with a registered device what matters to them today, within what they may see. */
+/** The portfolios a person's alerts may mention: at least View, and not archived (whatever their level there). */
+export const visibleFor = (pf: Map<string, { archived: boolean }>, levels: Record<string, number>) =>
+  [...pf].filter(([id, p]) => !p.archived && (levels[id] ?? 0) >= 1).map(([id]) => id);
+
 export async function runAlerts(today: string) {
   const devices = await db().collectionGroup('devices').get();
   const { keep, stale } = latestOwners(devices.docs.map(d => ({ d, token: String(d.get('token')), at: d.updateTime.toMillis() }))); // server-set, unlike createdAt
@@ -34,7 +38,7 @@ export async function runAlerts(today: string) {
     const [m, a] = await Promise.all([db().doc(`members/${uid}`).get(), db().doc(`access/${uid}`).get()]);
     if (!m.exists) { await Promise.all(ds.map(d => d.ref.delete())); continue; } // removed from the workspace
     const levels: Record<string, number> = a.get('levels') ?? {};
-    const visible = [...pf].filter(([id, p]) => !p.archived && (levels[id] ?? 0) >= 1).map(([id]) => id);
+    const visible = visibleFor(pf, levels);
     setLang(m.get('lang') === 'fr' ? 'fr' : 'en');
     const alerts = alertsFor({ ...data, visible, notif: m.get('notif') ?? {}, today, cur: id => pf.get(id)?.cur ?? 'EUR' });
     const dead = new Set<QueryDocumentSnapshot>();

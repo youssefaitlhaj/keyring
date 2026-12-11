@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, it } from 'vitest';
 import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
-import { getBytes, ref, uploadBytes, type FirebaseStorage } from 'firebase/storage';
+import { deleteObject, getBytes, ref, uploadBytes, type FirebaseStorage } from 'firebase/storage';
 import { doc, setDoc } from 'firebase/firestore';
 import { setup, PDF, type RulesTestEnvironment } from './env';
 
@@ -30,4 +30,14 @@ it('refuses uploads into an archived portfolio', async () => {
   await assertFails(uploadBytes(ref(o, 'docs/lis/LIS-01/arch1'), new Uint8Array(1024), PDF));
   await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'portfolios/lis'), { archived: false }, { merge: true }));
   await assertSucceeds(uploadBytes(ref(o, 'docs/lis/LIS-01/arch2'), new Uint8Array(1024), PDF));
+});
+
+it('refuses deleting a file in an archived portfolio until it is restored', async () => {
+  const o = env.authenticatedContext('o').storage() as unknown as FirebaseStorage;
+  const archive = (on: boolean) => env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'portfolios/lis'), { archived: on }, { merge: true }));
+  await uploadBytes(ref(o, 'docs/lis/LIS-01/delme'), new Uint8Array(1024), PDF);
+  await archive(true);
+  await assertFails(deleteObject(ref(o, 'docs/lis/LIS-01/delme')));
+  await archive(false);
+  await assertSucceeds(deleteObject(ref(o, 'docs/lis/LIS-01/delme')));
 });

@@ -135,3 +135,27 @@ describe('an archived portfolio', () => {
     await assertSucceeds(updateDoc(doc(o, 'portfolios/por'), { archived: true }));
   });
 });
+
+describe('every write into an archived portfolio waits for its restore', () => {
+  const archive = (on: boolean) => env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'portfolios/por'), { archived: on }, { merge: true }));
+  const put = (path: string, data: object) => env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), path), data));
+  // Refused while archived, accepted once restored: so the refusal is the archive, not a bad payload.
+  const waitsForRestore = async (write: () => Promise<unknown>) => {
+    await archive(true);
+    await assertFails(write());
+    await archive(false);
+    await assertSucceeds(write());
+  };
+  it('bookings', () => waitsForRestore(() => setDoc(doc(o, 'bookings/bArch'), { pf: 'por', propId: 'POR-01', checkIn: '2026-12-20', nights: 2, guest: 'Ana', payout: 20000, lastBy: 'o' })));
+  it('document records', () => waitsForRestore(() => setDoc(doc(o, 'documents/dArch'), { pf: 'por', propId: 'POR-01', name: 'x.pdf', cat: 'Other', date: '2026-12-01', path: 'docs/por/POR-01/dArch', size: 10, contentType: 'application/pdf', lastBy: 'o' })));
+  it('valuations', () => waitsForRestore(() => setDoc(doc(o, 'properties/POR-01/valuations/vArch'), { value: 100, date: '2026-12-01', lastBy: 'o' })));
+  it('deleting a transaction', async () => {
+    await put('transactions/tDel', tx('por', 'POR-01', 'o'));
+    await waitsForRestore(() => deleteDoc(doc(o, 'transactions/tDel')));
+  });
+  it('deleting a valuation', async () => {
+    await put('properties/POR-01/valuations/vDel', { value: 100, date: '2026-12-01', lastBy: 'o' });
+    await waitsForRestore(() => deleteDoc(doc(o, 'properties/POR-01/valuations/vDel')));
+  });
+  it('renaming the portfolio', () => waitsForRestore(() => updateDoc(doc(o, 'portfolios/por'), { name: 'Porto rentals', lastBy: 'o' })));
+});

@@ -35,3 +35,5 @@ export const todayISO = () => {
 export { MN, MFULL };
 /** 'YYYY-MM' to its full month name. */
 export const monthName = (ym: string) => MFULL[+ym.slice(5, 7) - 1];
+/** "November 2026" for a page title: French months are lowercase inside a sentence, capitalised at its start. */
+export const monthTitle = (m: number, y: number | string) => `${MFULL[m][0].toUpperCase()}${MFULL[m].slice(1)} ${y}`;

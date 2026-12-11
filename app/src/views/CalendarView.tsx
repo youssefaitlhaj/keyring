@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { t, MFULL, fdate, monthEvents, todayISO, type Ev, type EvKind } from '@keyring/shared';
+import { t, fdate, monthEvents, todayISO, type Ev, type EvKind, monthTitle } from '@keyring/shared';
 import { useStore } from '../data/Store';
 import { Head } from '../ui/bits';
 import { Scope } from '../ui/Scope';
@@ -28,7 +28,7 @@ export default function CalendarView() {
   const picked = by[sel] ?? [];
   return (
     <View>
-      <Head title={`${MFULL[ym.m]} ${ym.y}`} sub={t('{length} dated items across {length2} properties: rent, loan payments, guest stays, lease ends, expiring documents and payments to developers', { length: E.length, length2: ps.length })}>
+      <Head title={monthTitle(ym.m, ym.y)} sub={t('{length} dated items across {length2} properties: rent, loan payments, guest stays, lease ends, expiring documents and payments to developers', { length: E.length, length2: ps.length })}>
         <Scope />
         <div className="seg">
           <button onClick={() => go(-1)} aria-label={t('Previous month')}><ChevronLeft /></button>
@@ -45,7 +45,7 @@ export default function CalendarView() {
           <div className="cg">{Array.from({ length: n }, (_, i) => {
             const d = new Date(Date.UTC(ym.y, ym.m, 1 - start + i)), iso = d.toISOString().slice(0, 10), ev = by[iso] ?? [];
             return (
-              <button key={iso} type="button" className={`cday${d.getUTCMonth() !== ym.m ? ' out' : ''}${iso === today ? ' today' : ''}`} aria-pressed={iso === sel} aria-label={`${fdate(iso)}, ${ev.length} items`} onClick={() => setSel(iso)}>
+              <button key={iso} type="button" className={`cday${d.getUTCMonth() !== ym.m ? ' out' : ''}${iso === today ? ' today' : ''}`} aria-pressed={iso === sel} aria-label={t('{date}, {n} items', { date: fdate(iso), n: ev.length })} onClick={() => setSel(iso)}>
                 <span className="dnum">{d.getUTCDate()}</span>
                 <span className="evs">{ev.slice(0, 3).map((e, j) => <span key={j} className={`ev ${e.kind}`} title={e.text}>{code(e.propId)?.code} {e.label}</span>)}{ev.length > 3 && <span className="more-ev">{ev.length - 3} {t('more')}</span>}</span>
                 <span className="dots">{ev.slice(0, 4).map((e, j) => <i key={j} className={`dot ${e.kind}`} />)}</span>

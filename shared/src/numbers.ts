@@ -69,13 +69,13 @@ const pct = (n: number) => Math.round(n * 100) + '%';
 export type Tone = '' | 'ok' | 'warn' | 'bad';
 export const status = (p: Property, txs: Tx[], today: string, cur: (pf: string) => Cur, bookings: Booking[] = []): [Tone, string] => {
   const c = cur(p.pf);
-  if (p.stage === 'plan') return ['', `${pct(paid(p) / (p.price || 1))} paid, delivery ${p.delivery ? fmon(p.delivery) : t('not set')}`];
+  if (p.stage === 'plan') return ['', t('{v1} paid, delivery {v2}', { v1: pct(paid(p) / (p.price || 1)), v2: p.delivery ? fmon(p.delivery) : t('not set') })];
   if (p.stage === 'reno') {
     const spent = io(txs.filter(t => t.propId === p.id && t.cat === 'Renovation')).o;
     return ['', t('Works {v1} of {v2} spent', { v1: short(spent, c), v2: short(p.worksBudget ?? 0, c) })];
   }
   if (p.letting === 'longterm')
-    return overdue(p, txs, today) ? ['warn', t('Rent {v1} days overdue', { v1: days(rentDueDate(p, today), today) })] : ['ok', t('Let to {v1}{v2}', { v1: p.tenant || 'tenant', v2: p.leaseEnd ? ' until ' + fmon(p.leaseEnd) : '' })];
+    return overdue(p, txs, today) ? ['warn', t('Rent {v1} days overdue', { v1: days(rentDueDate(p, today), today) })] : ['ok', t('Let to {v1}{v2}', { v1: p.tenant || t('tenant'), v2: p.leaseEnd ? t(' until {v1}', { v1: fmon(p.leaseEnd) }) : '' })];
   if (p.letting === 'holiday') {
     const last = addMonths(today.slice(0, 7), -1);
     return ['ok', t('{v1} booked in {v2}', { v1: pct(occupancy(p, bookings, last) ?? 0), v2: monthName(last) })];

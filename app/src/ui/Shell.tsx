@@ -42,7 +42,7 @@ export function Shell({ children, counts = {}, me, onSignOut }: {
             </nav>
             <div className="seg icons" role="group" aria-label={t('Theme')}>
               {THEMES.map(([k, Icon, n]) => (
-                <button key={k} type="button" aria-pressed={theme === k} aria-label={`${n} theme`} data-tip={n} onClick={() => chooseTheme(k)}><Icon /></button>
+                <button key={k} type="button" aria-pressed={theme === k} aria-label={t('{n} theme', { n })} data-tip={n} onClick={() => chooseTheme(k)}><Icon /></button>
               ))}
             </div>
             {me && (

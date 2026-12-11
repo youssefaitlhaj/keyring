@@ -16,14 +16,14 @@ test('the app in French', async ({ page, browser }) => {
 
   await page.goto('/');
   await ready(page);
-  await expect(page.locator('#main h1').first()).toHaveText(/^(novembre|décembre) 2026$/);
+  await expect(page.locator('#main h1').first()).toHaveText(/^(Novembre|Décembre) 2026$/);
   const nav = page.locator('nav').first();
   for (const n of ['Biens', 'Argent', 'Documents']) await expect(nav).toContainText(n);
   await expect(page.locator('#main')).toContainText('€');
 
   const other = await browser.newPage();
   await signIn(other, 'owner@example.com');
-  await expect(other.locator('#main h1').first()).toHaveText(/^(novembre|décembre) 2026$/, { timeout: 30000 });
+  await expect(other.locator('#main h1').first()).toHaveText(/^(Novembre|Décembre) 2026$/, { timeout: 30000 });
   await other.close();
 });
 

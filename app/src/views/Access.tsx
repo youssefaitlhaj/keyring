@@ -52,9 +52,9 @@ export default function Access() {
               <td className="r nw">
                 {adm && !f.archived && <button className="ib" aria-label={t('Edit {name}', { name: f.name })} data-tip={t('Rename')} onClick={() => open(<PortfolioForm pf={f} />)}><Pencil /></button>}
                 {adm && (f.archived
-                  ? <button className="ib" aria-label={t('Restore {name}', { name: f.name })} data-tip={t('Restore')} onClick={() => archivePortfolio(f.id, false).then(() => toast(`${f.name} restored`), fail)}><ArchiveRestore /></button>
-                  : <button className="ib" aria-label={t('Archive {name}', { name: f.name })} data-tip={t('Archive')} onClick={() => confirm(t('Archive {name}?', { name: f.name }), t('It becomes read-only and leaves every total until you restore it'), () => archivePortfolio(f.id, true).then(() => toast(`${f.name} archived`)), t('Archive'))}><Archive /></button>)}
-                {adm && <Act className="ib" ok={!f.propCount} tip={t('Move or delete its properties first')} onClick={() => confirm(t('Delete {name}?', { name: f.name }), t('The portfolio has no properties. Roles lose their level for it.'), () => deletePortfolio(f.id).then(() => toast(`${f.name} deleted`)))}><Trash2 aria-label={t('Delete {name}', { name: f.name })} /></Act>}
+                  ? <button className="ib" aria-label={t('Restore {name}', { name: f.name })} data-tip={t('Restore')} onClick={() => archivePortfolio(f.id, false).then(() => toast(t('{name} restored', { name: f.name })), fail)}><ArchiveRestore /></button>
+                  : <button className="ib" aria-label={t('Archive {name}', { name: f.name })} data-tip={t('Archive')} onClick={() => confirm(t('Archive {name}?', { name: f.name }), t('It becomes read-only and leaves every total until you restore it'), () => archivePortfolio(f.id, true).then(() => toast(t('{name} archived', { name: f.name }))), t('Archive'))}><Archive /></button>)}
+                {adm && <Act className="ib" ok={!f.propCount} tip={t('Move or delete its properties first')} onClick={() => confirm(t('Delete {name}?', { name: f.name }), t('The portfolio has no properties. Roles lose their level for it.'), () => deletePortfolio(f.id).then(() => toast(t('{name} deleted', { name: f.name }))))}><Trash2 aria-label={t('Delete {name}', { name: f.name })} /></Act>}
               </td>
             </tr>
           ))}</tbody>
@@ -84,7 +84,7 @@ export default function Access() {
       </section>
 
       <section className="card" style={{ marginBottom: 12 }}>
-        <div className="ch"><h2>{t('People')}</h2><span className="sub">{s.members.length} {t('with access')}{invites.length ? `, ${invites.length} invited` : ''}</span></div>
+        <div className="ch"><h2>{t('People')}</h2><span className="sub">{s.members.length} {t('with access')}{invites.length ? t(', {n} invited', { n: invites.length }) : ''}</span></div>
         <div className="scroll"><table className="tbl" style={{ minWidth: 360 + pfs.length * 170 }}>
           <thead><tr><th>{t('Person')}</th><th>{t('Roles')}</th>{pfs.map(f => <th key={f.id}>{f.name}</th>)}<th><span className="vh">{t('Actions')}</span></th></tr></thead>
           <tbody>
@@ -95,7 +95,7 @@ export default function Access() {
                 {pfs.map(f => { const v = lvl(m, f.id); return <td key={f.id}><span className={`lv l${v}`}>{LV[v]}</span>{v > 0 && m.roles.length > 1 && <div className="muted" style={{ fontSize: 12 }}>{t('via')} {viaRole(m.roles, byId, f.id)}</div>}</td>; })}
                 <td className="r nw">{adm && <>
                   <button className="ib" aria-label={t('Edit {name}', { name: m.name })} onClick={() => open(<PersonForm m={m} />)}><Pencil /></button>
-                  {m.id !== s.me?.id && <button className="ib" aria-label={t('Remove {name}', { name: m.name })} onClick={() => confirm(t('Remove {name}?', { name: m.name }), t('They lose access to every portfolio at once. Their past changes stay in the log.'), () => removeMember(m.id).then(() => toast(`${m.name} removed`)))}><Trash2 /></button>}
+                  {m.id !== s.me?.id && <button className="ib" aria-label={t('Remove {name}', { name: m.name })} onClick={() => confirm(t('Remove {name}?', { name: m.name }), t('They lose access to every portfolio at once. Their past changes stay in the log.'), () => removeMember(m.id).then(() => toast(t('{name} removed', { name: m.name }))))}><Trash2 /></button>}
                 </>}</td>
               </tr>
             ))}

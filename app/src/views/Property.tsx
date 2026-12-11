@@ -34,9 +34,9 @@ function Schedule({ p, cur, locked }: { p: P; cur: string; locked: boolean }) {
           const d = days(today, s.due);
           return (
             <tr key={i}>
-              <td className="nw">{fdate(s.due)}</td><td>{s.label}</td><td className="r">{fmt(s.amount, cur)}</td>
+              <td className="nw">{fdate(s.due)}</td><td>{t(s.label)}</td><td className="r">{fmt(s.amount, cur)}</td>
               <td className="nw">{s.paidAt ? <span className="st ok">{t('Paid')} {fdate(s.paidAt)}</span> : d < 0 ? <span className="st bad">{-d} {t('days late')}</span> : <span className={`st${d <= 60 ? ' warn' : ''}`}>{t('In')} {d} {t('days')}</span>}</td>
-              <td className="r">{s === n && !locked && <button className="btn sm" onClick={() => markPaid(p, i).then(() => toast(t('{label} marked paid', { label: s.label })), e => toast(errorText(e)))}>{t('Mark paid')}</button>}</td>
+              <td className="r">{s === n && !locked && <button className="btn sm" onClick={() => markPaid(p, i).then(() => toast(t('{label} marked paid', { label: t(s.label) })), e => toast(errorText(e)))}>{t('Mark paid')}</button>}</td>
             </tr>
           );
         })}</tbody>
@@ -59,7 +59,7 @@ export default function Property() {
   const [tone, text] = status(p, s.txs, today, () => cur, s.bookings), holiday = p.stage === 'ready' && p.letting === 'holiday';
   const tabs: [string, string, number?][] = [['summary', t('Summary')], ['money', t('Money')], ...(holiday ? [['stays', t('Stays'), stays.length] as [string, string, number]] : []), ['docs', t('Documents'), docs.length], ['activity', t('Activity')]];
   const del = () => open(
-    <DForm title={t('Delete {code}?', { code: p.code })} submit={t('Delete property')} danger onSubmit={async () => { await deleteProperty(p.id); toast(`${p.code} deleted`); nav('/properties'); }}>
+    <DForm title={t('Delete {code}?', { code: p.code })} submit={t('Delete property')} danger onSubmit={async () => { await deleteProperty(p.id); toast(t('{name} deleted', { name: p.code })); nav('/properties'); }}>
       <p className="sec">{t('This removes')} {p.name} {t('with its')} {T.length} {t('transactions,')} {stays.length} {t('stays and')} {docs.length} {t('documents. The activity log keeps a record.')}</p>
     </DForm>,
   );
@@ -144,15 +144,15 @@ export default function Property() {
   const ten: [string, ReactNode][] = p.stage === 'reno' ? [[t('Works budget'), fmt(p.worksBudget ?? 0, cur)], [t('Spent'), fmt(spent, cur)]]
     : p.letting === 'longterm' ? [[t('Tenant'), p.tenant || t('Not set')], [t('Rent'), t('{v1} a month, due on day {v2}', { v1: fmt(p.rent ?? 0, cur), v2: p.rentDay ?? 1 })], [t('Lease ends'), p.leaseEnd ? <>{fdate(p.leaseEnd)} <span className="muted">{t('in')} {days(today, p.leaseEnd)} {t('days')}</span></> : t('Not set')], [t('Deposit held'), fmt(p.deposit ?? 0, cur)], [t('Rent status'), overdue(p, s.txs, today) ? <span className="neg">{monthName(today.slice(0, 7))} {t('not received')}</span> : t('Paid to date')]]
     : p.letting === 'holiday' ? [[t('Nightly rate'), fmt(p.adr ?? 0, cur)], [t('Booked {v1}', { v1: monthName(last) }), pct(occupancy(p, s.bookings, last) ?? 0)], [t('Next guest'), next ? `${next.guest}, ${fdate(next.checkIn)}` : t('None booked')]]
-    : [[t('Asking rent'), `${fmt(p.rent ?? 0, cur)} a month`], [t('Vacant since'), p.vacantSince ? fdate(p.vacantSince) : t('Not set')], [t('Rent missed so far'), fmt((p.rent ?? 0) * Math.max(1, Math.ceil(days(p.vacantSince ?? today, today) / 30)), cur)]];
+    : [[t('Asking rent'), t('{v1} a month', { v1: fmt(p.rent ?? 0, cur) })], [t('Vacant since'), p.vacantSince ? fdate(p.vacantSince) : t('Not set')], [t('Rent missed so far'), fmt((p.rent ?? 0) * Math.max(1, Math.ceil(days(p.vacantSince ?? today, today) / 30)), cur)]];
   return (
     <View>{top}
       <div className="figs">
         <Stat k={t('Current value')} v={short(p.value, cur)} d={t('Bought for {v1}, {v2}', { v1: short(p.price, cur), v2: signed(p.value - p.price, cur) })} />
         <Stat k={t('Net worth')} v={short(nw, cur)} d={t('{v1} of value, after the loan', { v1: p.value ? pct(nw / p.value) : '0%' })} />
-        <Stat k={t('Loan balance')} v={p.loan ? short(p.loan, cur) : t('None')} d={p.loan ? `${p.rate ?? 0}% · ${fmt(p.loanPay, cur)} a month` : t('Owned outright')} />
+        <Stat k={t('Loan balance')} v={p.loan ? short(p.loan, cur) : t('None')} d={p.loan ? t('{rate}% · {v1} a month', { rate: p.rate ?? 0, v1: fmt(p.loanPay, cur) }) : t('Owned outright')} />
         <Stat k={t('Net {v1}', { v1: monthName(last) })} v={signed(lm.n, cur)} d={t('In {v1}, out {v2}', { v1: fmt(lm.i, cur), v2: fmt(lm.o, cur) })} />
-        <Stat k={t('Net this year')} v={signed(yn.n, cur)} d={`${fmt(yn.i, cur)} in, ${fmt(yn.o, cur)} out`} />
+        <Stat k={t('Net this year')} v={signed(yn.n, cur)} d={t('{v1} in, {v2} out', { v1: fmt(yn.i, cur), v2: fmt(yn.o, cur) })} />
         <Stat k={t('Gross yield')} v={gy === null ? 'n/a' : (gy * 100).toFixed(1) + '%'} d={t('Income this year, annualised, on current value')} />
       </div>
       <div className="g2">

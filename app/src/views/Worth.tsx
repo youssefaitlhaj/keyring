@@ -28,7 +28,7 @@ export default function Worth() {
       <div className="stats">
         <Stat k={t('Net worth')} v={short(nw, cur)} d={t('{v1} of market value is yours', { v1: pct(nw / (v || 1)) })} />
         <Stat k={t('Market value')} v={short(v, cur)} d={t('{v1} vs {v2} paid or contracted', { v1: signed(v - cost, cur), v2: short(cost, cur) })} />
-        <Stat k={t('Loans')} v={short(l, cur)} d={`${ps.filter(p => p.loan).length} mortgages`} />
+        <Stat k={t('Loans')} v={short(l, cur)} d={t('{n} mortgages', { n: ps.filter(p => p.loan).length })} />
         <Stat k={t('Still due to developers')} v={short(o, cur)} d={t('{length} not delivered yet', { length: ps.filter(p => owed(p) > 0).length })} />
       </div>
       <div className="g2">

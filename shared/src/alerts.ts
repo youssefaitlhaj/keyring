@@ -28,7 +28,7 @@ export function alertsFor({ props, txs, bookings, docs, visible, notif, today, c
   if (notif.pay) for (const p of ps) for (const s of p.sched ?? []) {
     const d = days(today, s.due);
     if (!s.paidAt && d >= 0 && d <= 7)
-      out.push({ kind: 'pay', title: d === 0 ? t('{label} due today', { label: s.label }) : t('{label} due in {n} days', { label: s.label, n: d }), body: t('{amount} to the developer for {code}', { amount: fmt(s.amount, cur(p.pf)), code: p.code }), link: link(p) });
+      out.push({ kind: 'pay', title: d === 0 ? t('{label} due today', { label: t(s.label) }) : t('{label} due in {n} days', { label: t(s.label), n: d }), body: t('{amount} to the developer for {code}', { amount: fmt(s.amount, cur(p.pf)), code: p.code }), link: link(p) });
   }
   if (notif.docs) for (const doc of docs) {
     const p = byId.get(doc.propId), d = doc.expires ? days(today, doc.expires) : -1;

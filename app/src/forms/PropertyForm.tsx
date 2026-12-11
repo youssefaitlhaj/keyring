@@ -34,7 +34,8 @@ export function PropertyForm({ p }: { p?: Property }) {
       if (!(money.value > 0) && !(money.price > 0)) return t('Enter the price or the current value');
       const today = todayISO();
       let sched = p?.sched;
-      if (plan && !sched) sched = [{ due: today, label: t('Paid so far'), amount: money.paidSoFar, paidAt: today }, { due: delivery, label: t('Rest on delivery'), amount: money.price - money.paidSoFar, paidAt: null }].filter(x => x.amount > 0);
+      // i18n-skip-next: stored in English, shown through t() like every other stored label
+      if (plan && !sched) sched = [{ due: today, label: 'Paid so far', amount: money.paidSoFar, paidAt: today }, { due: delivery, label: 'Rest on delivery', amount: money.price - money.paidSoFar, paidAt: null }].filter(x => x.amount > 0);
       if (!plan && sched?.some(x => !x.paidAt)) sched = sched.map(x => (x.paidAt ? x : { ...x, paidAt: today })); // delivered means the developer is paid
       // Next free number after the highest, so a deleted property never gives its code to a new one
       const pre = prefixOf(portfolios.find(x => x.id === pf)!.name), n = Math.max(0, ...props.filter(x => x.code.startsWith(pre + '-')).map(x => parseInt(x.code.slice(pre.length + 1)) || 0));
@@ -47,7 +48,7 @@ export function PropertyForm({ p }: { p?: Property }) {
         vacantSince: letting === 'none' && stage === 'ready' ? p?.vacantSince ?? today : undefined, fixed: p?.fixed ?? {},
       };
       await saveProperty(next);
-      toast(p ? t('Changes saved') : `${code} added`);
+      toast(p ? t('Changes saved') : t('{code} added', { code }));
       if (!p) nav(`/properties/${encodeURIComponent(code)}`);
     }}>
       <label className="full">{t('Street address')}<input className="ctl" name="name" required maxLength={80} defaultValue={p?.name} /></label>
@@ -70,7 +71,7 @@ export function PropertyForm({ p }: { p?: Property }) {
       <label hidden={letting !== 'longterm'}>{t('Tenant')}<input className="ctl" name="tenant" maxLength={60} defaultValue={p?.tenant} /></label>
       <label hidden={letting !== 'longterm'}>{t('Lease ends')}<DatePicker label={t('Lease ends')} value={leaseEnd} onChange={setLeaseEnd} optional /></label>
       <MoneyField name="deposit" label={t('Deposit held')} cur={cur} value={p?.deposit} hidden={letting !== 'longterm'} />
-      <MoneyField name="price" label={t('Purchase or contract price')} cur={cur} value={p?.price} required />
+      <MoneyField name="price" label={t('Purchase or contract price')} cur={cur} value={p?.price} />
       <MoneyField name="value" label={t('Current value')} cur={cur} value={p?.value} />
       <MoneyField name="loan" label={t('Loan balance')} cur={cur} value={p?.loan ?? 0} />
       <MoneyField name="loanPay" label={t('Loan payment a month')} cur={cur} value={p?.loanPay ?? 0} />

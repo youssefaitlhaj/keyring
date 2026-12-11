@@ -45,7 +45,8 @@ export function visible(sf) {
     if (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n)) { if (isWords(n.text) && !technical(n) && !skipLine(n)) found.push(n); return; }
     if (ts.isTemplateExpression(n)) {
       const lit = [n.head.text, ...n.templateSpans.map(s => s.literal.text)].join(' ');
-      if (isWords(lit) && !technical(n) && !skipLine(n)) { found.push(n); return; }
+      // a template carries prose around its values ("${code} added"), so one real word is enough
+      if ((isWords(lit) || (/\b[a-z]{3,}\b/i.test(lit) && !/[/=]/.test(lit))) && !technical(n) && !skipLine(n)) { found.push(n); return; }
     }
     ts.forEachChild(n, visit);
   };

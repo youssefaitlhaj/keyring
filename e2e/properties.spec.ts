@@ -175,3 +175,20 @@ test('a workspace from before property types gets the standard list, so properti
   await page.locator('#dlg').getByRole('button', { name: 'Type', exact: true }).click();
   await expect(page.locator('.pop:popover-open').getByRole('option', { name: 'Apartment' })).toBeVisible();
 });
+
+test('a property can be added with only its current value, the price left empty', async ({ page }) => {
+  await signIn(page, 'owner@example.com');
+  await ready(page);
+  await page.goto('/properties');
+  await page.getByRole('button', { name: 'Add property' }).click();
+  const dlg = page.locator('#dlg');
+  await dlg.locator('[name=name]').fill('Rua do Inherited 3');
+  await dlg.locator('[name=city]').fill('Lisboa');
+  await dlg.getByRole('button', { name: 'Type', exact: true }).click();
+  await page.locator('.pop:popover-open .opt[data-v=house]').click();
+  await dlg.getByRole('button', { name: 'Portfolio' }).click();
+  await page.locator('.pop:popover-open .opt', { hasText: 'Lisbon long-term' }).click();
+  await dlg.locator('[name=value]').fill('250000');
+  await dlg.getByRole('button', { name: 'Add property' }).click();
+  await expect(page).toHaveURL(/\/properties\/LIS-\d+$/);
+});
