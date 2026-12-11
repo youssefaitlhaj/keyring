@@ -1,9 +1,9 @@
-// Renders the app icons from the house mark: npx tsx scripts/icons.ts
+// Renders the app icons from the keyhole mark: npx tsx scripts/icons.ts
 import { chromium } from '@playwright/test';
 import { existsSync } from 'node:fs';
 
 const SHELL = `${process.env.HOME}/Library/Caches/ms-playwright/chromium_headless_shell-1254/chrome-headless-shell-mac-arm64/chrome-headless-shell`;
-const MARK = (fill: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="${fill}" stroke-width="1.6" stroke-linejoin="round"><path d="M3.5 10.5 12 4l8.5 6.5V20h-17z"/><rect x="9.5" y="13" width="5" height="7" rx="1"/><rect x="6.5" y="11.5" width="2" height="2" fill="${fill}" stroke="none"/></svg>`;
+const MARK = (fill: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="${fill}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10 12 3.5 20 10v10.5H4z"/><circle cx="12" cy="12.5" r="2.2"/><path d="M11 14.5 10.3 18h3.4L13 14.5"/></svg>`;
 // [file, size, share of the canvas the mark fills, corner radius]: maskable keeps the mark inside the 80% safe zone and fills the square
 const ICONS: [string, number, number, number][] = [['icon-192.png', 192, 0.62, 0.22], ['icon-512.png', 512, 0.62, 0.22], ['maskable-512.png', 512, 0.5, 0], ['apple-touch-icon.png', 180, 0.6, 0]];
 

@@ -14,8 +14,8 @@ export const NAV = [
 const THEMES: [Theme, typeof Sun, string][] = [['light', Sun, t('Light')], ['dark', Moon, t('Dark')], ['system', Monitor, t('System')]];
 
 export const Mark = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" aria-hidden="true">
-    <path d="M3.5 10.5 12 4l8.5 6.5V20h-17z" /><rect x="9.5" y="13" width="5" height="7" rx="1" /><rect x="6.5" y="11.5" width="2" height="2" fill="currentColor" stroke="none" />
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M4 10 12 3.5 20 10v10.5H4z" /><circle cx="12" cy="12.5" r="2.2" /><path d="M11 14.5 10.3 18h3.4L13 14.5" />
   </svg>
 );
 
