@@ -1,0 +1,49 @@
+# On every push to main: build, run the unit and security-rules tests, and deploy to Firebase if they pass.
+# Google login is keyless: GitHub's identity token is exchanged for the github-deploy service account
+# (Workload Identity Federation, set up once; see README, "Automatic deploys").
+name: Test and deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false # never cut a deploy off half-way
+
+permissions:
+  contents: read
+  id-token: write # lets the job ask GitHub for the token Google checks
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4 # the Firestore and Storage emulators need Java
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+      - run: npm run test:rules
+
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SA }}
+      # Google's rules service sometimes times out and calls it "too complex to compile": try up to three times.
+      - name: Deploy
+        run: |
+          for i in 1 2 3; do
+            npx firebase deploy --project prod --force --non-interactive && exit 0
+            echo "Deploy attempt $i failed; retrying in 30 s"; sleep 30
+          done
+          exit 1

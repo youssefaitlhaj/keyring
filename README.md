@@ -73,6 +73,31 @@ If a deploy stops with "Ruleset is too complex to compile", run it again: Google
 
 After a code change, run `npm run deploy` again. Installed copies of the app update themselves the next time they're opened.
 
+## Automatic deploys
+
+Every push to `main` on GitHub runs `.github/workflows/deploy.yml`: it builds, runs the unit and security-rules tests, and deploys to Firebase only if they pass. The browser tests (`sh e2e/run.sh`) stay local; run them before pushing a big change. Follow a run under the repository's **Actions** tab.
+
+GitHub logs in to Google without a stored key. Set this up once, in Google Cloud Shell (console.cloud.google.com, the `>_` icon):
+
+```sh
+P=keyring-88c5e; REPO=youssefaitlhaj/keyring; SA=github-deploy@$P.iam.gserviceaccount.com
+N=$(gcloud projects describe $P --format='value(projectNumber)')
+gcloud services enable iamcredentials.googleapis.com sts.googleapis.com --project $P
+gcloud iam service-accounts create github-deploy --display-name "GitHub deploy" --project $P
+for r in firebase.admin cloudfunctions.admin run.admin artifactregistry.admin cloudscheduler.admin eventarc.admin iam.serviceAccountUser serviceusage.serviceUsageConsumer serviceusage.serviceUsageViewer; do
+  gcloud projects add-iam-policy-binding $P --member serviceAccount:$SA --role roles/$r --condition=None -q > /dev/null
+done
+gcloud iam workload-identity-pools create github --location global --display-name GitHub --project $P
+gcloud iam workload-identity-pools providers create-oidc github --location global --workload-identity-pool github --project $P \
+  --issuer-uri https://token.actions.githubusercontent.com \
+  --attribute-mapping google.subject=assertion.sub,attribute.repository=assertion.repository,attribute.ref=assertion.ref \
+  --attribute-condition "assertion.repository=='$REPO' && assertion.ref=='refs/heads/main'"
+gcloud iam service-accounts add-iam-policy-binding $SA --project $P --role roles/iam.workloadIdentityUser \
+  --member "principalSet://iam.googleapis.com/projects/$N/locations/global/workloadIdentityPools/github/attribute.repository/$REPO"
+```
+
+Then, in the repository's **Settings › Secrets and variables › Actions › Variables**, set `GCP_WIF_PROVIDER` to `projects/<project number>/locations/global/workloadIdentityPools/github/providers/github` and `GCP_DEPLOY_SA` to `github-deploy@keyring-88c5e.iam.gserviceaccount.com`. Only pushes to `main` of this repository can deploy.
+
 ## Adding people
 
 Admins (people with Full access on every portfolio, such as the Owner) add people from **People and access**, using **Add person**. Tick the roles the person gets, then choose how they sign in:
