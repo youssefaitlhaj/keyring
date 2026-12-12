@@ -1,1 +1,1 @@
-{ "projects": { "default": "demo-keyring" } }
+{ "projects": { "default": "demo-keyring", "prod": "keyring-88c5e" } }

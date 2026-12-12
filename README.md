@@ -52,10 +52,11 @@ Do these once, in this order:
 
    Under Settings, then Authorized domains, add your own domain if you'll use one.
 4. **Create the databases.** Create a Firestore database and a Storage bucket in production mode. The rules deploy in step 6. Pick a location near you, such as `eur3` or `europe-west1`.
-5. **Point this folder at the project:**
+5. **Point this folder at the project.** The alias is "prod" so that `npm run dev` keeps using the practice emulators (`demo-keyring`) and never touches real data:
    ```sh
    npx firebase login
-   npx firebase use --add      # pick the project, then give it the alias "default"
+   npx firebase use --add      # pick the project, then give it the alias "prod"
+   npx firebase apps:create WEB Keyring --project prod
    ```
 6. **Deploy:**
    ```sh
@@ -67,6 +68,8 @@ Do these once, in this order:
    ```
    The bucket name is shown at the top of Storage in the console.
 8. **Sign in straight away.** Open your site, choose **Create one**, and sign up with your own email and a password. The first person to sign in becomes the Owner, with Full access on everything, and the workspace starts with one portfolio, "My properties", in euros. Then add everyone else from **People and access** with **Add person** (see below).
+
+If a deploy stops with "Ruleset is too complex to compile", run it again: Google's rules service sometimes times out and reports it that way, even for small rule files. On a brand-new project, the first deploy of the server functions can also fail while Google finishes setting up; wait a few minutes and run it again.
 
 After a code change, run `npm run deploy` again. Installed copies of the app update themselves the next time they're opened.
 

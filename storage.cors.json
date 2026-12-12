@@ -1,6 +1,6 @@
 [
   {
-    "origin": ["https://YOUR-PROJECT.web.app", "https://YOUR-PROJECT.firebaseapp.com"],
+    "origin": ["https://keyring-88c5e.web.app", "https://keyring-88c5e.firebaseapp.com"],
     "method": ["GET"],
     "maxAgeSeconds": 3600
   }
