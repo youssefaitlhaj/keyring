@@ -77,3 +77,22 @@ test('on a phone, five tabs: More holds the other sections, the middle one adds 
   await page.locator('.pop:popover-open .opt[data-v="2027"]').click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('March 2027');
 });
+
+test('on a phone, a property with late rent offers to record it, and its actions sit behind …', async ({ browser }) => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await signIn(page, 'owner@example.com');
+  await ready(page);
+  await page.goto('/properties/LIS-02');
+  await ready(page);
+  await expect(page.getByRole('button', { name: 'Edit details' })).toBeHidden();
+  await page.getByRole('button', { name: 'More actions' }).click();
+  await expect(page.getByRole('button', { name: 'Edit details' })).toBeVisible();
+  await page.screenshot({ path: '/private/tmp/claude-501/s/801436752806/scratchpad/prop-menu.png' });
+  await page.keyboard.press('Escape');
+  const due = page.locator('.due');
+  await expect(due).toContainText('Rent not received');
+  await page.screenshot({ path: '/private/tmp/claude-501/s/801436752806/scratchpad/prop.png' });
+  await due.getByRole('button', { name: /^Mark .+ as received$/ }).click();
+  await expect(due).toBeHidden();
+  await expect(page.locator('.toast, [role=status]').last()).toContainText('rent recorded for LIS-02');
+});

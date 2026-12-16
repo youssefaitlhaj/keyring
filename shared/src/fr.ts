@@ -749,4 +749,8 @@ export const fr: Record<string, string> = {
   '{v1} more than {v2}': '{v1} de plus qu’en {v2}',
   '{v1} less than {v2}': '{v1} de moins qu’en {v2}',
   '{n} properties worth {v1}, after loans and payments still due': '{n} biens valant {v1}, après prêts et paiements restants',
+  '{amount} rent recorded for {code}': 'Loyer de {amount} enregistré pour {code}',
+  'More actions': 'Plus d’actions',
+  '{amount} was due on {date} from {tenant}, {n} days ago': '{amount} était dû le {date} par {tenant}, il y a {n} jours',
+  'Mark {amount} as received': 'Marquer {amount} comme reçu',
 };

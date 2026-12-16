@@ -1,12 +1,12 @@
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRightLeft, Eye, Pencil, Plus, Trash2, Upload } from 'lucide-react';
+import { ArrowLeft, ArrowRightLeft, Ellipsis, Eye, Pencil, Plus, Trash2, Upload } from 'lucide-react';
 import {
   t, addMonths, days, fdate, fmon, fmt, grossYield, io, monthName, nextInst, occupancy, overdue, owed, paid, pl, series,
-  short, signed, status, todayISO, viaRole, worth, type Property as P,
+  rentDueDate, short, signed, status, todayISO, viaRole, worth, type Property as P,
 } from '@keyring/shared';
 import { useStore } from '../data/Store';
-import { deleteBooking, deleteProperty, markPaid } from '../data/write';
+import { addTx, deleteBooking, deleteProperty, markPaid } from '../data/write';
 import { CashChart } from '../ui/CashChart';
 import { DForm, useDialog, errorText } from '../ui/Dialog';
 import { Facade } from '../ui/Facade';
@@ -20,6 +20,7 @@ import { DocTable } from './Documents';
 import { UploadForm } from '../forms/UploadForm';
 import { ActPill, Act, AddTxButton, LV, addressOf, lockTip, useLabel, View } from './common';
 
+const RENT = 'Rent'; // i18n-skip: a stored category
 const Dl = ({ rows }: { rows: [string, ReactNode][] }) => <dl className="dl">{rows.map(([k, v]) => <div key={k} style={{ display: 'contents' }}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>;
 
 function Schedule({ p, cur, locked }: { p: P; cur: string; locked: boolean }) {
@@ -64,15 +65,20 @@ export default function Property() {
     </DForm>,
   );
 
+  // Rent that is late gets a banner with a one-tap way to record it.
+  const late = overdue(p, s.txs, today) && (p.rent ?? 0) > 0, dueOn = rentDueDate(p, today);
+  const received = () => addTx(p, { date: today, type: 'in', cat: RENT, amount: p.rent!, note: '' })
+    .then(() => toast(t('{amount} rent recorded for {code}', { amount: fmt(p.rent!, cur), code: p.code })), e => toast(errorText(e)));
   const top = (
     <>
-      {back}
+      <div className="ptop">{back}<button type="button" className="ib pmore" popoverTarget="pacts" aria-label={t('More actions')}><Ellipsis /></button></div>
       <div className="phero">
         <div>
           <div className="pn"><span className="tag">{p.code}</span><span className={`st ${tone}`}>{text}</span><ActPill p={p} /></div>
           <h1>{p.name}</h1>
           <p>{[addressOf(p), p.type && s.typeName(p.type), s.pfName(p.pf), useLabel(p)].filter(Boolean).join(' · ')}</p>
-          <div className="acts">
+          {/* A row of buttons on a computer; on a phone the … button opens them as a sheet */}
+          <div className="acts pacts" id="pacts" popover="auto">
             {locked && <span className="badge"><Eye />{t('View only')}</span>}
             <AddTxButton prop={p} label={p.stage === 'ready' ? t('Add transaction') : t('Add expense')} />
             <Act ok={!locked} tip={tip} onClick={() => open(<PropertyForm p={p} />)}><Pencil />{t('Edit details')}</Act>
@@ -82,6 +88,12 @@ export default function Property() {
         </div>
         <div className="facade"><Facade p={p} lit={occupancy(p, s.bookings, last) ?? 0} /></div>
       </div>
+      {late && (
+        <section className="due" role="status">
+          <div><b>{t('Rent not received')}</b><span>{t('{amount} was due on {date} from {tenant}, {n} days ago', { amount: fmt(p.rent!, cur), date: fdate(dueOn), tenant: p.tenant || t('the tenant'), n: days(dueOn, today) })}</span></div>
+          {!locked && <button type="button" className="btn pri" onClick={received}>{t('Mark {amount} as received', { amount: fmt(p.rent!, cur) })}</button>}
+        </section>
+      )}
       <div className="tabs" role="tablist">
         {tabs.map(([k, n, c]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{n}{c !== undefined && <> <span className="muted">{c}</span></>}</button>)}
       </div>
