@@ -44,6 +44,8 @@ describe('View, Edit and Full', () => {
     const p = { pf: 'lis', code: 'LIS-11', name: 'Riad Zitoun', address: 'Derb Sidi Bouloukat 12', currency: 'MAD', stage: 'ready', letting: 'none', price: 0, value: 0, loan: 0, loanPay: 0, lastBy: 'u' };
     await assertSucceeds(setDoc(doc(u, 'properties/autoId124'), p));
     await assertFails(setDoc(doc(u, 'properties/autoId125'), { ...p, code: 'LIS-12', currency: 'EURO' }));
+    // Formatting money with a malformed code throws, which would break every page showing it
+    for (const currency of ['eu', 'eur', '€', 3]) await assertFails(setDoc(doc(u, 'properties/autoId125'), { ...p, code: 'LIS-12', currency }));
   });
   it('lets Full delete', () => assertSucceeds(deleteDoc(doc(u, 'transactions/t2'))));
   it('refuses a document record that points at another portfolio\'s file', () =>

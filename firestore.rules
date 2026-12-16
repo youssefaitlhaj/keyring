@@ -27,7 +27,7 @@ service cloud.firestore {
     match /properties/{id} {
       function optCents(k) { let v = request.resource.data.get(k, null); return v == null || cents(v); }
       function validProperty() {
-        return text('code', 20) && text('name', 200) && optText('address', 200) && optText('city', 100) && optText('type', 40) && optText('currency', 3)
+        return text('code', 20) && text('name', 200) && optText('address', 200) && optText('city', 100) && optText('type', 40) && request.resource.data.get('currency', 'EUR').matches('^[A-Z]{3}$')
           && request.resource.data.stage in ['ready', 'reno', 'plan'] && request.resource.data.letting in ['longterm', 'holiday', 'none']
           && cents(request.resource.data.price) && cents(request.resource.data.value) && cents(request.resource.data.loan) && cents(request.resource.data.loanPay)
           && optCents('rent') && optCents('adr') && optCents('deposit') && optCents('worksBudget')
