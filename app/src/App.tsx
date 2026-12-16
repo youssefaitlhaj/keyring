@@ -6,7 +6,8 @@ import { Toaster } from './ui/Toast';
 import { Head } from './ui/bits';
 import { StoreProvider, useStore } from './data/Store';
 import { Gate } from './views/Gate';
-import { t } from '@keyring/shared';
+import { t, attention, todayISO } from '@keyring/shared';
+import { useScope } from './data/scope';
 
 const Components = lazy(() => import('./views/Components'));
 const Overview = lazy(() => import('./views/Overview'));
@@ -21,12 +22,13 @@ const Settings = lazy(() => import('./views/Settings'));
 const More = lazy(() => import('./views/More'));
 
 function Routed() {
-  const { me, props, docs, roles, signOut } = useStore(), { pathname } = useLocation(), how = useNavigationType();
+  const { me, props, docs, roles, signOut } = useStore(), { pathname, hash } = useLocation(), how = useNavigationType(), sc = useScope();
+  const alerts = attention(sc.props, sc.txs, sc.docs, todayISO(), () => sc.cur).length;
   // A new page opens at the top; Back and Forward (POP) keep the browser's own scroll position.
-  useEffect(() => { if (how !== 'POP') window.scrollTo(0, 0); }, [pathname]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (how !== 'POP' && !hash) window.scrollTo(0, 0); }, [pathname]); // eslint-disable-line react-hooks/exhaustive-deps
   const sub = me?.roles.map(r => roles.find(x => x.id === r)?.name).filter(Boolean).join(', ');
   return (
-    <Shell counts={{ [NAV[1][0]]: props.length, [NAV[5][0]]: docs.length }} me={me ? { name: me.name, photo: me.photoUrl, sub } : undefined} onSignOut={signOut}>
+    <Shell counts={{ [NAV[1][0]]: props.length, [NAV[5][0]]: docs.length }} me={me ? { name: me.name, photo: me.photoUrl, sub } : undefined} onSignOut={signOut} alerts={alerts}>
       <Suspense fallback={<p className="empty">{t('Loading')}</p>}>
         <Routes>
           <Route path="/" element={<Overview />} />

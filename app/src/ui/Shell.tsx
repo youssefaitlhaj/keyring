@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { Building2, CalendarDays, FolderOpen, Landmark, LayoutDashboard, Menu, Monitor, Moon, Settings, ShieldCheck, Sun, Wallet } from 'lucide-react';
+import { Bell, Building2, CalendarDays, FolderOpen, Landmark, LayoutDashboard, Menu, Monitor, Moon, Settings, ShieldCheck, Sun, Wallet } from 'lucide-react';
 import { chooseTheme, useTheme, type Theme } from '../theme';
 import { Dropdown } from './Dropdown';
 import { Avatar } from './bits';
@@ -24,8 +24,8 @@ export const Mark = () => (
 const UNDER_MORE = ['/more', '/worth', '/money', '/documents', '/access', '/settings'];
 
 /** Left sidebar on desktop; on phones five tabs: four places and, in the middle, adding a transaction. */
-export function Shell({ children, counts = {}, me, onSignOut }: {
-  children: ReactNode; counts?: Partial<Record<string, number>>;
+export function Shell({ children, counts = {}, me, onSignOut, alerts = 0 }: {
+  children: ReactNode; counts?: Partial<Record<string, number>>; alerts?: number;
   me?: { name: string; photo?: string | null; sub?: string }; onSignOut?: () => void;
 }) {
   const theme = useTheme(), nav = useNavigate(), { pathname } = useLocation();
@@ -49,6 +49,7 @@ export function Shell({ children, counts = {}, me, onSignOut }: {
                 <button key={k} type="button" aria-pressed={theme === k} aria-label={t('{n} theme', { n })} data-tip={n} onClick={() => chooseTheme(k)}><Icon /></button>
               ))}
             </div>
+            <Link className="bell" to="/#attention" aria-label={t('Needs attention, {n} items', { n: alerts })}><Bell />{alerts > 0 && <i />}</Link>
             {me && (
               <Dropdown className="user" label={t('Account')} value="me" onChange={v => (v === 'out' ? onSignOut?.() : nav('/settings'))}
                 options={[
@@ -63,7 +64,7 @@ export function Shell({ children, counts = {}, me, onSignOut }: {
       <nav className="tabbar" aria-label={t('Sections')}>
         <NavLink to="/" end><LayoutDashboard />{t('Home')}</NavLink>
         <NavLink to="/properties"><Building2 />{t('Properties')}</NavLink>
-        <AddTxButton className="tabadd" iconOnly />
+        <AddTxButton className="tabadd" iconOnly quick />
         <NavLink to="/calendar"><CalendarDays />{t('Calendar|tab')}</NavLink>
         <Link to="/more" aria-current={UNDER_MORE.some(x => pathname.startsWith(x)) ? 'page' : undefined}><Menu />{t('More')}</Link>
       </nav>

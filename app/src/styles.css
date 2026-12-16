@@ -412,3 +412,52 @@ dialog.viewer{width:100vw;height:100dvh;margin:0;border:0;border-radius:0}
 .ympick{display:flex;gap:8px}.ympick .dd:first-child .dd-btn{min-width:140px}
 .fields .choice{border:0;padding:0;margin:0;display:grid;gap:6px}.fields .choice legend{font-size:13px;color:var(--ink2);margin-bottom:6px;padding:0}
 .fields .choice label{display:flex;align-items:center;gap:8px;min-height:36px;font-size:14px}
+/* Home on a phone: the month's net first, three figures, net worth, then what needs attention */
+.mhero,.mworth,.bell{display:none}
+/* Adding money from the phone's + tab: a number pad on a full screen */
+.addsheet{flex:1;display:flex;flex-direction:column;gap:14px;padding:0 16px calc(16px + env(safe-area-inset-bottom))}
+.addsheet header{display:flex;align-items:center;justify-content:space-between;height:52px;margin-right:-8px}
+.addsheet h2{font:600 17px/1.2 var(--font)}
+.addsheet .seg{display:flex}.addsheet .seg button{flex:1;height:36px;font-weight:500}
+.addsheet .amt{display:block;text-align:center;font:400 52px/1.1 var(--display);font-variant-numeric:tabular-nums lining-nums;padding:4px 0;overflow-wrap:anywhere}.addsheet .amt.empty{color:var(--mute)}
+.addsheet .rows{border:1px solid var(--line2);border-radius:14px}
+.addsheet .rows>label,.addsheet .row2{display:flex;align-items:center;gap:8px;min-height:52px;padding:0 6px 0 14px}
+.addsheet .row2{border-top:1px solid var(--line)}.addsheet .row2>label:first-child{flex:1;min-width:0;display:flex;align-items:center;gap:8px}
+.addsheet .rows label>span{font-size:13px;color:var(--ink2);width:64px;flex:none}
+.addsheet .rows .dd,.addsheet .rows .dp{flex:1;min-width:0}
+.addsheet .rows .dd-btn,.addsheet .rows .dp-btn{width:100%;border-color:transparent;background:none;padding-left:0}
+.addsheet .rcpt{flex:none;cursor:pointer}.addsheet .rcpt.on{color:var(--acc);border-color:var(--acc)}
+.addsheet .cats{flex-wrap:nowrap;overflow-x:auto;margin:0 -16px;padding:0 16px;scrollbar-width:none}
+.addsheet .cats .chip{flex:none;height:36px;font-size:14px}
+.addsheet .pad{margin-top:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.addsheet .pad button{height:52px;border:0;border-radius:12px;background:var(--raise);font:400 24px/1 var(--font);color:var(--ink);cursor:pointer;display:grid;place-items:center}
+.addsheet .pad button:active{background:var(--line2)}.addsheet .pad svg.lucide{width:22px;height:22px}
+.addsheet .err:empty{display:none}
+.addsheet .save{min-height:52px;justify-content:center;font-size:16px}
+.addsheet.done{align-items:center;justify-content:center;text-align:center;padding:32px;min-height:60vh}
+.addsheet.done .ok{width:64px;height:64px;border-radius:50%;background:var(--acc-soft);color:var(--acc);display:grid;place-items:center}.addsheet.done .ok svg.lucide{width:30px;height:30px}
+.addsheet.done h2{font:400 30px/1.2 var(--display)}.addsheet.done p{color:var(--ink2);font-size:15px;line-height:1.5;max-width:32ch}
+dialog:has(.addsheet){width:min(420px,calc(100vw - 32px))}dialog:has(.addsheet)[open]{display:flex;flex-direction:column}
+@media(max-width:860px){
+.bell{display:grid;place-items:center;width:44px;height:44px;position:relative;color:var(--ink)}
+.bell svg.lucide{width:22px;height:22px}
+.bell i{position:absolute;top:10px;right:11px;width:8px;height:8px;border-radius:50%;background:var(--neg);box-shadow:0 0 0 2px var(--card)}
+.home{display:flex;flex-direction:column;gap:12px}
+.home .g2{display:contents}.home>*{margin:0}
+.home .ph{flex-direction:column-reverse;align-items:flex-start;gap:12px}
+.home .ph p,.home .ph .acts>.btn.pri,.home .stats .stat:first-child{display:none}
+.home .mhero{display:grid;gap:4px;order:1}
+.home .mhero>span:first-child{font-size:13px;color:var(--ink2)}.home .mhero>span:last-child{font-size:13px}
+.home .mhero b{font:400 48px/1.05 var(--display);font-variant-numeric:tabular-nums lining-nums}
+.home .stats{order:2;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.home .stat{padding:12px;border-radius:14px}
+.home .stat .v{font:600 18px/1.2 var(--font);margin:4px 0}
+.home .stat .d{font-size:11px;line-height:14px}
+.home .mworth{order:3;display:flex;align-items:center;gap:12px;padding:16px;color:var(--ink)}
+.home .mworth>span{flex:1;display:grid;gap:2px}.home .mworth .k{font-size:13px;color:var(--ink2)}
+.home .mworth b{font:400 30px/1.1 var(--display);font-weight:400}.home .mworth .muted{font-size:13px;line-height:1.4;color:var(--ink2)}
+.home .mworth svg.lucide{width:18px;height:18px;color:var(--mute)}
+.home .attn{order:4}.home .cash{order:5}.home .where{order:6}.home .ranks{order:7}
+.home .card{padding:16px}
+dialog:has(.addsheet){width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border:0;border-radius:0;overflow:auto}
+}

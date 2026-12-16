@@ -48,9 +48,23 @@ test('on a phone, five tabs: More holds the other sections, the middle one adds 
   await ready(page);
   const bar = page.locator('.tabbar');
   await expect(bar.locator('a, button')).toHaveCount(5);
+  // Home leads with the month's net, then three figures and net worth
+  await expect(page.locator('.mhero')).toContainText('Net cash flow, after all costs');
+  await expect(page.locator('.home .stats .stat:visible')).toHaveCount(3);
+  await expect(page.locator('.mworth')).toContainText('Net worth');
+  // The + opens the number pad full screen; it saves, then offers another
   await bar.getByRole('button', { name: 'Add transaction' }).click();
-  await expect(page.locator('#dlg')).toContainText('Add transaction');
-  await page.keyboard.press('Escape');
+  const sheet = page.locator('#dlg .addsheet');
+  await expect(sheet.getByRole('button', { name: 'Enter an amount' })).toBeDisabled();
+  for (const k of ['8', '5', 'Decimal point', '5']) await sheet.getByRole('button', { name: k, exact: true }).click();
+  await expect(sheet.locator('.amt')).toHaveText('€85.5');
+  await sheet.getByRole('button', { name: 'Delete' }).click();
+  await sheet.getByRole('button', { name: 'Cleaning' }).click();
+  await sheet.getByRole('button', { name: 'Save expense of €85' }).click();
+  await expect(page.locator('#dlg')).toContainText('Expense saved');
+  await expect(page.locator('#dlg')).toContainText('€85 cleaning for');
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.locator('#dlg')).not.toBeVisible();
   await bar.getByRole('link', { name: 'More' }).click();
   await page.getByRole('link', { name: /Net worth/ }).click();
   await expect(page).toHaveURL(/\/worth$/);
