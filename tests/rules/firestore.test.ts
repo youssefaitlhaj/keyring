@@ -40,6 +40,11 @@ describe('View, Edit and Full', () => {
     await assertSucceeds(setDoc(doc(u, 'properties/autoId123'), p));
     await assertFails(updateDoc(doc(u, 'properties/autoId123'), { code: 'LIS-10', lastBy: 'u' }));
   });
+  it('accepts a property with only a name, an address and its own currency, and refuses a bad currency', async () => {
+    const p = { pf: 'lis', code: 'LIS-11', name: 'Riad Zitoun', address: 'Derb Sidi Bouloukat 12', currency: 'MAD', stage: 'ready', letting: 'none', price: 0, value: 0, loan: 0, loanPay: 0, lastBy: 'u' };
+    await assertSucceeds(setDoc(doc(u, 'properties/autoId124'), p));
+    await assertFails(setDoc(doc(u, 'properties/autoId125'), { ...p, code: 'LIS-12', currency: 'EURO' }));
+  });
   it('lets Full delete', () => assertSucceeds(deleteDoc(doc(u, 'transactions/t2'))));
   it('refuses a document record that points at another portfolio\'s file', () =>
     assertFails(setDoc(doc(u, 'documents/dX'), { pf: 'lis', propId: 'LIS-01', name: 'x.pdf', cat: 'Other', date: '2026-12-01', path: 'docs/alg/ALG-01/dAlg', lastBy: 'u' })));

@@ -9,10 +9,11 @@ import { toast } from '../ui/Toast';
 
 /** Moves a property, with its money, stays and documents, to another portfolio; amounts convert at today's rate. */
 export function MoveForm({ p }: { p: Property }) {
-  const { portfolios, level, live, curOf, pfName, fx } = useStore();
+  const { portfolios, level, live, curOf, propCur, pfName, fx } = useStore();
   const targets = portfolios.filter(f => f.id !== p.pf && live(f.id) && level(f.id) === 3);
   const [to, setTo] = useState(''), nav = useNavigate();
-  const from = curOf(p.pf), cur = to ? curOf(to) : from, rate = to ? convert(1, from, cur, fx) : 1;
+  // A property with its own currency keeps it; otherwise its amounts follow the new portfolio's.
+  const from = propCur(p), cur = to && !p.currency ? curOf(to) : from, rate = to ? convert(1, from, cur, fx) : 1;
   return (
     <DForm title={t('Move {code} to another portfolio', { code: p.code })} submit={t('Move')} onSubmit={async () => {
       let code: string;

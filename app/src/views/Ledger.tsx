@@ -7,15 +7,16 @@ import { DForm, useDialog } from '../ui/Dialog';
 import { Tag } from '../ui/bits';
 import { toast } from '../ui/Toast';
 
-/** Newest first, 40 at a time. Each amount in its own portfolio's currency. */
+/** Newest first, 40 at a time. Each amount in its own property's currency. */
 export function Ledger({ txs, showProp }: { txs: Tx[]; showProp: boolean }) {
-  const { level, curOf, props, members } = useStore(), { open } = useDialog(), [all, setAll] = useState(false);
+  const { level, curOf, propCur, props, members } = useStore(), { open } = useDialog(), [all, setAll] = useState(false);
   const rows = [...txs].sort((a, b) => b.date.localeCompare(a.date)), shown = all ? rows : rows.slice(0, 40);
   const code = (id: string) => props.find(p => p.id === id)?.code ?? id;
+  const curFor = (x: Tx) => { const p = props.find(q => q.id === x.propId); return p ? propCur(p) : curOf(x.pf); };
   if (!rows.length) return <p className="empty">{t('No transactions match these filters')}</p>;
   const del = (x: Tx) => open(
     <DForm title={t('Delete this transaction?')} submit={t('Delete')} danger onSubmit={async () => { await deleteTx(x.id); toast(t('Transaction deleted')); }}>
-      <p className="sec">{t(x.cat)}, {fmt(x.amount, curOf(x.pf))} {t('on')} {fdate(x.date)}{t('. The activity log keeps a record of the deletion.')}</p>
+      <p className="sec">{t(x.cat)}, {fmt(x.amount, curFor(x))} {t('on')} {fdate(x.date)}{t('. The activity log keeps a record of the deletion.')}</p>
     </DForm>,
   );
   return (
@@ -30,7 +31,7 @@ export function Ledger({ txs, showProp }: { txs: Tx[]; showProp: boolean }) {
               {showProp && <td><Tag code={code(x.propId)} /></td>}
               <td>{t(x.cat)}</td>
               <td className="sec">{x.note}{who && <span className="muted"> · {who}</span>}</td>
-              <td className={`r ${x.type === 'in' ? 'up' : ''}`}>{x.type === 'in' ? '+' : '−'}{fmt(x.amount, curOf(x.pf))}</td>
+              <td className={`r ${x.type === 'in' ? 'up' : ''}`}>{x.type === 'in' ? '+' : '−'}{fmt(x.amount, curFor(x))}</td>
               <td className="r">{level(x.pf) === 3 && <button className="ib" onClick={() => del(x)} aria-label={t('Delete transaction')}><Trash2 /></button>}</td>
             </tr>
           );

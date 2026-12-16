@@ -349,9 +349,13 @@ dialog[open]{animation:rise .3s var(--ease)}
 @media(max-width:860px){
 .app{grid-template-columns:minmax(0,1fr)}.side{height:auto;flex-direction:row;align-items:center;gap:8px;padding:8px 16px;border-right:0;border-bottom:1px solid var(--line)}.side .lbl,.side .nav.main{display:none}.side-f{margin:0 0 0 auto;padding:0;display:flex;align-items:center;gap:8px}.side-f .seg button{flex:none}.nav.sub{display:flex}.nav.sub span{display:none}.nav.sub a{width:44px;justify-content:center;padding:0}.side .dd.user .dd-btn{width:auto;min-width:0;border-color:transparent}.dd.user .dd-name{display:none}
 main{padding:20px 16px 104px}
-.tabbar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom));z-index:10}
+.tabbar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom));z-index:10}
 .tabbar a{display:grid;justify-items:center;align-content:center;gap:2px;font-size:11px;color:var(--mute);min-height:52px;border-radius:10px}
-.tabbar a[aria-current=page]{color:var(--acc);background:var(--acc-soft)}
+.tabbar a[aria-current=page]{color:var(--acc)}
+.tabbar svg.lucide{width:22px;height:22px}
+.tabbar .tabadd{justify-self:center;align-self:center;width:48px;height:48px;border:0;border-radius:16px;background:var(--acc);color:var(--acc-ink);display:grid;place-items:center;cursor:pointer}
+.tabbar .tabadd svg.lucide{width:24px;height:24px;stroke-width:2}.tabbar .tabadd[aria-disabled]{opacity:.45}
+.nav.sub{display:none!important}
 .btn,.ctl,.chip{min-height:44px}.ib{width:44px;height:44px}.ctl,.ctl input{font-size:16px}
 .fields,.fields2{grid-template-columns:minmax(0,1fr)}
 .search,.search .ctl{width:100%;flex:1}.filters .dd{flex:1 1 150px;width:auto}
@@ -397,3 +401,14 @@ dialog.viewer{width:100vw;height:100dvh;margin:0;border:0;border-radius:0}
 .trow:last-child{border-bottom:0}
 .arow{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
 .dd.pfdd{width:100%}
+/* phone More page, calendar month and year pickers, the currency change choice */
+.more{display:grid;gap:16px;max-width:560px}
+.mme{display:flex;align-items:center;gap:12px;padding:14px 16px}.mme .av{width:44px;height:44px;font-size:15px}.mme div{display:grid;gap:2px}.mme .muted{font-size:13px}
+.mlist{padding:0 16px;display:grid}
+.mlist a{display:flex;align-items:center;gap:12px;min-height:60px;color:var(--ink)}.mlist a+a{border-top:1px solid var(--line)}
+.mlist a>span{flex:1;display:grid;gap:2px;padding:8px 0}.mlist b{font-weight:500}.mlist .muted{font-size:13px}.mlist svg.lucide{width:18px;height:18px;color:var(--ink2)}
+.mrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;flex-wrap:wrap}
+.more>.btn{justify-content:center}
+.ympick{display:flex;gap:8px}.ympick .dd:first-child .dd-btn{min-width:140px}
+.fields .choice{border:0;padding:0;margin:0;display:grid;gap:6px}.fields .choice legend{font-size:13px;color:var(--ink2);margin-bottom:6px;padding:0}
+.fields .choice label{display:flex;align-items:center;gap:8px;min-height:36px;font-size:14px}

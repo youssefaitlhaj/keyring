@@ -22,7 +22,8 @@ export async function runMove(uid: string, propId: string, toPf: string) {
   const [a, b] = await Promise.all([db().doc(`portfolios/${from}`).get(), db().doc(`portfolios/${toPf}`).get()]);
   if (!b.exists) throw new HttpsError('not-found', 'That portfolio no longer exists');
   if (a.get('archived') || b.get('archived')) throw new HttpsError('failed-precondition', "Archived portfolios can't take or give properties");
-  const ca = a.get('currency') ?? 'EUR', cb = b.get('currency') ?? 'EUR';
+  // A property with its own currency keeps it, so nothing converts; otherwise amounts follow the portfolio's currency.
+  const ca = p.currency ?? a.get('currency') ?? 'EUR', cb = p.currency ?? b.get('currency') ?? 'EUR';
   const rate = convert(1, ca, cb, (fxSnap.data() as Fx | undefined) ?? null);
   if (!rate) throw new HttpsError('failed-precondition', `No exchange rate between ${ca} and ${cb} yet`);
 

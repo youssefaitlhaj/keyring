@@ -12,6 +12,7 @@ const txText = (t: NonNullable<D>, cur: string) => `${String(t.cat).toLowerCase(
 export const describeChange = (coll: string, b: D, a: D, cur: string): string | null => {
   if ((a ?? b)?.lastBy === 'seed') return null; // sample data; rules stop real users writing this value
   if (a && b && 'pf' in b && a.pf !== b.pf) return null; // a move: moveProperty writes one line for the whole of it
+  if (a?.lastBy === 'currency') return null; // a currency change: changeCurrency writes one line for the whole of it
   switch (coll) {
     case 'transactions':
       return !b ? `Added ${txText(a!, cur)}` : !a ? `Deleted ${txText(b, cur)} of ${fdate(b.date)}` : `Edited ${txText(a, cur)}`;
@@ -39,7 +40,9 @@ export const describeChange = (coll: string, b: D, a: D, cur: string): string | 
 const log = (coll: string) => onDocumentWrittenWithAuthContext(`${coll}/{id}`, async e => {
   const b = e.data?.before.exists ? e.data.before.data()! : null, a = e.data?.after.exists ? e.data.after.data()! : null;
   const d = a ?? b!, pf = ['members', 'roles'].includes(coll) ? null : coll === 'portfolios' ? e.params.id : d.pf ?? null;
-  const cur = pf ? ((await db().doc(`portfolios/${pf}`).get()).get('currency') ?? b?.currency ?? 'EUR') : 'EUR';
+  // A property's amounts, and its records', are in its own currency when it has one.
+  const own = coll === 'properties' ? d.currency : d.propId ? (await db().doc(`properties/${d.propId}`).get()).get('currency') : undefined;
+  const cur = own ?? (pf ? ((await db().doc(`portfolios/${pf}`).get()).get('currency') ?? b?.currency ?? 'EUR') : 'EUR');
   const text = describeChange(coll, b, a, cur);
   if (!text) return;
   // lastBy is forced to the writer by the rules; deletes carry no document, so use the event's principal unless a function did it.

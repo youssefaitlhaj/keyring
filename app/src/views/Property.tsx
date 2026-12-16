@@ -18,7 +18,7 @@ import { BookingForm } from '../forms/BookingForm';
 import { Ledger } from './Ledger';
 import { DocTable } from './Documents';
 import { UploadForm } from '../forms/UploadForm';
-import { ActPill, Act, AddTxButton, LV, lockTip, useLabel, View } from './common';
+import { ActPill, Act, AddTxButton, LV, addressOf, lockTip, useLabel, View } from './common';
 
 const Dl = ({ rows }: { rows: [string, ReactNode][] }) => <dl className="dl">{rows.map(([k, v]) => <div key={k} style={{ display: 'contents' }}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>;
 
@@ -53,7 +53,7 @@ export default function Property() {
   const back = <Link className="back" to="/properties"><ArrowLeft />{t('Properties')}</Link>;
   if (!p) return <View>{back}<Empty>{t('This property doesn\'t exist, or its portfolio is hidden for your roles.')}</Empty></View>;
 
-  const cur = s.curOf(p.pf), lv = s.level(p.pf), locked = lv < 2, tip = lockTip(s.pfName(p.pf), lv), today = todayISO(), last = addMonths(today.slice(0, 7), -1);
+  const cur = s.propCur(p), lv = s.level(p.pf), locked = lv < 2, tip = lockTip(s.pfName(p.pf), lv), today = todayISO(), last = addMonths(today.slice(0, 7), -1);
   const T = s.txs.filter(t => t.propId === p.id), stays = s.bookings.filter(b => b.propId === p.id).sort((a, b) => b.checkIn.localeCompare(a.checkIn));
   const docs = s.docs.filter(d => d.propId === p.id), log = s.activity.filter(a => a.propId === p.id);
   const [tone, text] = status(p, s.txs, today, () => cur, s.bookings), holiday = p.stage === 'ready' && p.letting === 'holiday';
@@ -71,7 +71,7 @@ export default function Property() {
         <div>
           <div className="pn"><span className="tag">{p.code}</span><span className={`st ${tone}`}>{text}</span><ActPill p={p} /></div>
           <h1>{p.name}</h1>
-          <p>{s.typeName(p.type)} · {p.zip} {p.city} · {s.pfName(p.pf)} · {useLabel(p)}</p>
+          <p>{[addressOf(p), p.type && s.typeName(p.type), s.pfName(p.pf), useLabel(p)].filter(Boolean).join(' · ')}</p>
           <div className="acts">
             {locked && <span className="badge"><Eye />{t('View only')}</span>}
             <AddTxButton prop={p} label={p.stage === 'ready' ? t('Add transaction') : t('Add expense')} />
@@ -117,7 +117,7 @@ export default function Property() {
   );
 
   const nw = worth(p), access: [string, ReactNode] = [t('Your access'), <>{LV[lv]} <span className="muted">{t('via')} {viaRole(s.me?.roles ?? [], Object.fromEntries(s.roles.map(r => [r.id, r])), p.pf)}</span></>];
-  const base: [string, ReactNode][] = [[t('Address'), `${p.name}, ${p.zip ?? ''} ${p.city}`], [t('Size'), `${p.area ? p.area + ' m²' : t('Not set')}${p.rooms ? ' · ' + p.rooms : ''}`], access];
+  const base: [string, ReactNode][] = [[t('Address'), addressOf(p) || t('Not set')], [t('Currency'), cur], [t('Size'), `${p.area ? p.area + ' m²' : t('Not set')}${p.rooms ? ' · ' + p.rooms : ''}`], access];
   if (p.stage === 'plan') {
     const pd = paid(p), ow = owed(p), n = nextInst(p), nd = n ? days(today, n.due) : 0, dv = p.delivery ? days(today, p.delivery) : null;
     return (

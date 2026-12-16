@@ -35,8 +35,6 @@ test('owner adds an off-plan property, pays an instalment and books an expense',
   await dlg.locator('[name=paidSoFar]').fill('60000');
   await dlg.locator('[name=price]').fill('300000');
   await dlg.locator('[name=value]').fill('300000');
-  await dlg.getByRole('button', { name: 'Add property' }).click();
-  await expect(dlg.locator('.err')).toHaveText('Add the expected delivery date');
   await dlg.getByRole('button', { name: 'Expected delivery' }).click();
   await expect(page.locator('.pop:popover-open[aria-label="Expected delivery"] :focus')).toBeVisible();
   for (let i = 0; i < 8; i++) await page.keyboard.press('PageDown');
@@ -122,16 +120,6 @@ test('a type in use cannot be removed', async ({ page }) => {
   await expect(remove).toHaveAttribute('data-tip', `Used by ${n} properties`);
 });
 
-test('the type is required when adding a property', async ({ page }) => {
-  await signIn(page, 'owner@example.com');
-  await ready(page);
-  await page.goto('/properties');
-  await page.getByRole('button', { name: 'Add property' }).click();
-  await page.locator('#dlg').getByRole('button', { name: 'Add property' }).click();
-  await expect(page.locator('#dlg .err')).toHaveText('Fill in the required fields');
-  await expect(page.locator('#dlg').getByRole('button', { name: 'Type', exact: true })).toHaveAttribute('aria-invalid', 'true');
-});
-
 test('owner moves a Lisbon flat to Marrakech and both totals follow', async ({ page }) => {
   const p = (await db.doc('properties/LIS-02').get()).data()!;
   const fx = (await db.doc('config/fx').get()).data() as Fx;
@@ -191,4 +179,42 @@ test('a property can be added with only its current value, the price left empty'
   await dlg.locator('[name=value]').fill('250000');
   await dlg.getByRole('button', { name: 'Add property' }).click();
   await expect(page).toHaveURL(/\/properties\/LIS-\d+$/);
+});
+
+test('a property needs only a name, can keep its own currency and shows its address under the name', async ({ page }) => {
+  await signIn(page, 'owner@example.com');
+  await ready(page);
+  await page.goto('/properties');
+  await page.getByRole('button', { name: 'Add property' }).click();
+  const dlg = page.locator('#dlg');
+  await dlg.getByRole('button', { name: 'Add property' }).click();
+  await expect(dlg.locator('.err')).toHaveText('Fill in the required fields');
+  await expect(dlg.locator('[aria-invalid=true]')).toHaveCount(1); // the name, and nothing else
+  await dlg.locator('[name=name]').fill('Riad Zitoun');
+  await dlg.locator('[name=address]').fill('Derb Sidi Bouloukat 12');
+  await dlg.getByRole('button', { name: 'Portfolio' }).click();
+  await page.locator('.pop:popover-open .opt', { hasText: 'Lisbon long-term' }).click();
+  await dlg.getByRole('button', { name: 'Currency' }).click();
+  await page.locator('.pop:popover-open .opt[data-v=MAD]').click();
+  await expect(dlg.getByLabel('Monthly rent in MAD')).toBeVisible();
+  await dlg.getByLabel('Monthly rent in MAD').fill('9000');
+  await dlg.getByRole('button', { name: 'Add property' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Riad Zitoun' })).toBeVisible();
+  await expect(page.locator('.phero p')).toContainText('Derb Sidi Bouloukat 12');
+  await expect(page.locator('.dl').first()).toContainText('MAD 9,000 a month');
+});
+
+test('changing a property\'s currency converts its amounts and records at today\'s rate', async ({ page }) => {
+  const fx = (await db.doc('config/fx').get()).data() as Fx, before = (await db.doc('properties/LIS-01').get()).data()!;
+  await signIn(page, 'owner@example.com');
+  await ready(page);
+  await page.goto('/properties/LIS-01');
+  await page.getByRole('button', { name: 'Edit details' }).click();
+  const dlg = page.locator('#dlg');
+  await dlg.getByRole('button', { name: 'Currency' }).click();
+  await page.locator('.pop:popover-open .opt[data-v=MAD]').click();
+  await expect(dlg.getByLabel("Convert them to MAD at today's rate")).toBeChecked();
+  await dlg.getByRole('button', { name: 'Save changes' }).click();
+  await expect(page.locator('.dl').last()).toContainText('CurrencyMAD');
+  await expect.poll(async () => (await db.doc('properties/LIS-01').get()).get('value')).toBe(Math.round(before.value * fx.rates.MAD));
 });

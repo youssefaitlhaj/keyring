@@ -13,7 +13,7 @@ export const monthEvents = (props: Property[], txs: Tx[], bookings: Booking[], d
   const on = (p: Property, day: number, kind: EvKind, label: string, text: string) =>
     E.push({ date: `${ym}-${String(Math.min(day, dim)).padStart(2, '0')}`, kind, propId: p.id, label, text });
   for (const p of props) {
-    const c = cur(p.pf);
+    const c = p.currency ?? cur(p.pf);
     if (p.stage === 'ready' && p.letting === 'longterm' && p.rent) {
       const ov = ym === today.slice(0, 7) && overdue(p, txs, today);
       on(p, p.rentDay ?? 1, ov ? 'over' : 'rent', ov ? t('Rent overdue') : t('Rent'), `${ov ? t('Rent overdue') : t('Rent due')} ${fmt(p.rent, c)}`);

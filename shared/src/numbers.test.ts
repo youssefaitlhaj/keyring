@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { stage, active, paid, owed, nextInst, worth, io, series, pl, occupancy, grossYield, overdue, status } from './numbers';
 import { LIS01, LIS02, LIS03, ALG01, POR01, POR03, ALG03, TXS, BOOKINGS, TODAY, cur } from './fixtures.test-data';
+import { txCsv } from './csv';
+import type { Property } from './types';
 
 describe('stage and activity', () => {
   it('reads the stage', () => expect(stage(POR01)).toBe('reno'));
@@ -56,4 +58,10 @@ describe('yield, overdue and status', () => {
   it('describes overdue rent', () => expect(status(LIS02, TXS, TODAY, cur)).toEqual(['warn', 'Rent 4 days overdue']));
   it('describes a vacant property', () => expect(status(LIS03, TXS, TODAY, cur)).toEqual(['bad', 'Vacant 36 days']));
   it('describes renovation spend', () => expect(status(POR01, TXS, TODAY, cur)).toEqual(['', 'Works €6,420 of €60k spent']));
+});
+
+it('a property with its own currency shows its amounts, and its records, in it', () => {
+  const p = { id: 'p', pf: 'a', code: 'MAR-01', name: 'Riad', stage: 'reno', letting: 'holiday', price: 0, value: 0, loan: 0, loanPay: 0, worksBudget: 500000, currency: 'MAD' } as Property;
+  expect(status(p, [], '2026-12-12', () => 'EUR')[1]).toContain('MAD');
+  expect(txCsv([{ id: 't', pf: 'a', propId: 'p', date: '2026-12-01', type: 'out', cat: 'Repairs', amount: 100 }], { p }, () => 'EUR')).toContain(',"MAD",');
 });

@@ -9,7 +9,7 @@ import { Facade } from '../ui/Facade';
 import { Empty, Head, pct } from '../ui/bits';
 import { Scope } from '../ui/Scope';
 import { PropertyForm } from '../forms/PropertyForm';
-import { ActPill, Act, STAGE, useLabel, View } from './common';
+import { ActPill, Act, STAGE, addressOf, useLabel, View } from './common';
 
 const FILTERS = { All: () => true, Active: active, Inactive: (p: Property) => !active(p) } as const;
 
@@ -26,7 +26,7 @@ function Card({ p, T, bookings, cur, pfName }: { p: Property; T: Tx[]; bookings:
       <div className="pbody">
         <div className="pn"><span className="tag">{p.code}</span><span className={`st ${tone}`}>{text}</span></div>
         <h3>{p.name}</h3>
-        <div className="muted">{typeName(p.type)} · {p.city} · {pfName} · {useLabel(p)}</div>
+        <div className="muted">{[addressOf(p), p.type && typeName(p.type), pfName, useLabel(p)].filter(Boolean).join(' · ')}</div>
         <div className="pfig">{figs.map(([k, v, ng]) => <div key={k}><span>{k}</span><b className={ng ? 'neg' : ''}>{v}</b></div>)}</div>
       </div>
     </Link>
@@ -37,7 +37,7 @@ export default function Properties() {
   const s = useStore(), { open } = useDialog(), nav = useNavigate();
   const [act, setAct] = useState<keyof typeof FILTERS>('All' /* i18n-skip: a key */), [stage, setStage] = useState('all'), [type, setType] = useState('all'), [q, setQ] = useState(''), [view, setView] = useState<'cards' | 'list'>('cards');
   const all = s.props.filter(p => s.inScope(p.pf)), today = todayISO(), last = addMonths(today.slice(0, 7), -1), needle = q.trim().toLowerCase();
-  const ps = all.filter(p => FILTERS[act](p) && (stage === 'all' || p.stage === stage) && (type === 'all' || p.type === type) && (!needle || `${p.code} ${p.name} ${p.city} ${p.tenant ?? ''}`.toLowerCase().includes(needle)));
+  const ps = all.filter(p => FILTERS[act](p) && (stage === 'all' || p.stage === stage) && (type === 'all' || p.type === type) && (!needle || `${p.code} ${p.name} ${addressOf(p)} ${p.tenant ?? ''}`.toLowerCase().includes(needle)));
   const canAdd = s.portfolios.some(f => s.inScope(f.id) && s.level(f.id) >= 2);
   return (
     <View>
@@ -68,16 +68,16 @@ export default function Properties() {
         </div>
       </div>
       {!ps.length ? <Empty>{t('No property matches. Clear the search or change the filters')}</Empty> : view === 'cards' ? (
-        <div className="pgrid">{ps.map(p => <Card key={p.id} p={p} T={s.txs} bookings={s.bookings} cur={s.curOf(p.pf)} pfName={s.pfName(p.pf)} />)}</div>
+        <div className="pgrid">{ps.map(p => <Card key={p.id} p={p} T={s.txs} bookings={s.bookings} cur={s.propCur(p)} pfName={s.pfName(p.pf)} />)}</div>
       ) : (
         <section className="card">
           <table className="tbl stack">
             <thead><tr><th>{t('Property')}</th><th>{t('Stage')}</th><th>{t('Status')}</th><th className="r">{t('Net')} {monthName(last)}</th><th className="r">{t('Net this year')}</th><th className="r">{t('Net worth')}</th></tr></thead>
             <tbody>{ps.map(p => {
-              const c = s.curOf(p.pf), pt = s.txs.filter(t => t.propId === p.id), n = io(pt, last).n, y = pl(pt, today).n, [tone, text] = status(p, s.txs, today, () => c, s.bookings);
+              const c = s.propCur(p), pt = s.txs.filter(t => t.propId === p.id), n = io(pt, last).n, y = pl(pt, today).n, [tone, text] = status(p, s.txs, today, () => c, s.bookings);
               return (
                 <tr key={p.id} className="go" onClick={e => !(e.target as Element).closest('a') && nav(`/properties/${encodeURIComponent(p.code)}`)}>
-                  <td><div className="pn"><span className="tag">{p.code}</span><Link to={`/properties/${encodeURIComponent(p.code)}`}><b>{p.name}</b></Link></div><div className="muted" style={{ marginTop: 4 }}>{p.city} · {s.pfName(p.pf)}</div></td>
+                  <td><div className="pn"><span className="tag">{p.code}</span><Link to={`/properties/${encodeURIComponent(p.code)}`}><b>{p.name}</b></Link></div><div className="muted" style={{ marginTop: 4 }}>{[addressOf(p), s.pfName(p.pf)].filter(Boolean).join(' · ')}</div></td>
                   <td>{STAGE[p.stage]}<div className="muted">{active(p) ? t('Active') : t('Inactive')} · {useLabel(p)}</div></td>
                   <td><span className={`st ${tone}`}>{text}</span></td>
                   <td className={`r ${n < 0 ? 'neg' : ''}`}>{signed(n, c)}</td>

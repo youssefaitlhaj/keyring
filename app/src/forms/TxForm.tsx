@@ -14,10 +14,10 @@ const defCat = (p?: Property) => (p?.stage === 'plan' ? 'out|Notary and registry
 
 /** Income or expense on any property and stage, with an optional receipt. */
 export function TxForm({ props, initial }: { props: Property[]; initial?: string }) {
-  const { curOf } = useStore();
+  const { propCur } = useStore();
   const [pid, setPid] = useState(initial ?? props[0]?.id), p = props.find(x => x.id === pid) ?? props[0];
   const [cat, setCat] = useState(defCat(p)), [date, setDate] = useState(todayISO());
-  const cur = curOf(p.pf);
+  const cur = propCur(p);
   return (
     <DForm title={t('Add transaction')} submit={t('Add transaction')} onSubmit={async (f, form) => {
       const amount = toCents(f.get('amt'));

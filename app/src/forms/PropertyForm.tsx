@@ -2,60 +2,74 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { t, todayISO, type Letting, type Property, type Stage, prefixOf } from '@keyring/shared';
 import { useStore } from '../data/Store';
-import { saveProperty } from '../data/write';
-import { DForm } from '../ui/Dialog';
+import { changeCurrency, saveProperty } from '../data/write';
+import { DForm, errorText } from '../ui/Dialog';
 import { Dropdown } from '../ui/Dropdown';
 import { DatePicker } from '../ui/DatePicker';
 import { toast } from '../ui/Toast';
 import { MoneyField, toCents } from './fields';
+import { COMMON } from './PortfolioForm';
 
 
-/** Add or edit a property. Fields follow the stage, as in the prototype. */
+/** Add or edit a property. Only the name is needed; the other fields follow the stage, as in the prototype. */
 export function PropertyForm({ p }: { p?: Property }) {
-  const { portfolios, level, curOf, props, types } = useStore(), nav = useNavigate();
+  const { portfolios, level, curOf, propCur, props, types, fx } = useStore(), nav = useNavigate();
   const pfs = portfolios.filter(f => level(f.id) >= 2);
   const [pf, setPf] = useState(p?.pf ?? pfs[0]?.id), [stage, setStage] = useState<Stage>(p?.stage ?? 'ready'), [letting, setLetting] = useState<Letting>(p?.letting ?? 'longterm');
   const [type, setType] = useState(p?.type ?? '');
   const [delivery, setDelivery] = useState(p?.delivery ?? ''), [leaseEnd, setLeaseEnd] = useState(p?.leaseEnd ?? '');
-  const cur = curOf(pf), plan = stage === 'plan', reno = stage === 'reno';
+  // '' follows the portfolio's currency; a code gives the property its own.
+  const [own, setOwn] = useState(p?.currency ?? ''), [convert, setConvert] = useState(true);
+  const next = own || curOf(pf), was = p ? propCur(p) : next, changing = !!p && next !== was;
+  const cur = changing && convert ? was : next, plan = stage === 'plan', reno = stage === 'reno';
+  const curs = [...new Set([...COMMON, ...Object.keys(fx?.rates ?? {}).sort()])].filter(c => c !== curOf(pf));
   return (
     <DForm title={p ? t('Edit property') : t('Add property')} submit={p ? t('Save changes') : t('Add property')} onSubmit={async f => {
-      const s = (k: string) => String(f.get(k) ?? '').trim(), name = s('name'), city = s('city');
-      if (!name || !city) return t('Address and city are required');
+      const s = (k: string) => String(f.get(k) ?? '').trim(), name = s('name');
+      if (!name) return t('Enter a name');
       const money = Object.fromEntries(['rent', 'adr', 'price', 'value', 'loan', 'loanPay', 'worksBudget', 'paidSoFar', 'deposit'].map(k => [k, toCents(f.get(k))]));
       if (Object.values(money).some(v => !(v >= 0))) return t('Amounts must be numbers, zero or more');
       const rentDay = s('rentDay') ? Number(s('rentDay')) : 1, rate = s('rate') ? Number(s('rate').replace(',', '.')) : 0, area = s('area') ? Number(s('area')) : undefined;
       if (!Number.isInteger(rentDay) || rentDay < 1 || rentDay > 28) return t('Rent due day is between 1 and 28');
       if (!(rate >= 0 && rate < 100)) return t('Interest rate is a percentage, like 3.5');
       if (area !== undefined && !(area > 0)) return t('Size is in square metres');
-      if (plan && !delivery) return t('Add the expected delivery date');
-      if (plan && !(money.price > 0)) return t('Enter the contract price');
-      if (plan && !p?.sched && money.paidSoFar > money.price) return t('Paid so far is more than the price');
-      if (!(money.value > 0) && !(money.price > 0)) return t('Enter the price or the current value');
+      if (plan && !p?.sched && money.price > 0 && money.paidSoFar > money.price) return t('Paid so far is more than the price');
       const today = todayISO();
       let sched = p?.sched;
       // i18n-skip-next: stored in English, shown through t() like every other stored label
-      if (plan && !sched) sched = [{ due: today, label: 'Paid so far', amount: money.paidSoFar, paidAt: today }, { due: delivery, label: 'Rest on delivery', amount: money.price - money.paidSoFar, paidAt: null }].filter(x => x.amount > 0);
+      if (plan && !sched) sched = [{ due: today, label: 'Paid so far', amount: money.paidSoFar, paidAt: today }, { due: delivery, label: 'Rest on delivery', amount: money.price - money.paidSoFar, paidAt: null }].filter(x => x.amount > 0 && x.due);
       if (!plan && sched?.some(x => !x.paidAt)) sched = sched.map(x => (x.paidAt ? x : { ...x, paidAt: today })); // delivered means the developer is paid
       // Next free number after the highest, so a deleted property never gives its code to a new one
       const pre = prefixOf(portfolios.find(x => x.id === pf)!.name), n = Math.max(0, ...props.filter(x => x.code.startsWith(pre + '-')).map(x => parseInt(x.code.slice(pre.length + 1)) || 0));
       const code = p?.code ?? `${pre}-${String(n + 1).padStart(2, '0')}`;
-      const next: Omit<Property, 'id'> & { id?: string } = {
-        ...p, pf, code, type: type || undefined, name, city, zip: s('zip') || undefined, area, rooms: s('rooms') || undefined, stage, letting,
+      const data: Omit<Property, 'id'> & { id?: string } = {
+        ...p, pf, code, type: type || undefined, name, address: s('address') || undefined, city: s('city') || undefined, zip: s('zip') || undefined,
+        // Converting keeps the old currency here; changeCurrency then converts the property and its records together.
+        currency: changing && convert ? p!.currency : own || undefined, area, rooms: s('rooms') || undefined, stage, letting,
         rent: money.rent || undefined, rentDay, adr: money.adr || undefined, deposit: money.deposit || undefined, tenant: s('tenant') || undefined, leaseEnd: leaseEnd || undefined,
         price: money.price, value: money.value || money.price, valuedAt: p?.valuedAt ?? today, loan: money.loan, rate, loanPay: money.loanPay,
         worksBudget: money.worksBudget || undefined, developer: plan ? s('developer') || undefined : p?.developer, delivery: plan ? delivery : p?.delivery, sched,
         vacantSince: letting === 'none' && stage === 'ready' ? p?.vacantSince ?? today : undefined, fixed: p?.fixed ?? {},
       };
-      await saveProperty(next);
+      await saveProperty(data);
+      if (changing && convert) try { await changeCurrency(p!.id, next); } catch (e) { return t('Details saved, but the currency did not change: {why}', { why: errorText(e) }); }
       toast(p ? t('Changes saved') : t('{code} added', { code }));
       if (!p) nav(`/properties/${encodeURIComponent(code)}`);
     }}>
-      <label className="full">{t('Street address')}<input className="ctl" name="name" required maxLength={80} defaultValue={p?.name} /></label>
+      <label className="full">{t('Name')}<input className="ctl" name="name" required maxLength={80} defaultValue={p?.name} placeholder={t('Riad Zitoun, Flat in Alfama…')} /></label>
+      <label className="full">{t('Street address')}<input className="ctl" name="address" maxLength={120} defaultValue={p?.address} /></label>
       <label>{t('Postcode')}<input className="ctl" name="zip" maxLength={12} defaultValue={p?.zip} /></label>
-      <label>{t('City')}<input className="ctl" name="city" required maxLength={40} defaultValue={p?.city} /></label>
-      <label>{t('Type')}<Dropdown label={t('Type')} required={types.length > 0} value={type} onChange={setType} options={types.map(t => ({ v: t.id, l: t.name }))} /></label>
+      <label>{t('City')}<input className="ctl" name="city" maxLength={40} defaultValue={p?.city} /></label>
+      <label>{t('Type')}<Dropdown label={t('Type')} value={type} onChange={setType} options={[{ v: '', l: t('No type') }, ...types.map(t => ({ v: t.id, l: t.name }))]} /></label>
       <label>{t('Portfolio')}<Dropdown label={t('Portfolio')} value={pf} onChange={setPf} disabled={!!p} options={pfs.map(f => ({ v: f.id, l: f.name, sub: f.currency }))} /></label>
+      <label>{t('Currency')}<Dropdown label={t('Currency')} value={own} onChange={setOwn} options={[{ v: '', l: curOf(pf), sub: t('Same as the portfolio') }, ...curs.map(c => ({ v: c, l: c }))]} /></label>
+      {changing && (
+        <fieldset className="full choice">
+          <legend>{t('Amounts already recorded in {was}', { was })}</legend>
+          <label><input type="radio" name="conv" checked={convert} onChange={() => setConvert(true)} /> {t('Convert them to {next} at today\'s rate', { next })}</label>
+          <label><input type="radio" name="conv" checked={!convert} onChange={() => setConvert(false)} /> {t('Keep the figures, they were meant in {next}', { next })}</label>
+        </fieldset>
+      )}
       <label>{t('Stage')}<Dropdown label={t('Stage')} value={stage} onChange={v => setStage(v as Stage)} options={[
         { v: 'ready', l: t('Delivered'), sub: t('Yours and ready to use') }, { v: 'reno', l: t('Renovating'), sub: t('Delivered, works under way') }, { v: 'plan', l: t('Not delivered'), sub: t('Still paying the developer') }]} /></label>
       <label>{t('Rented as, or planned')}<Dropdown label={t('Rented as')} value={letting} onChange={v => setLetting(v as Letting)} options={[{ v: 'longterm', l: t('Long-term let') }, { v: 'holiday', l: t('Holiday let') }, { v: 'none', l: t('Not rented') }]} /></label>

@@ -10,7 +10,7 @@ export type Attn = { propId: string; icon: string; title: string; text: string; 
 export const attention = (props: Property[], txs: Tx[], docs: Doc[], today: string, cur: (pf: string) => Cur): Attn[] => {
   const a: Attn[] = [], ids = new Set(props.map(p => p.id)), last = addMonths(today.slice(0, 7), -1);
   for (const p of props) {
-    const c = cur(p.pf), push = (icon: string, title: string, text: string, weight: number) => a.push({ propId: p.id, icon, title, text, weight });
+    const c = p.currency ?? cur(p.pf), push = (icon: string, title: string, text: string, weight: number) => a.push({ propId: p.id, icon, title, text, weight });
     if (overdue(p, txs, today)) push('triangle-alert', t('Rent not received'), t('{v1} was due on {v2} from {v3}', { v1: fmt(p.rent ?? 0, c), v2: fdate(rentDueDate(p, today)), v3: p.tenant || t('the tenant') }), 0);
     const n = nextInst(p);
     if (n) {

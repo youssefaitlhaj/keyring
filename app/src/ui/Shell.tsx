@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { Building2, CalendarDays, FolderOpen, Landmark, LayoutDashboard, Monitor, Moon, Settings, ShieldCheck, Sun, Wallet } from 'lucide-react';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { Building2, CalendarDays, FolderOpen, Landmark, LayoutDashboard, Menu, Monitor, Moon, Settings, ShieldCheck, Sun, Wallet } from 'lucide-react';
 import { chooseTheme, useTheme, type Theme } from '../theme';
 import { Dropdown } from './Dropdown';
 import { Avatar } from './bits';
+import { AddTxButton } from '../views/common';
 import { t } from '@keyring/shared';
 
 export const NAV = [
@@ -11,7 +12,7 @@ export const NAV = [
   ['/calendar', CalendarDays, t('Calendar'), t('Calendar|tab')], ['/money', Wallet, t('Money'), t('Money')], ['/documents', FolderOpen, t('Documents'), t('Docs')],
   ['/access', ShieldCheck, t('People and access'), t('Access')],
 ] as const;
-const THEMES: [Theme, typeof Sun, string][] = [['light', Sun, t('Light')], ['dark', Moon, t('Dark')], ['system', Monitor, t('System')]];
+export const THEMES: [Theme, typeof Sun, string][] = [['light', Sun, t('Light')], ['dark', Moon, t('Dark')], ['system', Monitor, t('System')]];
 
 export const Mark = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -19,12 +20,15 @@ export const Mark = () => (
   </svg>
 );
 
-/** Left sidebar on desktop, bottom tabs on phones. */
+/** Sections reached through More on a phone, so its tab lights up on them. */
+const UNDER_MORE = ['/more', '/worth', '/money', '/documents', '/access', '/settings'];
+
+/** Left sidebar on desktop; on phones five tabs: four places and, in the middle, adding a transaction. */
 export function Shell({ children, counts = {}, me, onSignOut }: {
   children: ReactNode; counts?: Partial<Record<string, number>>;
   me?: { name: string; photo?: string | null; sub?: string }; onSignOut?: () => void;
 }) {
-  const theme = useTheme(), nav = useNavigate();
+  const theme = useTheme(), nav = useNavigate(), { pathname } = useLocation();
   return (
     <>
       <div className="app">
@@ -57,7 +61,11 @@ export function Shell({ children, counts = {}, me, onSignOut }: {
         <main id="main">{children}</main>
       </div>
       <nav className="tabbar" aria-label={t('Sections')}>
-        {NAV.map(([to, Icon, , s]) => <NavLink key={to} to={to} end={to === '/'}><Icon />{s}</NavLink>)}
+        <NavLink to="/" end><LayoutDashboard />{t('Home')}</NavLink>
+        <NavLink to="/properties"><Building2 />{t('Properties')}</NavLink>
+        <AddTxButton className="tabadd" iconOnly />
+        <NavLink to="/calendar"><CalendarDays />{t('Calendar|tab')}</NavLink>
+        <Link to="/more" aria-current={UNDER_MORE.some(x => pathname.startsWith(x)) ? 'page' : undefined}><Menu />{t('More')}</Link>
       </nav>
     </>
   );

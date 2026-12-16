@@ -115,3 +115,6 @@ export function seedTypes() {
   DEFAULT_TYPES.forEach(([id, name], order) => b.set(doc(db, 'types', id), { name, order, ...stamp() }));
   return b.commit();
 }
+/** Server-side, since it converts the property and every record on it in one transaction: see functions/src/currency.ts. */
+export const changeCurrency = async (propId: string, to: string) =>
+  (await httpsCallable<{ propId: string; to: string }, { rate: number }>(fns, 'changeCurrency')({ propId, to })).data;

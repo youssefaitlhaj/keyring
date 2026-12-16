@@ -8,7 +8,7 @@ import { toast } from '../ui/Toast';
 import { MoneyField, toCents } from './fields';
 
 export function ValueForm({ p }: { p: Property }) {
-  const { curOf } = useStore(), cur = curOf(p.pf), [date, setDate] = useState(todayISO());
+  const { propCur } = useStore(), cur = propCur(p), [date, setDate] = useState(todayISO());
   return (
     <DForm title={t('Update value, {code}', { code: p.code })} submit={t('Save value')} onSubmit={async f => {
       const value = toCents(f.get('value'));

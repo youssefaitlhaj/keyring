@@ -9,7 +9,7 @@ import { MoneyField, toCents } from './fields';
 
 /** A guest stay on a holiday let; its payout becomes income on check-out. */
 export function BookingForm({ p }: { p: Property }) {
-  const { curOf } = useStore(), cur = curOf(p.pf), [checkIn, setCheckIn] = useState('');
+  const { propCur } = useStore(), cur = propCur(p), [checkIn, setCheckIn] = useState('');
   return (
     <DForm title={t('Add a stay at {code}', { code: p.code })} submit={t('Add stay')} onSubmit={async f => {
       const nights = Number(f.get('nights')), payout = toCents(f.get('payout')), guest = String(f.get('guest') ?? '').trim();

@@ -32,7 +32,7 @@ test('every screen fits a 390px phone in dark mode', async ({ browser }) => {
   await signIn(page, 'owner@example.com');
   await ready(page);
   const wide: string[] = [];
-  for (const path of ['/', '/properties', '/properties/LIS-01', '/properties/ALG-03', '/worth', '/calendar', '/money', '/documents', '/access', '/settings']) {
+  for (const path of ['/', '/properties', '/properties/LIS-01', '/properties/ALG-03', '/worth', '/calendar', '/money', '/documents', '/access', '/settings', '/more']) {
     await page.goto(path);
     await ready(page);
     await page.waitForTimeout(300);
@@ -40,4 +40,26 @@ test('every screen fits a 390px phone in dark mode', async ({ browser }) => {
     if (w !== 390) wide.push(`${path} ${w}px`);
   }
   expect(wide).toEqual([]);
+});
+
+test('on a phone, five tabs: More holds the other sections, the middle one adds a transaction', async ({ browser }) => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await signIn(page, 'owner@example.com');
+  await ready(page);
+  const bar = page.locator('.tabbar');
+  await expect(bar.locator('a, button')).toHaveCount(5);
+  await bar.getByRole('button', { name: 'Add transaction' }).click();
+  await expect(page.locator('#dlg')).toContainText('Add transaction');
+  await page.keyboard.press('Escape');
+  await bar.getByRole('link', { name: 'More' }).click();
+  await page.getByRole('link', { name: /Net worth/ }).click();
+  await expect(page).toHaveURL(/\/worth$/);
+  await expect(bar.getByRole('link', { name: 'More' })).toHaveAttribute('aria-current', 'page');
+  await page.goto('/calendar');
+  await ready(page);
+  await page.getByRole('button', { name: 'Month', exact: true }).click();
+  await page.locator('.pop:popover-open .opt[data-v="2"]').click();
+  await page.getByRole('button', { name: 'Year', exact: true }).click();
+  await page.locator('.pop:popover-open .opt[data-v="2027"]').click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('March 2027');
 });

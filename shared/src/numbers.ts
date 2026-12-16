@@ -68,7 +68,7 @@ export const overdue = (p: Property, txs: Tx[], today: string) =>
 const pct = (n: number) => Math.round(n * 100) + '%';
 export type Tone = '' | 'ok' | 'warn' | 'bad';
 export const status = (p: Property, txs: Tx[], today: string, cur: (pf: string) => Cur, bookings: Booking[] = []): [Tone, string] => {
-  const c = cur(p.pf);
+  const c = p.currency ?? cur(p.pf);
   if (p.stage === 'plan') return ['', t('{v1} paid, delivery {v2}', { v1: pct(paid(p) / (p.price || 1)), v2: p.delivery ? fmon(p.delivery) : t('not set') })];
   if (p.stage === 'reno') {
     const spent = io(txs.filter(t => t.propId === p.id && t.cat === 'Renovation')).o;

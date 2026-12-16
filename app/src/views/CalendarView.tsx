@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { t, fdate, monthEvents, todayISO, type Ev, type EvKind, monthTitle } from '@keyring/shared';
+import { t, fdate, monthEvents, todayISO, type Ev, type EvKind, monthTitle, MFULL } from '@keyring/shared';
 import { useStore } from '../data/Store';
 import { Head } from '../ui/bits';
+import { Dropdown } from '../ui/Dropdown';
 import { Scope } from '../ui/Scope';
 import { View } from './common';
 
@@ -24,12 +25,19 @@ export default function CalendarView() {
     const t = new Date(Date.UTC(ym.y, ym.m + d, 1));
     setYm({ y: t.getUTCFullYear(), m: t.getUTCMonth() }); setSel(t.toISOString().slice(0, 10));
   };
+  // Jump straight to a month and year; the selected day moves to its first.
+  const pick = (y: number, m: number) => { setYm({ y, m }); setSel(`${y}-${String(m + 1).padStart(2, '0')}-01`); };
+  const y0 = +today.slice(0, 4), years = Array.from({ length: 21 }, (_, i) => String(y0 - 10 + i));
   const toggle = (k: EvKind) => { const x = new Set(kinds); if (x.has(k)) x.delete(k); else x.add(k); setKinds(x); };
   const picked = by[sel] ?? [];
   return (
     <View>
       <Head title={monthTitle(ym.m, ym.y)} sub={t('{length} dated items across {length2} properties: rent, loan payments, guest stays, lease ends, expiring documents and payments to developers', { length: E.length, length2: ps.length })}>
         <Scope />
+        <div className="ympick">
+          <Dropdown label={t('Month')} value={String(ym.m)} onChange={v => pick(ym.y, +v)} options={MFULL.map((n, i) => ({ v: String(i), l: n[0].toUpperCase() + n.slice(1) }))} />
+          <Dropdown label={t('Year')} value={String(ym.y)} onChange={v => pick(+v, ym.m)} options={(years.includes(String(ym.y)) ? years : [String(ym.y), ...years]).map(y => ({ v: y, l: y }))} />
+        </div>
         <div className="seg">
           <button onClick={() => go(-1)} aria-label={t('Previous month')}><ChevronLeft /></button>
           <button onClick={() => go(0)}>{t('Today')}</button>

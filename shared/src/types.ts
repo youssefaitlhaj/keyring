@@ -17,9 +17,9 @@ export const DEFAULT_TYPES: [string, string][] = [['apartment', 'Apartment'], ['
 export type Role = { id: string; name: string; levels: Record<string, Level>; locked?: boolean };
 export type Instalment = { due: string; label: string; amount: number; paidAt: string | null };
 
-/** Every amount is integer cents in the portfolio's currency. */
+/** Every amount is integer cents in the property's currency: its own when set, else its portfolio's. Its records use the same one. */
 export type Property = {
-  id: string; pf: string; code: string; name: string; city: string; type?: string; zip?: string; area?: number; rooms?: string;
+  id: string; pf: string; code: string; name: string; address?: string; city?: string; currency?: Cur; type?: string; zip?: string; area?: number; rooms?: string;
   stage: Stage; letting: Letting;
   rent?: number; rentDay?: number; tenant?: string; leaseEnd?: string; deposit?: number; adr?: number; vacantSince?: string;
   price: number; value: number; valuedAt?: string; loan: number; rate?: number; loanPay: number;

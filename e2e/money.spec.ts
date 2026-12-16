@@ -84,11 +84,11 @@ test('a portfolio without a rate is left out and named; with no rates at all, no
   await fx.set({ ...saved, rates: { EUR: 1, USD: 1.05, GBP: 0.86, CHF: 0.94 } });
   await signIn(page, 'owner@example.com');
   await ready(page);
-  await expect(page.locator('.fxnote')).toContainText('No exchange rate for MAD yet, so Marrakech is left out');
+  await expect(page.locator('.fxnote')).toContainText('No exchange rate for MAD yet, so MAR-01 is left out');
   await page.goto('/money');
   await expect(page.locator('.pl')).not.toContainText('Marrakech');
   await fx.delete();
-  await expect(page.locator('.fxnote')).toHaveText('Exchange rates not loaded yet. Pick a single portfolio to see its figures');
+  await expect(page.locator('.fxnote')).toHaveText("Exchange rates not loaded yet, so totals in several currencies can't be made");
   await expect(page.locator('.pl')).toHaveCount(0);
   await fx.set(saved);
 });

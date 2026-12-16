@@ -21,7 +21,7 @@ type State = {
   roles: Role[]; members: Member[]; activity: Activity[]; fx: Fx | null; types: PropType[]; typesSynced?: boolean;
 };
 type Store = State & {
-  level: (pf: string) => Level; live: (pf: string) => boolean; inScope: (pf: string) => boolean; curOf: (pf: string) => string; pfName: (pf: string) => string; prop: (code: string) => Property | undefined; typeName: (id?: string) => string;
+  level: (pf: string) => Level; live: (pf: string) => boolean; inScope: (pf: string) => boolean; curOf: (pf: string) => string; propCur: (p: Property) => string; pfName: (pf: string) => string; prop: (code: string) => Property | undefined; typeName: (id?: string) => string;
   scope: string; setScope: (pf: string) => void; displayCur: string; signOut: () => Promise<void>;
 };
 const Ctx = createContext<Store | null>(null);
@@ -154,6 +154,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       // "All portfolios" leaves archived ones out; picking one by name still shows it.
       inScope: pf => (sc === 'all' ? live(pf) : pf === sc),
       curOf: pf => pfMap[pf]?.currency ?? 'EUR',
+      // A property may keep its money in its own currency; otherwise it uses its portfolio's.
+      propCur: p => p.currency ?? pfMap[p.pf]?.currency ?? 'EUR',
       pfName: pf => pfMap[pf]?.name ?? '',
       typeName: id => s.types.find(t => t.id === id)?.name ?? t('No type'),
       prop: code => s.props.find(p => p.code === code),
