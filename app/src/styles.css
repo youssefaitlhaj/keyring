@@ -492,3 +492,4 @@ dialog:has(.addsheet){width:100vw;height:100dvh;max-width:none;max-height:none;m
 .fields .more-f summary{cursor:pointer;font-size:14px;font-weight:500;color:var(--ink);min-height:36px;display:flex;align-items:center}
 .fields .more-f[open] summary{margin-bottom:12px}
 .fields output.ctl{display:flex;align-items:center;color:var(--ink);background:var(--raise);border-color:transparent}
+.addsheet .left{text-align:center;font-size:13px;color:var(--ink2);margin-top:-8px}

@@ -23,7 +23,7 @@ export const describeChange = (coll: string, b: D, a: D, cur: string): string | 
       if (!a) return `Deleted property ${b.code}`;
       if (b.value !== a.value) return `Updated value from ${fmt(b.value, cur)} to ${fmt(a.value, cur)}`;
       const newlyPaid = (a.sched as Instalment[] | undefined)?.find((s, i) => s.paidAt && !b.sched?.[i]?.paidAt);
-      if (newlyPaid) return `Marked ${newlyPaid.label} paid`;
+      if (newlyPaid) return newlyPaid.label === 'Payment' ? `Paid ${fmt(newlyPaid.amount, cur)} toward the price` : `Marked ${newlyPaid.label} paid`;
       if (b.stage !== a.stage) return `Moved to ${STAGE[a.stage] ?? a.stage}`;
       return 'Edited property details';
     }

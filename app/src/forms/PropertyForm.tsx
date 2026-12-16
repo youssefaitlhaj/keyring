@@ -73,7 +73,7 @@ export function PropertyForm({ p }: { p?: Property }) {
       <MoneyField name="rent" label={letting === 'none' ? t('Asking rent a month') : t('Monthly rent')} cur={cur} value={p?.rent} hidden={letting === 'holiday'} />
       <MoneyField name="adr" label={t('Nightly rate')} cur={cur} value={p?.adr} hidden={letting !== 'holiday'} />
       <MoneyField name="price" label={t('Purchase price')} cur={cur} value={p?.price} onValue={setPriceIn} />
-      {p?.sched ? <p>{t('{v1} paid, {v2} left to pay. Mark payments as made on the property page.', { v1: fmt(paid(p), cur), v2: fmt(owed(p), cur) })}</p> : <>
+      {p?.sched ? <p>{t('{v1} paid, {v2} left to pay. Add a payment with the + button or on the property page.', { v1: fmt(paid(p), cur), v2: fmt(owed(p), cur) })}</p> : <>
         <MoneyField name="paidSoFar" label={t('Paid so far')} cur={cur} onValue={setPaidIn} />
         <label>{t('Left to pay')}<output className="ctl" aria-live="polite">{left >= 0 ? fmt(left, cur) : '—'}</output></label>
         {!plan && left > 0 && <label>{t('Rest due on')}<DatePicker label={t('Rest due on')} value={restDue} onChange={setRestDue} /></label>}

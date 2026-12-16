@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Camera, Check, Delete, X } from 'lucide-react';
-import { t, fdate, locale, todayISO, type Property } from '@keyring/shared';
+import { t, fdate, fmt, locale, owed, todayISO, type Property } from '@keyring/shared';
 import { useStore } from '../data/Store';
-import { addTx } from '../data/write';
+import { addPayment, addTx } from '../data/write';
 import { fileProblem } from '../data/files';
 import { errorText, useDialog } from '../ui/Dialog';
 import { Dropdown } from '../ui/Dropdown';
@@ -10,6 +10,8 @@ import { DatePicker } from '../ui/DatePicker';
 import { CATS } from './fields';
 
 const RENT = 'Rent'; // i18n-skip: a stored value
+/** Something of the price is still to pay: a schedule with an open line, or an off-plan property with none yet. */
+const owes = (p: Property) => owed(p) > 0 || (p.stage === 'plan' && !p.sched?.length && p.price > 0);
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'del'];
 const defCat = (p?: Property) => (p?.stage === 'plan' ? 'Notary and registry' : p?.stage === 'reno' ? 'Renovation' : 'Repairs'); // i18n-skip: values
 
@@ -27,10 +29,10 @@ const show = (d: string, cur: string) => {
 };
 
 /** The phone's full-screen way to add money: a number pad, the category as chips, then a confirmation. */
-export function AddSheet({ props, initial }: { props: Property[]; initial?: string }) {
+export function AddSheet({ props, initial, pay = false }: { props: Property[]; initial?: string; pay?: boolean }) {
   const { propCur } = useStore(), { close } = useDialog();
   const [pid, setPid] = useState(initial ?? props[0]?.id), p = props.find(x => x.id === pid) ?? props[0];
-  const [type, setType] = useState<'out' | 'in'>('out'), [cat, setCat] = useState(defCat(p)), [date, setDate] = useState(todayISO());
+  const payable = props.filter(owes), [type, setType] = useState<'out' | 'in' | 'pay'>(pay ? 'pay' : 'out'), [cat, setCat] = useState(defCat(p)), [date, setDate] = useState(todayISO());
   const [digits, setDigits] = useState(''), [file, setFile] = useState<File>(), [err, setErr] = useState(''), [busy, setBusy] = useState(false), [saved, setSaved] = useState('');
   const cur = propCur(p), amount = Math.round(parseFloat(digits || '0') * 100), shown = show(digits, cur);
   const save = async () => {
@@ -39,6 +41,10 @@ export function AddSheet({ props, initial }: { props: Property[]; initial?: stri
     if (bad) return setErr(bad);
     setBusy(true); setErr('');
     try {
+      if (type === 'pay') {
+        await addPayment(p, amount, date, cur);
+        return setSaved(t('{amount} toward the price of {code}, {date}', { amount: shown, code: p.code, date: date === todayISO() ? t('today') : fdate(date) }));
+      }
       await addTx(p, { date, type, cat, amount, note: '' }, file);
       setSaved(t('{amount} {cat} for {code}, {date}', { amount: shown, cat: t(cat).toLowerCase(), code: p.code, date: date === todayISO() ? t('today') : fdate(date) }));
     } catch (e) { setErr(errorText(e)); } finally { setBusy(false); }
@@ -48,7 +54,7 @@ export function AddSheet({ props, initial }: { props: Property[]; initial?: stri
   if (saved) return (
     <div className="addsheet done">
       <span className="ok"><Check /></span>
-      <h2>{type === 'out' ? t('Expense saved') : t('Income saved')}</h2>
+      <h2>{type === 'out' ? t('Expense saved') : type === 'in' ? t('Income saved') : t('Payment saved')}</h2>
       <p>{saved}</p>
       <div className="acts"><button type="button" className="btn" onClick={again}>{t('Add another')}</button><button type="button" className="btn pri" onClick={close}>{t('Done')}</button></div>
     </div>
@@ -57,27 +63,31 @@ export function AddSheet({ props, initial }: { props: Property[]; initial?: stri
     <div className="addsheet">
       <header><h2>{t('Add transaction')}</h2><button type="button" className="ib" onClick={close} aria-label={t('Close')}><X /></button></header>
       <div className="seg" role="group" aria-label={t('Type')}>
-        {(['out', 'in'] as const).map(k => <button key={k} type="button" aria-pressed={type === k} onClick={() => { setType(k); setCat(k === 'in' ? RENT : defCat(p)); }}>{k === 'out' ? t('Expense') : t('Income')}</button>)}
+        {(['out', 'in', 'pay'] as const).filter(k => k !== 'pay' || payable.length).map(k => <button key={k} type="button" aria-pressed={type === k} onClick={() => {
+          setType(k); setCat(k === 'in' ? RENT : defCat(p));
+          if (k === 'pay' && !owes(p)) setPid(payable[0].id);
+        }}>{k === 'out' ? t('Expense') : k === 'in' ? t('Income') : t('Payment')}</button>)}
       </div>
       <output className={`amt${digits ? '' : ' empty'}`} aria-live="polite" aria-label={t('Amount')}>{shown}</output>
+      {type === 'pay' && <p className="left">{t('Toward the price, {v1} left to pay', { v1: fmt(owed(p) || p.price, cur) })}</p>}
       <div className="rows">
-        <label><span>{t('Property')}</span><Dropdown label={t('Property')} value={p.id} onChange={v => { setPid(v); if (type === 'out') setCat(defCat(props.find(x => x.id === v))); }} options={props.map(x => ({ v: x.id, l: `${x.code} ${x.name}`, sub: propCur(x) }))} /></label>
+        <label><span>{t('Property')}</span><Dropdown label={t('Property')} value={p.id} onChange={v => { setPid(v); if (type === 'out') setCat(defCat(props.find(x => x.id === v))); }} options={(type === 'pay' ? payable : props).map(x => ({ v: x.id, l: `${x.code} ${x.name}`, sub: propCur(x) }))} /></label>
         <div className="row2">
           <label><span>{t('Date')}</span><DatePicker label={t('Date')} value={date} onChange={setDate} /></label>
-          <label className={`btn sm rcpt${file ? ' on' : ''}`}><Camera />{file ? t('Receipt added') : t('Receipt')}
+          {type !== 'pay' && <label className={`btn sm rcpt${file ? ' on' : ''}`}><Camera />{file ? t('Receipt added') : t('Receipt')}
             <input type="file" accept="image/*,application/pdf" hidden onChange={e => setFile(e.target.files?.[0])} />
-          </label>
+          </label>}
         </div>
       </div>
-      <div className="chips cats" role="group" aria-label={t('Category')}>
+      {type !== 'pay' && <div className="chips cats" role="group" aria-label={t('Category')}>
         {CATS[type].map(c => <button key={c} type="button" className="chip" aria-pressed={cat === c} onClick={() => setCat(c)}>{t(c)}</button>)}
-      </div>
+      </div>}
       <div className="pad">
         {KEYS.map(k => <button key={k} type="button" aria-label={k === 'del' ? t('Delete') : k === '.' ? t('Decimal point') : undefined} onClick={() => setDigits(d => press(d, k))}>{k === 'del' ? <Delete /> : k}</button>)}
       </div>
       <p className="err" role="alert">{err}</p>
       <button type="button" className="btn pri save" disabled={!(amount > 0) || busy} onClick={save}>
-        {amount > 0 ? type === 'out' ? t('Save expense of {amount}', { amount: shown }) : t('Save income of {amount}', { amount: shown }) : t('Enter an amount')}
+        {!(amount > 0) ? t('Enter an amount') : type === 'out' ? t('Save expense of {amount}', { amount: shown }) : type === 'in' ? t('Save income of {amount}', { amount: shown }) : t('Save payment of {amount}', { amount: shown })}
       </button>
     </div>
   );

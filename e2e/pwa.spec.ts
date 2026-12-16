@@ -96,3 +96,24 @@ test('on a phone, a property with late rent offers to record it, and its actions
   await expect(due).toBeHidden();
   await expect(page.locator('.toast, [role=status]').last()).toContainText('rent recorded for LIS-02');
 });
+
+test('on a phone, the + records a payment toward the price, and what is left goes down', async ({ browser }) => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await signIn(page, 'owner@example.com');
+  await ready(page);
+  await page.locator('.tabbar').getByRole('button', { name: 'Add transaction' }).click();
+  const sheet = page.locator('#dlg .addsheet');
+  await sheet.getByRole('button', { name: 'Payment', exact: true }).click();
+  await sheet.getByRole('button', { name: 'Property' }).click();
+  await page.locator('.pop:popover-open .opt', { hasText: 'ALG-03' }).click();
+  await expect(sheet.locator('.left')).toContainText('left to pay');
+  for (const k of ['5', '0', '0', '0']) await sheet.getByRole('button', { name: k, exact: true }).click();
+  await sheet.getByRole('button', { name: 'Save payment of €5,000' }).click();
+  await expect(page.locator('#dlg')).toContainText('Payment saved');
+  await expect(page.locator('#dlg')).toContainText('€5,000 toward the price of ALG-03');
+  await page.getByRole('button', { name: 'Done' }).click();
+  await page.goto('/properties/ALG-03');
+  await ready(page);
+  await expect(page.locator('tr', { hasText: 'Payment' }).first()).toContainText('€5,000');
+  await expect(page.getByRole('button', { name: 'Add payment' })).toBeVisible();
+});

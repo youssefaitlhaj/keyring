@@ -11,6 +11,19 @@ const sum = (a: Instalment[]) => a.reduce((x, s) => x + s.amount, 0);
 export const paid = (p: Property) => sum((p.sched ?? []).filter(s => s.paidAt));
 export const owed = (p: Property) => sum((p.sched ?? []).filter(s => !s.paidAt));
 export const nextInst = (p: Property) => (p.sched ?? []).find(s => !s.paidAt);
+/** The schedule after paying `amount` toward the price on `date`: a paid line, taken off the instalments still due, earliest first.
+ *  An off-plan property without a schedule owes its whole price, due on delivery. */
+export function pay(p: Property, amount: number, date: string, cur: Cur = p.currency ?? 'EUR'): Instalment[] {
+  // i18n-skip-next: stored in English, shown through t()
+  const base = p.sched?.length ? p.sched : p.stage === 'plan' && p.price > 0 ? [{ due: p.delivery || date, label: 'Rest on delivery', amount: p.price, paidAt: null }] : [];
+  const left = sum(base.filter(s => !s.paidAt));
+  if (!left) throw new Error(t('Nothing is left to pay on {code}', { code: p.code }));
+  if (!(amount > 0) || amount > left) throw new Error(t('Only {v1} is left to pay', { v1: short(left, cur) }));
+  let rest = amount;
+  const due = base.map(s => { if (s.paidAt || !rest) return s; const off = Math.min(rest, s.amount); rest -= off; return { ...s, amount: s.amount - off }; }).filter(s => s.paidAt || s.amount > 0);
+  const at = due.findIndex(s => !s.paidAt), line = { due: date, label: 'Payment', amount, paidAt: date }; // i18n-skip: stored
+  return at < 0 ? [...due, line] : [...due.slice(0, at), line, ...due.slice(at)];
+}
 /** Market value minus loan minus what is still owed to the developer. */
 export const worth = (p: Property) => p.value - p.loan - owed(p);
 

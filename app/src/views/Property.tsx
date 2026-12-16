@@ -27,7 +27,7 @@ function Schedule({ p, cur, locked }: { p: P; cur: string; locked: boolean }) {
   const pd = paid(p), n = nextInst(p), f = pd / (p.price || 1), today = todayISO();
   return (
     <section className="card">
-      <div className="ch"><h2>{p.stage === 'plan' ? t('Payments to the developer') : t('Payments toward the price')}</h2><span className="sub">{fmt(pd, cur)} {t('of')} {fmt(p.price, cur)} {t('paid')}</span></div>
+      <div className="ch"><h2>{p.stage === 'plan' ? t('Payments to the developer') : t('Payments toward the price')}</h2><span className="sub">{fmt(pd, cur)} {t('of')} {fmt(p.price, cur)} {t('paid')}</span>{owed(p) > 0 && <AddTxButton prop={p} label={t('Add payment')} className="btn sm" quick pay />}</div>
       <div className="prog" role="img" aria-label={t('{v1} of the price paid', { v1: pct(f) })}><b style={{ width: `${Math.min(100, f * 100)}%` }} /></div>
       <table className="tbl stack" style={{ marginTop: 16 }}>
         <thead><tr><th>{t('Due')}</th><th>{t('Milestone')}</th><th className="r">{t('Amount')}</th><th>{t('Status')}</th><th><span className="vh">{t('Actions')}</span></th></tr></thead>

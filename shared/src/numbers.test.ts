@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { stage, active, paid, owed, nextInst, worth, io, series, pl, occupancy, grossYield, overdue, status } from './numbers';
+import { stage, active, paid, owed, nextInst, worth, pay, io, series, pl, occupancy, grossYield, overdue, status } from './numbers';
 import { LIS01, LIS02, LIS03, ALG01, POR01, POR03, ALG03, TXS, BOOKINGS, TODAY, cur } from './fixtures.test-data';
 import { txCsv } from './csv';
 import type { Property } from './types';
@@ -64,4 +64,25 @@ it('a property with its own currency shows its amounts, and its records, in it',
   const p = { id: 'p', pf: 'a', code: 'MAR-01', name: 'Riad', stage: 'reno', letting: 'holiday', price: 0, value: 0, loan: 0, loanPay: 0, worksBudget: 500000, currency: 'MAD' } as Property;
   expect(status(p, [], '2026-12-12', () => 'EUR')[1]).toContain('MAD');
   expect(txCsv([{ id: 't', pf: 'a', propId: 'p', date: '2026-12-01', type: 'out', cat: 'Repairs', amount: 100 }], { p }, () => 'EUR')).toContain(',"MAD",');
+});
+
+describe('a payment toward the price', () => {
+  const D = '2026-12-16';
+  it('adds a paid line and takes it off what is due, so price paid and left still add up', () => {
+    const sched = pay(ALG03, 100000, D), q = { ...ALG03, sched };
+    expect(paid(q)).toBe(paid(ALG03) + 100000);
+    expect(owed(q)).toBe(owed(ALG03) - 100000);
+    expect(sched.find(s => s.label === 'Payment')).toEqual({ due: D, label: 'Payment', amount: 100000, paidAt: D });
+  });
+  it('drops an instalment it covers in full and carries the rest to the next', () => {
+    const first = nextInst(ALG03)!, q = { ...ALG03, sched: pay(ALG03, first.amount + 500, D) };
+    expect(q.sched.filter(s => !s.paidAt)).toHaveLength(ALG03.sched!.filter(s => !s.paidAt).length - 1);
+    expect(owed(q)).toBe(owed(ALG03) - first.amount - 500);
+  });
+  it('refuses more than is left to pay', () => expect(() => pay(ALG03, owed(ALG03) + 1, D)).toThrow());
+  it('starts a schedule for an off-plan property that has none, the rest due on delivery', () => {
+    const p: Property = { ...ALG03, sched: undefined, price: 1000000, delivery: '2027-06-01' };
+    expect(pay(p, 300000, D)).toEqual([{ due: D, label: 'Payment', amount: 300000, paidAt: D }, { due: '2027-06-01', label: 'Rest on delivery', amount: 700000, paidAt: null }]);
+  });
+  it('refuses a delivered property with nothing left to pay', () => expect(() => pay(LIS01, 100, D)).toThrow());
 });

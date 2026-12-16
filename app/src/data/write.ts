@@ -1,5 +1,5 @@
 import { collection, deleteDoc, doc, serverTimestamp, setDoc, updateDoc, writeBatch } from 'firebase/firestore';
-import { DEFAULT_TYPES, todayISO, type Booking, type Doc, type Fx, type Level, type Property, type Tx } from '@keyring/shared';
+import { DEFAULT_TYPES, pay, todayISO, type Booking, type Cur, type Doc, type Fx, type Level, type Property, type Tx } from '@keyring/shared';
 import { httpsCallable } from 'firebase/functions';
 import { sendSignInLinkToEmail } from 'firebase/auth';
 import { auth, db, fns } from '../firebase';
@@ -18,6 +18,10 @@ export async function saveProperty(p: Omit<Property, 'id'> & { id?: string }) {
   return ref.id;
 }
 export const deleteProperty = (id: string) => deleteDoc(doc(db, 'properties', id));
+
+/** Records a payment toward the property's price; see pay() for how it is spread. */
+export const addPayment = (p: Property, amount: number, date: string, cur: Cur) =>
+  updateDoc(doc(db, 'properties', p.id), { sched: pay(p, amount, date, cur), ...stamp() });
 
 export async function markPaid(p: Property, index: number) {
   const sched = (p.sched ?? []).map((s, i) => (i === index ? { ...s, paidAt: todayISO() } : s));

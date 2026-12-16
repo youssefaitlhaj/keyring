@@ -13,6 +13,8 @@ it('words a value update and an instalment paid', () => {
   expect(describeChange('properties', { code: 'LIS-03', value: 23800000 }, { code: 'LIS-03', value: 25000000 }, 'EUR')).toBe('Updated value from €238,000 to €250,000');
   const s = [{ due: '2026-12-20', label: 'Structure complete, 15%', amount: 6300000, paidAt: null }];
   expect(describeChange('properties', { code: 'ALG-03', sched: s }, { code: 'ALG-03', sched: [{ ...s[0], paidAt: '2026-12-07' }] }, 'EUR')).toBe('Marked Structure complete, 15% paid');
+  const pd = [{ due: '2026-12-16', label: 'Payment', amount: 500000, paidAt: '2026-12-16' }, { ...s[0], amount: 5800000 }];
+  expect(describeChange('properties', { code: 'ALG-03', sched: s }, { code: 'ALG-03', sched: pd }, 'EUR')).toBe('Paid €5,000 toward the price');
 });
 it('ignores a person editing their own profile', () =>
   expect(describeChange('members', { name: 'A', roles: ['x'] }, { name: 'B', roles: ['x'] }, 'EUR')).toBeNull());
