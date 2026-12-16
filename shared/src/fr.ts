@@ -753,4 +753,13 @@ export const fr: Record<string, string> = {
   'More actions': 'Plus d’actions',
   '{amount} was due on {date} from {tenant}, {n} days ago': '{amount} était dû le {date} par {tenant}, il y a {n} jours',
   'Mark {amount} as received': 'Marquer {amount} comme reçu',
+  'Purchase price': 'Prix d’achat',
+  'Left to pay': 'Reste à payer',
+  'Rest due on': 'Reste dû le',
+  'Rest to pay': 'Reste à payer',
+  'Pick when the rest is due': 'Indiquez quand le reste est dû',
+  '{v1} paid, {v2} left to pay. Mark payments as made on the property page.': '{v1} payé, {v2} reste à payer. Marquez les paiements sur la page du bien.',
+  'Has a loan': 'Avec un prêt',
+  'Other details': 'Autres informations',
+  'Payments toward the price': 'Paiements du prix',
 };

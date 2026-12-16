@@ -483,3 +483,12 @@ dialog:has(.addsheet){width:100vw;height:100dvh;max-width:none;max-height:none;m
 .view:has(>.phero) .tabs button[aria-selected=true]{background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.08),0 0 0 1px var(--line)}
 .view:has(>.phero) .card{padding:16px}
 }
+/* Pull to refresh in the installed app: a ring that follows the finger and turns teal when letting go reloads */
+.ptr{position:fixed;z-index:50;top:0;left:50%;width:32px;height:32px;margin-left:-16px;border-radius:50%;border:3px solid var(--line2);border-top-color:var(--mute);background:var(--card);box-shadow:var(--pop-shadow);pointer-events:none;
+  transform:translateY(calc(var(--d,0px) * .6 - 40px)) rotate(calc(var(--d,0px) * 3deg));opacity:min(1,calc(var(--d,0px) / 60px))}
+.ptr.go{border-top-color:var(--acc)}
+/* Property form: the rarely needed fields fold under Other details */
+.fields .more-f{border-top:1px solid var(--line);padding-top:12px}
+.fields .more-f summary{cursor:pointer;font-size:14px;font-weight:500;color:var(--ink);min-height:36px;display:flex;align-items:center}
+.fields .more-f[open] summary{margin-bottom:12px}
+.fields output.ctl{display:flex;align-items:center;color:var(--ink);background:var(--raise);border-color:transparent}

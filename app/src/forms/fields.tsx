@@ -7,10 +7,10 @@ export const toCents = (v: FormDataEntryValue | null) => {
 };
 export const units = (c?: number) => (c === undefined || c === null ? '' : String(c / 100));
 
-export const MoneyField = ({ name, label, cur, value, hidden, required }: { name: string; label: string; cur: Cur; value?: number; hidden?: boolean; required?: boolean }) => (
+export const MoneyField = ({ name, label, cur, value, hidden, required, onValue }: { name: string; label: string; cur: Cur; value?: number; hidden?: boolean; required?: boolean; onValue?: (v: string) => void }) => (
   <label hidden={hidden}>{label}
     <span className="ctl affix"><span className="muted">{symbol(cur)}</span>
-      <input name={name} type="text" inputMode="decimal" defaultValue={units(value)} required={required} aria-label={`${label} in ${cur}`} />
+      <input name={name} type="text" inputMode="decimal" defaultValue={units(value)} required={required} aria-label={`${label} in ${cur}`} onInput={onValue && (e => onValue(e.currentTarget.value))} />
     </span>
   </label>
 );

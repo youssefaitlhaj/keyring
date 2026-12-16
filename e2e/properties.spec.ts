@@ -25,6 +25,7 @@ test('owner adds an off-plan property, pays an instalment and books an expense',
   const dlg = page.locator('#dlg');
   await dlg.locator('[name=name]').fill('Marvila Riverside, 2º A');
   await dlg.locator('[name=city]').fill('Lisboa');
+  await page.locator('#dlg summary').click(); // Other details
   await dlg.getByRole('button', { name: 'Type', exact: true }).click();
   await page.locator('.pop:popover-open .opt[data-v=apartment]').click();
   await dlg.getByRole('button', { name: 'Portfolio' }).click();
@@ -95,6 +96,7 @@ test('owner adds a type, gives it to a property, and filters by it', async ({ pa
   await page.goto('/properties/LIS-01');
   await ready(page);
   await page.getByRole('button', { name: 'Edit details' }).click();
+  await page.locator('#dlg summary').click(); // Other details
   await page.locator('#dlg').getByRole('button', { name: 'Type', exact: true }).click();
   await page.locator('.pop:popover-open').getByRole('option', { name: 'Chalet' }).click();
   await page.locator('#dlg').getByRole('button', { name: 'Save changes' }).click();
@@ -160,6 +162,7 @@ test('a workspace from before property types gets the standard list, so properti
   await page.goto('/properties/LIS-01');
   await ready(page);
   await page.getByRole('button', { name: 'Edit details' }).click();
+  await page.locator('#dlg summary').click(); // Other details
   await page.locator('#dlg').getByRole('button', { name: 'Type', exact: true }).click();
   await expect(page.locator('.pop:popover-open').getByRole('option', { name: 'Apartment' })).toBeVisible();
 });
@@ -172,6 +175,7 @@ test('a property can be added with only its current value, the price left empty'
   const dlg = page.locator('#dlg');
   await dlg.locator('[name=name]').fill('Rua do Inherited 3');
   await dlg.locator('[name=city]').fill('Lisboa');
+  await page.locator('#dlg summary').click(); // Other details
   await dlg.getByRole('button', { name: 'Type', exact: true }).click();
   await page.locator('.pop:popover-open .opt[data-v=house]').click();
   await dlg.getByRole('button', { name: 'Portfolio' }).click();
@@ -194,6 +198,7 @@ test('a property needs only a name, can keep its own currency and shows its addr
   await dlg.locator('[name=address]').fill('Derb Sidi Bouloukat 12');
   await dlg.getByRole('button', { name: 'Portfolio' }).click();
   await page.locator('.pop:popover-open .opt', { hasText: 'Lisbon long-term' }).click();
+  await page.locator('#dlg summary').click(); // Other details
   await dlg.getByRole('button', { name: 'Currency' }).click();
   await page.locator('.pop:popover-open .opt[data-v=MAD]').click();
   await expect(dlg.getByLabel('Monthly rent in MAD')).toBeVisible();
@@ -211,10 +216,40 @@ test('changing a property\'s currency converts its amounts and records at today\
   await page.goto('/properties/LIS-01');
   await page.getByRole('button', { name: 'Edit details' }).click();
   const dlg = page.locator('#dlg');
+  await page.locator('#dlg summary').click(); // Other details
   await dlg.getByRole('button', { name: 'Currency' }).click();
   await page.locator('.pop:popover-open .opt[data-v=MAD]').click();
   await expect(dlg.getByLabel("Convert them to MAD at today's rate")).toBeChecked();
   await dlg.getByRole('button', { name: 'Save changes' }).click();
   await expect(page.locator('.dl').last()).toContainText('CurrencyMAD');
   await expect.poll(async () => (await db.doc('properties/LIS-01').get()).get('value')).toBe(Math.round(before.value * fx.rates.MAD));
+});
+
+test('the form shows price, paid and what is left, and loan fields only once there is a loan', async ({ page }) => {
+  await signIn(page, 'owner@example.com');
+  await ready(page);
+  await page.goto('/properties');
+  await page.getByRole('button', { name: 'Add property' }).click();
+  const dlg = page.locator('#dlg');
+  await dlg.locator('[name=name]').fill('Rua Nova 5');
+  await dlg.getByRole('button', { name: 'Portfolio' }).click();
+  await page.locator('.pop:popover-open .opt', { hasText: 'Lisbon long-term' }).click();
+  await expect(dlg.locator('[name=area]')).toBeHidden(); // under Other details
+  await expect(dlg.locator('[name=loan]')).toBeHidden();
+  await dlg.getByLabel('Has a loan').check();
+  await dlg.locator('[name=loan]').fill('100000');
+  await dlg.locator('[name=price]').fill('200000');
+  await dlg.locator('[name=paidSoFar]').fill('150000');
+  await expect(dlg.locator('output')).toHaveText('€50,000');
+  await dlg.getByRole('button', { name: 'Add property' }).click();
+  await expect(dlg.locator('.err')).toHaveText('Pick when the rest is due');
+  await dlg.getByRole('button', { name: 'Rest due on' }).click();
+  await expect(page.locator('.pop:popover-open[aria-label="Rest due on"] :focus')).toBeVisible();
+  for (let i = 0; i < 2; i++) await page.keyboard.press('PageDown');
+  await page.keyboard.press('Enter');
+  await dlg.getByRole('button', { name: 'Add property' }).click();
+  await expect(page).toHaveURL(/\/properties\/LIS-\d+$/);
+  await expect(page.getByRole('heading', { name: 'Payments toward the price' })).toBeVisible();
+  await expect(page.locator('tr', { hasText: 'Rest to pay' })).toContainText('€50,000');
+  await expect(page.locator('.figs')).toContainText('€100k');
 });
