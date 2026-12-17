@@ -264,6 +264,10 @@ test('a payment toward the price can be added from Add transaction and from Edit
   await page.getByRole('button', { name: 'Add expense' }).click();
   const dlg = page.locator('#dlg');
   await dlg.getByRole('button', { name: 'Category' }).click();
+  for (const g of ['out|', 'in|']) { // each group by name, the payment among the expenses
+    const names = await page.locator(`.pop:popover-open .opt[data-v^="${g}"]${g === 'out|' ? ', .pop:popover-open .opt[data-v="pay|"]' : ''}`).evaluateAll(os => os.map(o => o.querySelector('.ol')!.textContent!));
+    expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, 'en')));
+  }
   await page.locator('.pop:popover-open .opt', { hasText: 'Payment toward the price' }).click();
   await dlg.locator('[name=amt]').fill('5000');
   await dlg.getByRole('button', { name: 'Add transaction' }).click();

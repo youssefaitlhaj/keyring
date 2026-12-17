@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { t, fmt, owes, todayISO, type Property } from '@keyring/shared';
+import { t, fmt, todayISO, type Property } from '@keyring/shared';
 import { useStore } from '../data/Store';
 import { addDocument, addPayment, addTx } from '../data/write';
 import { fileProblem } from '../data/files';
@@ -8,9 +8,8 @@ import { Dropdown } from '../ui/Dropdown';
 import { DatePicker } from '../ui/DatePicker';
 import { FileField } from '../ui/FileField';
 import { toast } from '../ui/Toast';
-import { MoneyField, catOpts, toCents } from './fields';
+import { MoneyField, PAY, catOpts, toCents } from './fields';
 
-const PAY = 'pay|';
 const defCat = (p?: Property) => (p?.stage === 'plan' ? 'out|Notary and registry' : p?.stage === 'reno' ? 'out|Renovation' : 'out|Repairs'); // i18n-skip: values
 
 /** Income or expense on any property and stage, with an optional receipt. */
@@ -37,7 +36,7 @@ export function TxForm({ props, initial }: { props: Property[]; initial?: string
       toast(t('{v1} of {v2} added to {code}', { v1: type === 'in' ? 'Income' : 'Expense', v2: fmt(amount, cur), code: p.code }));
     }}>
       <label className="full">{t('Property')}<Dropdown required label={t('Property')} value={p.id} onChange={v => { setPid(v); setCat(defCat(props.find(x => x.id === v))); }} options={props.map(x => ({ v: x.id, l: `${x.code} ${x.name}` }))} /></label>
-      <label>{t('Category')}<Dropdown label={t('Category')} value={cat} onChange={setCat} options={owes(p) ? [{ v: PAY, l: t('Payment toward the price'), g: t('Purchase') }, ...catOpts] : catOpts} required /></label>
+      <label>{t('Category')}<Dropdown label={t('Category')} value={cat} onChange={setCat} options={catOpts()} required /></label>
       <MoneyField name="amt" label={t('Amount')} cur={cur} required />
       <label>{t('Date')}<DatePicker label={t('Date')} value={date} onChange={setDate} required /></label>
       <label>{t('Note')}<input className="ctl" name="note" maxLength={120} placeholder={t('Optional')} /></label>

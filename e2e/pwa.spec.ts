@@ -103,7 +103,8 @@ test('on a phone, the + records a payment toward the price, and what is left goe
   await ready(page);
   await page.locator('.tabbar').getByRole('button', { name: 'Add transaction' }).click();
   const sheet = page.locator('#dlg .addsheet');
-  await sheet.getByRole('button', { name: 'Payment', exact: true }).click();
+  await sheet.getByRole('button', { name: 'Payment toward the price' }).click(); // the chip among the expenses
+  await expect(sheet.getByRole('button', { name: 'Payment', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await sheet.getByRole('button', { name: 'Property' }).click();
   await page.locator('.pop:popover-open .opt', { hasText: 'ALG-03' }).click();
   await expect(sheet.locator('.left')).toContainText('left to pay');
