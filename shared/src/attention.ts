@@ -15,7 +15,8 @@ export const attention = (props: Property[], txs: Tx[], docs: Doc[], today: stri
     const n = nextInst(p);
     if (n) {
       const d = days(today, n.due);
-      if (d <= 90) push('landmark', d < 0 ? t('Payment to the developer {v1} days late', { v1: -d }) : t('Payment to the developer in {d} days', { d }), `${fmt(n.amount, c)}, ${t(n.label)}`, d < 0 ? 0 : 1);
+      if (d <= 90) push('landmark', p.stage === 'plan' ? (d < 0 ? t('Payment to the developer {v1} days late', { v1: -d }) : t('Payment to the developer in {d} days', { d }))
+        : d < 0 ? t('Payment toward the price {v1} days late', { v1: -d }) : t('Payment toward the price in {d} days', { d }), `${fmt(n.amount, c)}, ${t(n.label)}`, d < 0 ? 0 : 1);
     }
     if (p.stage === 'ready' && p.letting === 'none')
       push('door-open', t('Vacant for {v1} days', { v1: days(p.vacantSince || today, today) }), p.rent ? t('Listed at {v1} a month while fixed costs keep running', { v1: fmt(p.rent, c) }) : t('Fixed costs keep running'), 1);

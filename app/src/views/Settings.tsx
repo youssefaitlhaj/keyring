@@ -18,7 +18,7 @@ import { alertState, deviceId, disableAlerts, enableAlerts, type AlertState } fr
 
 const NOTIF = [['checkin', t('Guest check-ins'), t('The day before and the morning of each check-in')], ['rent', t('Rent not received'), t('The day after rent is due and nothing has arrived')],
   ['docs', t('Documents about to expire'), t('60, 30 and 7 days before insurance, licences or certificates run out')],
-  ['pay', t('Payments to developers'), t('Each day of the week before an instalment is due')], ['week', t('Weekly summary'), t('Every Monday: how many things need attention')]] as const;
+  ['pay', t('Purchase payments'), t('Each day of the week before an instalment is due')], ['week', t('Weekly summary'), t('Every Monday: how many things need attention')]] as const;
 const THEMES: [Theme, typeof Sun, string][] = [['light', Sun, t('Light')], ['dark', Moon, t('Dark')], ['system', Monitor, t('System')]];
 const Row = ({ t, d, children }: { t: string; d: ReactNode; children: ReactNode }) => <section className="srow"><div><h2>{t}</h2><p>{d}</p></div><div className="card">{children}</div></section>;
 const Mini = ({ k }: { k: string }) => <span className="mini" style={{ colorScheme: k }}><i /><b /><b /><b /><u /></span>;

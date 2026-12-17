@@ -24,7 +24,7 @@ export function pay(p: Property, amount: number, date: string, cur: Cur = p.curr
   const at = due.findIndex(s => !s.paidAt), line = { due: date, label: 'Payment', amount, paidAt: date }; // i18n-skip: stored
   return at < 0 ? [...due, line] : [...due.slice(0, at), line, ...due.slice(at)];
 }
-/** Market value minus loan minus what is still owed to the developer. */
+/** Market value minus loan minus what is still to pay on the price. */
 export const worth = (p: Property) => p.value - p.loan - owed(p);
 
 /** Income, expenses and net; optionally only dates starting with a 'YYYY-MM' or 'YYYY' prefix. */

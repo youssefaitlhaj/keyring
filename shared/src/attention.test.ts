@@ -17,3 +17,7 @@ it('lists a document expiring within 60 days, but not leases', () => {
 it('ignores developer payments more than 90 days out', () => expect(titles.some(t => t.startsWith('POR-03'))).toBe(false));
 it('puts urgent items first', () => expect(a[0].weight).toBe(0));
 it('only covers the properties passed in', () => expect(attention([PROPS[0]], TXS, DOCS, TODAY, cur).every(x => x.propId === 'LIS-01')).toBe(true));
+it('words a payment on a delivered property as toward the price', () => {
+  const p = { ...PROPS[0], code: 'LIS-09', id: 'LIS-09', sched: [{ due: '2026-12-20', label: 'Rest to pay', amount: 500000, paidAt: null }] };
+  expect(attention([p], [], [], TODAY, cur).map(x => x.title)).toContain('Payment toward the price in 13 days');
+});

@@ -23,13 +23,13 @@ export default function Worth() {
   const raw = (id: string) => s.props.find(p => p.id === id)!;
   return (
     <View>
-      <Head title={t('Net worth')} sub={t('What your {length} properties are worth today, minus loans and what you still owe developers', { length: ps.length })}><Scope /></Head>
+      <Head title={t('Net worth')} sub={t('What your {length} properties are worth today, minus loans and what is still to pay on purchases', { length: ps.length })}><Scope /></Head>
       <FxNote scope={sc} />
       <div className="stats">
         <Stat k={t('Net worth')} v={short(nw, cur)} d={t('{v1} of market value is yours', { v1: pct(nw / (v || 1)) })} />
         <Stat k={t('Market value')} v={short(v, cur)} d={t('{v1} vs {v2} paid or contracted', { v1: signed(v - cost, cur), v2: short(cost, cur) })} />
         <Stat k={t('Loans')} v={short(l, cur)} d={t('{n} mortgages', { n: ps.filter(p => p.loan).length })} />
-        <Stat k={t('Still due to developers')} v={short(o, cur)} d={t('{length} not delivered yet', { length: ps.filter(p => owed(p) > 0).length })} />
+        <Stat k={t('Still to pay on purchases')} v={short(o, cur)} d={t('On {length} properties', { length: ps.filter(p => owed(p) > 0).length })} />
       </div>
       <div className="g2">
         <section className="card">
@@ -43,7 +43,7 @@ export default function Worth() {
               </div>
             </div>
           ))}</div>
-          <div className="legend"><span><i style={{ background: 'var(--acc)' }} />{t('Yours')}</span><span><i style={{ background: 'var(--bar2)' }} />{t('Loan')}</span><span><i className="owi" />{t('Still due to the developer')}</span></div>
+          <div className="legend"><span><i style={{ background: 'var(--acc)' }} />{t('Yours')}</span><span><i style={{ background: 'var(--bar2)' }} />{t('Loan')}</span><span><i className="owi" />{t('Still to pay on the price')}</span></div>
         </section>
         <section className="card">
           <div className="ch"><h2>{t('By stage')}</h2><span className="sub">{t('Net worth')}</span></div>

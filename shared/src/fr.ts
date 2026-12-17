@@ -769,4 +769,12 @@ export const fr: Record<string, string> = {
   'Payment saved': 'Paiement enregistré',
   'Toward the price, {v1} left to pay': 'Sur le prix, {v1} reste à payer',
   'Save payment of {amount}': 'Enregistrer le paiement de {amount}',
+  '{length} dated items across {length2} properties: rent, loan payments, guest stays, lease ends, expiring documents and purchase payments': '{length} échéances sur {length2} biens : loyers, mensualités de prêt, séjours, fins de bail, documents qui expirent et paiements d’achat',
+  'What your {length} properties are worth today, minus loans and what is still to pay on purchases': 'Ce que valent vos {length} biens aujourd’hui, moins les prêts et ce qui reste à payer sur les achats',
+  'Still to pay on purchases': 'Reste à payer sur les achats',
+  'On {length} properties': 'Sur {length} biens',
+  'Still to pay on the price': 'Reste à payer sur le prix',
+  'Payment toward the price {v1} days late': 'Paiement du prix en retard de {v1} jours',
+  'Payment toward the price in {d} days': 'Paiement du prix dans {d} jours',
+  '{amount} toward the price of {code}': '{amount} pour le prix de {code}',
 };

@@ -32,7 +32,7 @@ export default function CalendarView() {
   const picked = by[sel] ?? [];
   return (
     <View>
-      <Head title={monthTitle(ym.m, ym.y)} sub={t('{length} dated items across {length2} properties: rent, loan payments, guest stays, lease ends, expiring documents and payments to developers', { length: E.length, length2: ps.length })}>
+      <Head title={monthTitle(ym.m, ym.y)} sub={t('{length} dated items across {length2} properties: rent, loan payments, guest stays, lease ends, expiring documents and purchase payments', { length: E.length, length2: ps.length })}>
         <Scope />
         <div className="ympick">
           <Dropdown label={t('Month')} value={String(ym.m)} onChange={v => pick(ym.y, +v)} options={MFULL.map((n, i) => ({ v: String(i), l: n[0].toUpperCase() + n.slice(1) }))} />

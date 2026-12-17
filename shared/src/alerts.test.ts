@@ -60,3 +60,8 @@ it('French alerts after setLang("fr")', () => {
   expect(a[0].title).toBe('Arrivée de Ana Costa demain');
   expect(a[1].body).toBe('25 000 € au promoteur pour LIS-02');
 });
+
+it('words a payment on a delivered property as toward the price, not to a developer', () => {
+  const p = prop('LIS-05', 'lis', { sched: [{ due: '2026-12-10', label: 'Rest to pay', amount: 500000, paidAt: null }] });
+  expect(alertsFor({ ...base, props: [p] })[0].body).toBe('€5,000 toward the price of LIS-05');
+});
