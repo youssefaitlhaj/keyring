@@ -253,3 +253,28 @@ test('the form shows price, paid and what is left, and loan fields only once the
   await expect(page.locator('tr', { hasText: 'Rest to pay' })).toContainText('€50,000');
   await expect(page.locator('.figs')).toContainText('€100k');
 });
+
+test('a payment toward the price can be added from Add transaction and from Edit details', async ({ page }) => {
+  await signIn(page, 'owner@example.com');
+  await ready(page);
+  await page.goto('/properties/ALG-03');
+  await ready(page);
+  const left = () => page.locator('.figs .stat', { hasText: 'Net worth' }).innerText();
+  const before = await left();
+  await page.getByRole('button', { name: 'Add expense' }).click();
+  const dlg = page.locator('#dlg');
+  await dlg.getByRole('button', { name: 'Category' }).click();
+  await page.locator('.pop:popover-open .opt', { hasText: 'Payment toward the price' }).click();
+  await dlg.locator('[name=amt]').fill('5000');
+  await dlg.getByRole('button', { name: 'Add transaction' }).click();
+  await expect(page.locator('#toast')).toHaveText('€5,000 toward the price of ALG-03');
+  await expect(page.locator('tr', { hasText: 'Payment' }).first()).toContainText('€5,000');
+  await expect.poll(left).not.toBe(before);
+
+  await page.getByRole('button', { name: 'Edit details' }).click();
+  await expect(dlg).toContainText('left to pay');
+  await dlg.locator('[name=payNow]').fill('1000');
+  await dlg.getByRole('button', { name: 'Save changes' }).click();
+  await expect(dlg).toBeHidden();
+  await expect(page.locator('tr', { hasText: '€1,000' })).toContainText('Payment');
+});

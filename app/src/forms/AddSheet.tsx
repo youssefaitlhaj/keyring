@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Camera, Check, Delete, X } from 'lucide-react';
-import { t, fdate, fmt, locale, owed, todayISO, type Property } from '@keyring/shared';
+import { t, fdate, fmt, locale, owed, owes, todayISO, type Property } from '@keyring/shared';
 import { useStore } from '../data/Store';
 import { addPayment, addTx } from '../data/write';
 import { fileProblem } from '../data/files';
@@ -10,8 +10,6 @@ import { DatePicker } from '../ui/DatePicker';
 import { CATS } from './fields';
 
 const RENT = 'Rent'; // i18n-skip: a stored value
-/** Something of the price is still to pay: a schedule with an open line, or an off-plan property with none yet. */
-const owes = (p: Property) => owed(p) > 0 || (p.stage === 'plan' && !p.sched?.length && p.price > 0);
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'del'];
 const defCat = (p?: Property) => (p?.stage === 'plan' ? 'Notary and registry' : p?.stage === 'reno' ? 'Renovation' : 'Repairs'); // i18n-skip: values
 

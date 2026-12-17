@@ -761,7 +761,6 @@ export const fr: Record<string, string> = {
   'Has a loan': 'Avec un prêt',
   'Other details': 'Autres informations',
   'Payments toward the price': 'Paiements du prix',
-  '{v1} paid, {v2} left to pay. Add a payment with the + button or on the property page.': '{v1} payé, {v2} reste à payer. Ajoutez un paiement avec le bouton + ou sur la page du bien.',
   'Nothing is left to pay on {code}': 'Il ne reste rien à payer sur {code}',
   'Only {v1} is left to pay': 'Il ne reste que {v1} à payer',
   'Add payment': 'Ajouter un paiement',
@@ -777,4 +776,7 @@ export const fr: Record<string, string> = {
   'Payment toward the price {v1} days late': 'Paiement du prix en retard de {v1} jours',
   'Payment toward the price in {d} days': 'Paiement du prix dans {d} jours',
   '{amount} toward the price of {code}': '{amount} pour le prix de {code}',
+  '{v1} paid, {v2} left to pay': '{v1} payé, {v2} reste à payer',
+  'Add a payment made today': 'Ajouter un paiement fait aujourd’hui',
+  'Payment toward the price': 'Paiement du prix',
 };

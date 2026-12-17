@@ -11,6 +11,8 @@ const sum = (a: Instalment[]) => a.reduce((x, s) => x + s.amount, 0);
 export const paid = (p: Property) => sum((p.sched ?? []).filter(s => s.paidAt));
 export const owed = (p: Property) => sum((p.sched ?? []).filter(s => !s.paidAt));
 export const nextInst = (p: Property) => (p.sched ?? []).find(s => !s.paidAt);
+/** Something of the price is still to pay: a schedule with an open line, or an off-plan property with none yet. */
+export const owes = (p: Property) => owed(p) > 0 || (p.stage === 'plan' && !p.sched?.length && p.price > 0);
 /** The schedule after paying `amount` toward the price on `date`: a paid line, taken off the instalments still due, earliest first.
  *  An off-plan property without a schedule owes its whole price, due on delivery. */
 export function pay(p: Property, amount: number, date: string, cur: Cur = p.currency ?? 'EUR'): Instalment[] {

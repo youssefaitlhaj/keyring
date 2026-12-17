@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { fmt, owed, paid, t, todayISO, type Letting, type Property, type Stage, prefixOf } from '@keyring/shared';
+import { fmt, owed, paid, pay, t, todayISO, type Letting, type Property, type Stage, prefixOf } from '@keyring/shared';
 import { useStore } from '../data/Store';
 import { changeCurrency, saveProperty } from '../data/write';
 import { DForm, errorText } from '../ui/Dialog';
@@ -31,7 +31,7 @@ export function PropertyForm({ p }: { p?: Property }) {
     <DForm title={p ? t('Edit property') : t('Add property')} submit={p ? t('Save changes') : t('Add property')} onSubmit={async f => {
       const s = (k: string) => String(f.get(k) ?? '').trim(), name = s('name');
       if (!name) return t('Enter a name');
-      const money = Object.fromEntries(['rent', 'adr', 'price', 'value', 'loan', 'loanPay', 'worksBudget', 'paidSoFar', 'deposit'].map(k => [k, toCents(f.get(k))]));
+      const money = Object.fromEntries(['rent', 'adr', 'price', 'value', 'loan', 'loanPay', 'worksBudget', 'paidSoFar', 'deposit', 'payNow'].map(k => [k, toCents(f.get(k))]));
       if (Object.values(money).some(v => !(v >= 0))) return t('Amounts must be numbers, zero or more');
       const rentDay = s('rentDay') ? Number(s('rentDay')) : 1, rate = s('rate') ? Number(s('rate').replace(',', '.')) : 0, area = s('area') ? Number(s('area')) : undefined;
       if (!Number.isInteger(rentDay) || rentDay < 1 || rentDay > 28) return t('Rent due day is between 1 and 28');
@@ -44,6 +44,7 @@ export function PropertyForm({ p }: { p?: Property }) {
       let sched = p?.sched;
       // i18n-skip-next: stored in English, shown through t() like every other stored label
       if (!sched && (plan || paidC < money.price)) sched = [{ due: today, label: 'Paid so far', amount: paidC, paidAt: today }, { due: plan ? delivery : restDue, label: plan ? 'Rest on delivery' : 'Rest to pay', amount: money.price - paidC, paidAt: null }].filter(x => x.amount > 0 && x.due);
+      if (money.payNow) try { sched = pay({ ...p!, sched }, money.payNow, today, cur); } catch (e) { return errorText(e); }
       if (p?.stage === 'plan' && !plan && sched?.some(x => !x.paidAt)) sched = sched.map(x => (x.paidAt ? x : { ...x, paidAt: today })); // delivered means the developer is paid
       // Next free number after the highest, so a deleted property never gives its code to a new one
       const pre = prefixOf(portfolios.find(x => x.id === pf)!.name), n = Math.max(0, ...props.filter(x => x.code.startsWith(pre + '-')).map(x => parseInt(x.code.slice(pre.length + 1)) || 0));
@@ -73,7 +74,10 @@ export function PropertyForm({ p }: { p?: Property }) {
       <MoneyField name="rent" label={letting === 'none' ? t('Asking rent a month') : t('Monthly rent')} cur={cur} value={p?.rent} hidden={letting === 'holiday'} />
       <MoneyField name="adr" label={t('Nightly rate')} cur={cur} value={p?.adr} hidden={letting !== 'holiday'} />
       <MoneyField name="price" label={t('Purchase price')} cur={cur} value={p?.price} onValue={setPriceIn} />
-      {p?.sched ? <p>{t('{v1} paid, {v2} left to pay. Add a payment with the + button or on the property page.', { v1: fmt(paid(p), cur), v2: fmt(owed(p), cur) })}</p> : <>
+      {p?.sched ? <>
+        <p>{t('{v1} paid, {v2} left to pay', { v1: fmt(paid(p), cur), v2: fmt(owed(p), cur) })}</p>
+        {owed(p) > 0 && <MoneyField name="payNow" label={t('Add a payment made today')} cur={cur} />}
+      </> : <>
         <MoneyField name="paidSoFar" label={t('Paid so far')} cur={cur} onValue={setPaidIn} />
         <label>{t('Left to pay')}<output className="ctl" aria-live="polite">{left >= 0 ? fmt(left, cur) : '—'}</output></label>
         {!plan && left > 0 && <label>{t('Rest due on')}<DatePicker label={t('Rest due on')} value={restDue} onChange={setRestDue} /></label>}
