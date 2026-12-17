@@ -1,10 +1,7 @@
-import { locale, t, symbol, type Cur } from '@keyring/shared';
+import { cents, locale, t, symbol, type Cur } from '@keyring/shared';
 
 /** Amount typed in whole or decimal units ("1350", "1 350,50") to cents; NaN when it isn't a number. */
-export const toCents = (v: FormDataEntryValue | null) => {
-  const s = String(v ?? '').replace(/\s/g, '').replace(',', '.');
-  return s === '' ? 0 : /^-?\d+(\.\d{0,2})?$/.test(s) ? Math.round(parseFloat(s) * 100) : NaN;
-};
+export const toCents = (v: FormDataEntryValue | null) => cents(v); // "60,000" and "60 000" too
 export const units = (c?: number) => (c === undefined || c === null ? '' : String(c / 100));
 
 export const MoneyField = ({ name, label, cur, value, hidden, required, onValue }: { name: string; label: string; cur: Cur; value?: number; hidden?: boolean; required?: boolean; onValue?: (v: string) => void }) => (

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { fmt, signed, short, convert, sumConverted } from './money';
+import { fmt, signed, short, convert, sumConverted, cents } from './money';
 import type { Fx } from './types';
 
 const fx: Fx = { base: 'EUR', date: '2026-12-07', rates: { EUR: 1, USD: 1.05 } };
@@ -42,4 +42,13 @@ describe('sumConverted', () => {
   it('adds a single currency without rates', () =>
     expect(sumConverted([{ cents: 100, cur: 'EUR' }, { cents: 50, cur: 'EUR' }], 'EUR', null))
       .toEqual({ cents: 150, missing: [], noRates: false }));
+});
+
+describe('reading a typed amount into cents', () => {
+  it.each([
+    ['60000', 6000000], ['60 000', 6000000], ['60,000', 6000000], ['60.000', 6000000], ['1,234,567.89', 123456789], ['1.234.567,89', 123456789],
+    ['12.5', 1250], ['12,5', 1250], ['12,50', 1250], ['0', 0], ['', 0], ["60'000", 6000000],
+  ])('%s is %i cents', (s, c) => expect(cents(s)).toBe(c));
+  it('takes three digits after one mark as thousands', () => expect(cents('12.505')).toBe(1250500));
+  it.each(['abc', '12.345.6', '1,2,3', '-5', '1.234,5,6'])('%s is not an amount', s => expect(cents(s)).toBeNaN());
 });

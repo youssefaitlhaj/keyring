@@ -269,7 +269,11 @@ test('a payment toward the price can be added from Add transaction and from Edit
     expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, 'en')));
   }
   await page.locator('.pop:popover-open .opt', { hasText: 'Payment toward the price' }).click();
-  await dlg.locator('[name=amt]').fill('5000');
+  await dlg.locator('[name=amt]').fill('99,000,000');
+  await dlg.getByRole('button', { name: 'Add transaction' }).click();
+  await expect(dlg.locator('.err')).toContainText('is left to pay');
+  await expect(dlg.locator('.err')).toBeInViewport(); // under the receipt box, it is brought into view
+  await dlg.locator('[name=amt]').fill('5,000'); // with a thousands separator
   await dlg.getByRole('button', { name: 'Add transaction' }).click();
   await expect(page.locator('#toast')).toHaveText('€5,000 toward the price of ALG-03');
   await expect(page.locator('tr', { hasText: 'Payment' }).first()).toContainText('€5,000');

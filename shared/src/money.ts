@@ -46,3 +46,23 @@ export const sumConverted = (items: { cents: number; cur: Cur }[], to: Cur, fx: 
   }
   return { cents: Math.round(cents), missing: [...missing], noRates: !fx && missing.size > 0 };
 };
+
+/** A typed amount in cents, or NaN. Spaces and thousands separators are fine ("60 000", "60,000", "1.234,56");
+ *  a single mark followed by one or two digits is the decimal one. */
+export function cents(v: unknown): number {
+  const s = String(v ?? '').replace(/[\s']/g, '');
+  if (s === '') return 0;
+  const whole = (x: string, sep: string) => new RegExp(`^\\d{1,3}(\\${sep}\\d{3})*$`).test(x) || /^\d+$/.test(x);
+  let int: string, dec = '';
+  if (/^\d{1,3}([.,])\d{3}(\1\d{3})*$/.test(s)) int = s.replace(/[.,]/g, ''); // 60,000 or 60.000
+  else if (s.includes(',') && s.includes('.')) {
+    const at = Math.max(s.lastIndexOf(','), s.lastIndexOf('.')), sep = s[at] === ',' ? '.' : ',';
+    if (!whole(s.slice(0, at), sep) || !/^\d{1,2}$/.test(s.slice(at + 1))) return NaN;
+    int = s.slice(0, at).split(sep).join(''); dec = s.slice(at + 1);
+  } else {
+    const m = /^(\d+)(?:[.,](\d{0,2}))?$/.exec(s);
+    if (!m) return NaN;
+    int = m[1]; dec = m[2] ?? '';
+  }
+  return Number(int) * 100 + Number(dec.padEnd(2, '0'));
+}

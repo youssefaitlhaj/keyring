@@ -51,9 +51,12 @@ export function DForm({ title, submit, danger, onSubmit, children }: {
   title: string; submit: string; danger?: boolean; children: ReactNode;
   onSubmit: (f: FormData, form: HTMLFormElement) => string | void | Promise<string | void>;
 }) {
-  const { close } = useDialog(), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
+  const { close } = useDialog(), [err, setErr] = useState(''), [busy, setBusy] = useState(false), errAt = useRef<HTMLParagraphElement>(null);
+  // The message sits under the last field: bring it into view, or a long form seems to do nothing.
+  useEffect(() => { if (err) errAt.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, [err]);
   const go = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    setErr('');
     if (markMissing(e.currentTarget)) return setErr(REQUIRED);
     setBusy(true);
     try {
@@ -69,7 +72,7 @@ export function DForm({ title, submit, danger, onSubmit, children }: {
   return (
     <form className="dform" onSubmit={go} onInput={clearMark} onChange={clearMark} noValidate>
       <header><h2>{title}</h2><button type="button" className="ib" onClick={close} aria-label={t('Close')}><X /></button></header>
-      <div className="fields">{children}<p className="err" role="alert">{err}</p></div>
+      <div className="fields">{children}<p className="err" role="alert" ref={errAt}>{err}</p></div>
       <footer>
         <button type="button" className="btn ghost" onClick={close}>{t('Cancel')}</button>
         <button className={`btn ${danger ? 'danger' : 'pri'}`} disabled={busy}>{submit}</button>
