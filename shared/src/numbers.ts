@@ -26,6 +26,25 @@ export function pay(p: Property, amount: number, date: string, cur: Cur = p.curr
   const at = due.findIndex(s => !s.paidAt), line = { due: date, label: 'Payment', amount, paidAt: date }; // i18n-skip: stored
   return at < 0 ? [...due, line] : [...due.slice(0, at), line, ...due.slice(at)];
 }
+/** A line that records money paid (from pay() or the form's "Paid so far"), as opposed to a milestone of the contract. */
+const PAYMENT = ['Payment', 'Paid so far']; // i18n-skip: stored labels
+/** The schedule without paid line i. A payment goes and its amount is due again on the next open line;
+ *  a milestone marked paid is simply due again. */
+export function unpay(p: Property, i: number): Instalment[] {
+  const s = p.sched ?? [], x = s[i];
+  if (!x?.paidAt) return s;
+  if (!PAYMENT.includes(x.label)) return s.map((y, j) => (j === i ? { ...y, paidAt: null } : y));
+  const rest = s.filter((_, j) => j !== i), at = rest.findIndex(y => !y.paidAt);
+  if (at >= 0) return rest.map((y, j) => (j === at ? { ...y, amount: y.amount + x.amount } : y));
+  // i18n-skip-next: stored in English, shown through t()
+  return [...rest, { due: p.delivery || x.due, label: p.stage === 'plan' ? 'Rest on delivery' : 'Rest to pay', amount: x.amount, paidAt: null }];
+}
+/** Paid line i, changed to `amount` paid on `date`. The same amount only moves the date; another one is spread like pay(). */
+export function repay(p: Property, i: number, amount: number, date: string, cur?: Cur): Instalment[] {
+  const s = p.sched ?? [], x = s[i];
+  if (x?.paidAt && amount === x.amount) return s.map((y, j) => (j === i ? { ...y, paidAt: date, due: PAYMENT.includes(y.label) ? date : y.due } : y));
+  return pay({ ...p, sched: unpay(p, i) }, amount, date, cur);
+}
 /** Market value minus loan minus what is still to pay on the price. */
 export const worth = (p: Property) => p.value - p.loan - owed(p);
 

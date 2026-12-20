@@ -16,6 +16,11 @@ it('words a value update and an instalment paid', () => {
   const pd = [{ due: '2026-12-16', label: 'Payment', amount: 500000, paidAt: '2026-12-16' }, { ...s[0], amount: 5800000 }];
   expect(describeChange('properties', { code: 'ALG-03', sched: s }, { code: 'ALG-03', sched: pd }, 'EUR')).toBe('Paid €5,000 toward the price');
 });
+it('says when a payment toward the price is changed or deleted', () => {
+  const s = [{ due: '2026-12-16', label: 'Payment', amount: 500000, paidAt: '2026-12-16' }, { due: '2026-12-20', label: 'Structure complete, 15%', amount: 5800000, paidAt: null }];
+  expect(describeChange('properties', { code: 'ALG-03', sched: s }, { code: 'ALG-03', sched: [{ ...s[1], amount: 6300000 }] }, 'EUR')).toBe('Changed what is paid toward the price from €5,000 to €0');
+  expect(describeChange('properties', { code: 'ALG-03', sched: s }, { code: 'ALG-03', sched: [{ ...s[0], due: '2026-12-15', paidAt: '2026-12-15' }, s[1]] }, 'EUR')).toBe('Changed the date of a payment toward the price');
+});
 it('ignores a person editing their own profile', () =>
   expect(describeChange('members', { name: 'A', roles: ['x'] }, { name: 'B', roles: ['x'] }, 'EUR')).toBeNull());
 it('skips records written by the seed script', () =>

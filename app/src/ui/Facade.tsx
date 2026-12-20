@@ -1,4 +1,6 @@
+import { useEffect, useState } from 'react';
 import { paid, t, type Property } from '@keyring/shared';
+import { blob } from '../data/files';
 
 const hash = (s: string) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
 
@@ -40,3 +42,23 @@ export function facadeSvg(p: Property, lit = 0) {
 // The SVG is built only from numbers and fixed words, never from user text, so it is safe to inject.
 export const Facade = ({ p, lit }: { p: Property; lit?: number }) =>
   <svg viewBox="0 0 280 128" preserveAspectRatio="xMidYMax meet" aria-hidden="true" dangerouslySetInnerHTML={{ __html: facadeSvg(p, lit) }} />;
+
+// Object URLs by storage path, so a list showing many pictures fetches each once.
+const urls = new Map<string, Promise<string>>();
+/** A stored picture as an address the page can show; '' while it loads or when it can't be read. */
+export function usePhoto(path?: string) {
+  const [url, setUrl] = useState('');
+  useEffect(() => {
+    if (!path) return setUrl('');
+    if (!urls.has(path)) urls.set(path, blob(path).then(b => URL.createObjectURL(b)).catch(() => { urls.delete(path); return ''; }));
+    let live = true;
+    urls.get(path)!.then(u => live && setUrl(u));
+    return () => { live = false; };
+  }, [path]);
+  return url;
+}
+/** The property's picture when it has one, else its drawing. */
+export function PropPicture({ p, lit }: { p: Property; lit?: number }) {
+  const url = usePhoto(p.photo);
+  return p.photo ? (url ? <img className="photo" src={url} alt="" /> : <span className="photo" />) : <Facade p={p} lit={lit} />;
+}

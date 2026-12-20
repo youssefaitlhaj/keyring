@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { Trash2 } from 'lucide-react';
+import { Pencil, Trash2 } from 'lucide-react';
 import { t, fdate, fmt, type Tx } from '@keyring/shared';
 import { useStore } from '../data/Store';
 import { deleteTx } from '../data/write';
 import { DForm, useDialog } from '../ui/Dialog';
 import { Tag } from '../ui/bits';
 import { toast } from '../ui/Toast';
+import { TxForm } from '../forms/TxForm';
 
 /** Newest first, 40 at a time. Each amount in its own property's currency. */
 export function Ledger({ txs, showProp }: { txs: Tx[]; showProp: boolean }) {
@@ -32,7 +33,10 @@ export function Ledger({ txs, showProp }: { txs: Tx[]; showProp: boolean }) {
               <td>{t(x.cat)}</td>
               <td className="sec">{x.note}{who && <span className="muted"> · {who}</span>}</td>
               <td className={`r ${x.type === 'in' ? 'up' : ''}`}>{x.type === 'in' ? '+' : '−'}{fmt(x.amount, curFor(x))}</td>
-              <td className="r">{level(x.pf) === 3 && <button className="ib" onClick={() => del(x)} aria-label={t('Delete transaction')}><Trash2 /></button>}</td>
+              <td className="r nw">
+                {level(x.pf) >= 2 && props.some(p => p.id === x.propId) && <button className="ib" onClick={() => open(<TxForm props={props.filter(p => p.id === x.propId)} tx={x} />, { page: true })} aria-label={t('Edit transaction')}><Pencil /></button>}
+                {level(x.pf) === 3 && <button className="ib" onClick={() => del(x)} aria-label={t('Delete transaction')}><Trash2 /></button>}
+              </td>
             </tr>
           );
         })}</tbody>

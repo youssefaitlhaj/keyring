@@ -26,9 +26,8 @@ test('display currency converts the totals', async ({ page }) => {
   await page.locator('.pop:popover-open .opt[data-v=USD]').click();
   await page.getByRole('button', { name: 'Save profile' }).click();
   await expect(page.locator('#toast')).toHaveText('Profile saved');
-  await page.goto('/');
-  await expect(page.locator('.fxnote')).toContainText('Converted to USD');
-  await expect(page.getByRole('link', { name: /Net worth US\$/ })).toBeVisible();
+  await page.goto('/worth');
+  await expect(page.locator('.stats .stat', { hasText: 'Net worth' })).toContainText('US$');
 });
 
 test('dark theme persists across a reload', async ({ page }) => {
@@ -132,4 +131,54 @@ test('Settings shows alerts off for this device once the server has removed it',
   await page.reload();
   await expect(page.getByRole('button', { name: 'Turn on alerts' })).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('kr-device'))).toBeNull();
+});
+
+test('categories: the list stays short, a rename moves its transactions, a removal moves them elsewhere', async ({ page }) => {
+  const count = async (cat: string) => (await db.collection('transactions').where('type', '==', 'out').where('cat', '==', cat).get()).size;
+  const repairs = await count('Repairs'), other = await count('Other expense');
+  expect(repairs).toBeGreaterThan(0);
+  await signIn(page, 'owner@example.com');
+  await ready(page);
+  await page.goto('/settings');
+  const card = page.locator('section', { has: page.getByRole('heading', { name: 'Transaction categories' }) });
+  await expect(card.locator('.sli')).toHaveCount(6);
+  await card.getByRole('button', { name: 'Show all 15' }).click();
+  await expect(card.locator('.sli')).toHaveCount(15);
+  await card.getByRole('button', { name: 'Show fewer' }).click();
+  await expect(card.locator('.sli')).toHaveCount(6);
+  // The ones the app reads by name stay as they are
+  await expect(card.getByRole('button', { name: 'Rename Renovation' })).toHaveCount(0); // not among the first six
+  await card.getByRole('searchbox').fill('reno');
+  await expect(card.getByRole('button', { name: 'Rename Renovation' })).toHaveAttribute('aria-disabled', 'true');
+
+  await card.getByRole('searchbox').fill('repa');
+  await expect(card.locator('.sli')).toHaveCount(1);
+  await card.getByRole('button', { name: 'Rename Repairs' }).click();
+  await page.locator('#dlg [name=name]').fill('Maintenance');
+  await page.locator('#dlg').getByRole('button', { name: 'Save' }).click();
+  await expect(page.locator('#toast')).toHaveText('Renamed to Maintenance');
+  expect(await count('Repairs')).toBe(0);
+  expect(await count('Maintenance')).toBe(repairs);
+  await expect.poll(async () => (await db.collection('activity').where('text', '==', `Renamed the category Repairs to Maintenance, moving ${repairs} transactions`).get()).size).toBe(1);
+
+  await card.getByRole('searchbox').fill('main');
+  await card.getByRole('button', { name: 'Remove Maintenance' }).click();
+  await expect(page.locator('#dlg')).toContainText(`It is on ${repairs} transactions`);
+  await expect(page.locator('#dlg').getByRole('button', { name: 'Move them to' })).toHaveText('Other expense');
+  await page.locator('#dlg').getByRole('button', { name: 'Move and remove' }).click();
+  await expect(page.locator('#toast')).toHaveText('Maintenance removed');
+  expect(await count('Other expense')).toBe(other + repairs);
+
+  await card.getByRole('button', { name: 'Income' }).click();
+  await card.getByRole('button', { name: 'Add income category' }).click();
+  await page.locator('#dlg [name=name]').fill('Parking rent');
+  await page.locator('#dlg').getByRole('button', { name: 'Add category' }).click();
+  await expect(page.locator('#toast')).toHaveText('Parking rent added');
+  await expect(card.locator('.sli', { hasText: 'Parking rent' })).toContainText('Not used');
+  // It is offered when recording money
+  await page.goto('/money');
+  await ready(page);
+  await page.getByRole('button', { name: 'Add transaction' }).first().click();
+  await page.locator('#dlg').getByRole('button', { name: 'Category', exact: true }).click();
+  await expect(page.locator('.pop:popover-open').getByRole('option', { name: 'Parking rent' })).toBeVisible();
 });

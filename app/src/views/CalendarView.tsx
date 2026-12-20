@@ -5,6 +5,7 @@ import { t, fdate, monthEvents, todayISO, type Ev, type EvKind, monthTitle, MFUL
 import { useStore } from '../data/Store';
 import { Head } from '../ui/bits';
 import { Dropdown } from '../ui/Dropdown';
+import { MultiSelect } from '../ui/MultiSelect';
 import { Scope } from '../ui/Scope';
 import { View } from './common';
 
@@ -32,7 +33,7 @@ export default function CalendarView() {
   const picked = by[sel] ?? [];
   return (
     <View>
-      <Head title={monthTitle(ym.m, ym.y)} sub={t('{length} dated items across {length2} properties: rent, loan payments, guest stays, lease ends, expiring documents and purchase payments', { length: E.length, length2: ps.length })}>
+      <Head title={monthTitle(ym.m, ym.y)}>
         <Scope />
         <div className="ympick">
           <Dropdown label={t('Month')} value={String(ym.m)} onChange={v => pick(ym.y, +v)} options={MFULL.map((n, i) => ({ v: String(i), l: n[0].toUpperCase() + n.slice(1) }))} />
@@ -44,9 +45,12 @@ export default function CalendarView() {
           <button onClick={() => go(1)} aria-label={t('Next month')}><ChevronRight /></button>
         </div>
       </Head>
-      <div className="toolbar"><div className="chips">
+      <div className="toolbar"><div className="chips web-only">
         {KINDS.map(([k, l]) => <button key={k} className="chip tog" aria-pressed={kinds.has(k)} onClick={() => toggle(k)}><i className={`dot ${k}`} />{l}</button>)}
-      </div></div>
+      </div>
+      {/* On a phone the six kinds fold into one list where several can be ticked */}
+      <div className="phone-only cal-kinds"><MultiSelect label={t('Show')} all={t('All events')} value={KINDS.map(k => k[0]).filter(k => kinds.has(k))} onChange={v => setKinds(new Set(v as EvKind[]))}
+        options={KINDS.map(([v, l]) => ({ v, l, html: <><i className={`dot ${v}`} />{l}</> }))} /></div></div>
       <div className="g2">
         <section className="card" style={{ padding: 16 }}>
           <div className="cw">{DAYS.map(d => <span key={d}>{d}</span>)}</div>

@@ -42,7 +42,6 @@ test('Marrakech shows MAD on its own and converted with the rest', async ({ page
   await page.goto('/money');
   const mar = page.locator('.pl tr.sub', { hasText: 'Marrakech total' });
   await expect(mar).not.toContainText('MAD');
-  await expect(page.locator('.fxnote')).toContainText('Converted to EUR');
   await page.locator('.pfdd .dd-btn').click();
   await page.locator('.pop:popover-open .opt', { hasText: 'Marrakech' }).click();
   await expect(mar).toContainText('MAD');

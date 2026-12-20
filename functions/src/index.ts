@@ -9,3 +9,4 @@ export { onTxCreated, onPropertyWritten } from './integrity';
 export { moveProperty } from './move';
 export { changeCurrency } from './currency';
 export { sendAlerts } from './alerts';
+export { recategorize } from './categories';

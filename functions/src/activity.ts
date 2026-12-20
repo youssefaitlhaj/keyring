@@ -13,6 +13,7 @@ export const describeChange = (coll: string, b: D, a: D, cur: string): string | 
   if ((a ?? b)?.lastBy === 'seed') return null; // sample data; rules stop real users writing this value
   if (a && b && 'pf' in b && a.pf !== b.pf) return null; // a move: moveProperty writes one line for the whole of it
   if (a?.lastBy === 'currency') return null; // a currency change: changeCurrency writes one line for the whole of it
+  if (a?.lastBy === 'category') return null; // a category renamed or removed: recategorize writes one line for the whole of it
   switch (coll) {
     case 'transactions':
       return !b ? `Added ${txText(a!, cur)}` : !a ? `Deleted ${txText(b, cur)} of ${fdate(b.date)}` : `Edited ${txText(a, cur)}`;
@@ -24,6 +25,10 @@ export const describeChange = (coll: string, b: D, a: D, cur: string): string | 
       if (b.value !== a.value) return `Updated value from ${fmt(b.value, cur)} to ${fmt(a.value, cur)}`;
       const newlyPaid = (a.sched as Instalment[] | undefined)?.find((s, i) => s.paidAt && !b.sched?.[i]?.paidAt);
       if (newlyPaid) return newlyPaid.label === 'Payment' ? `Paid ${fmt(newlyPaid.amount, cur)} toward the price` : `Marked ${newlyPaid.label} paid`;
+      // A payment changed or deleted on the Money tab
+      const paidOf = (x?: Instalment[]) => (x ?? []).filter(s => s.paidAt).reduce((n, s) => n + s.amount, 0), pb = paidOf(b.sched), pa = paidOf(a.sched);
+      if (pb !== pa) return `Changed what is paid toward the price from ${fmt(pb, cur)} to ${fmt(pa, cur)}`;
+      if (JSON.stringify((b.sched ?? []).map((s: Instalment) => s.paidAt)) !== JSON.stringify((a.sched ?? []).map((s: Instalment) => s.paidAt))) return 'Changed the date of a payment toward the price';
       if (b.stage !== a.stage) return `Moved to ${STAGE[a.stage] ?? a.stage}`;
       return 'Edited property details';
     }

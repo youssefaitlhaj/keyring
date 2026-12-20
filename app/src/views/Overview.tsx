@@ -1,12 +1,12 @@
-import { useEffect } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
-import { t, addMonths, attention, fmt, io, monthName, occupancy, pl, series, short, signed, todayISO, worth, type Booking, type Property, monthTitle } from '@keyring/shared';
+import { t, addMonths, fmt, io, monthName, occupancy, pl, series, short, signed, todayISO, worth, owed, type Booking, type Property, monthTitle } from '@keyring/shared';
 import { useScope, FxNote } from '../data/scope';
 import { CashChart } from '../ui/CashChart';
-import { ATTN_ICONS, Empty, Head, Stat, pct } from '../ui/bits';
+import { Empty, Head, Stat, pct } from '../ui/bits';
 import { Scope } from '../ui/Scope';
 import { AddTxButton, View } from './common';
+import { AttentionList, attentionOf } from './Attention';
 
 const occAvg = (ps: Property[], bookings: Booking[], ym: string) => {
   const v = ps.map(p => occupancy(p, bookings, ym)).filter((x): x is number => x !== null);
@@ -14,9 +14,7 @@ const occAvg = (ps: Property[], bookings: Booking[], ym: string) => {
 };
 
 export default function Overview() {
-  const sc = useScope(), { props: ps, txs: T, bookings, docs, cur } = sc, { hash } = useLocation();
-  // The phone's bell opens Home at the attention list.
-  useEffect(() => { if (hash === '#attention') document.getElementById('attention')?.scrollIntoView(); }, [hash, ps.length]);
+  const sc = useScope(), { props: ps, txs: T, bookings, cur } = sc;
   const today = todayISO(), last = addMonths(today.slice(0, 7), -1), prev = addMonths(last, -1), year = +today.slice(0, 4);
   const acts = <><Scope /><AddTxButton /></>;
   if (sc.blocked) return <View><Head title={t('Overview')}>{acts}</Head><FxNote scope={sc} /></View>;
@@ -24,13 +22,13 @@ export default function Overview() {
 
   const se = series(T, year), lm = io(T, last), pm = io(T, prev), yr = io(T, String(year)), ytd = pl(T, today);
   const value = ps.reduce((a, p) => a + p.value, 0), nw = ps.reduce((a, p) => a + worth(p), 0);
+  const loans = ps.reduce((a, p) => a + p.loan, 0), due = ps.reduce((a, p) => a + owed(p), 0), part = (n: number) => `${Math.max(0, (n / (value || 1)) * 100)}%`;
   const of = (p: Property) => T.filter(t => t.propId === p.id);
-  const worst = ps.map(p => ({ p, n: io(of(p), last).n })).sort((a, b) => a.n - b.n)[0];
   const cats: Record<string, number> = {};
   for (const t of T) if (t.type === 'out' && t.date.slice(0, 7) <= last && t.date >= `${last.slice(0, 4)}-01`) cats[t.cat] = (cats[t.cat] ?? 0) + t.amount;
   const cl = Object.entries(cats).sort((a, b) => b[1] - a[1]);
   const ranks = ps.map(p => ({ p, n: pl(of(p), today).n })).sort((a, b) => b.n - a.n), rmax = Math.max(1, ...ranks.map(r => Math.abs(r.n)));
-  const att = attention(ps, T, docs, today, () => cur), byId = Object.fromEntries(ps.map(p => [p.id, p]));
+  const att = attentionOf(sc);
   const oL = occAvg(ps, bookings, last), oP = occAvg(ps, bookings, prev), dO = Math.round((oL - oP) * 100);
   const vs = (a: number, b: number, inv = false) => {
     const d = a - b;
@@ -39,8 +37,7 @@ export default function Overview() {
   const range = t('Jan to {v1}', { v1: monthName(last).slice(0, 3) });
   return (
     <div className="view home">
-      <Head title={monthTitle(+last.slice(5) - 1, last.slice(0, 4))} sub={<>{t('Net')} {signed(lm.n, cur)} {t('after all costs,')} {fmt(Math.abs(lm.n - pm.n), cur)} {lm.n >= pm.n ? t('more than') : t('less than')} {monthName(prev)}.
-        {worst.n < 0 && <> {worst.p.name} {t('cost the most at')} {fmt(-worst.n, cur)}.</>} {ps.length} {t('properties worth')} {short(value, cur)}. <Link to="/worth">{t('Net worth')} {short(nw, cur)}</Link> {t('after loans and payments still due.')}</>}>{acts}</Head>
+      <Head title={monthTitle(+last.slice(5) - 1, last.slice(0, 4))}>{acts}</Head>
       <FxNote scope={sc} />
       {/* On a phone the month's net leads, as one large figure, and net worth gets its own card */}
       <section className="mhero">
@@ -54,8 +51,19 @@ export default function Overview() {
         <Stat k={t('Expenses')} v={fmt(lm.o, cur)} d={vs(lm.o, pm.o, true)} />
         <Stat k={t('Occupancy')} v={pct(oL)} d={t('{v1}{v2} points vs {v3}', { v1: dO >= 0 ? '+' : '−', v2: Math.abs(dO), v3: monthName(prev) })} />
       </div>
+      {/* Net worth: on a computer a strip with what makes it up, on a phone a compact card */}
       <Link className="card mworth" to="/worth">
-        <span><span className="k">{t('Net worth')}</span><b>{short(nw, cur)}</b><span className="muted">{t('{n} properties worth {v1}, after loans and payments still due', { n: ps.length, v1: short(value, cur) })}</span></span>
+        <span className="mw-main">
+          <span className="k">{t('Net worth')}</span><b>{short(nw, cur)}</b>
+          <span className="muted mw-sub">{t('{n} properties worth {v1}, after loans and payments still due', { n: ps.length, v1: short(value, cur) })}</span>
+          <span className="muted mw-pct">{t('{v1} of market value is yours', { v1: pct(nw / (value || 1)) })}</span>
+        </span>
+        <span className="mw-bar" aria-hidden="true"><i style={{ width: part(nw) }} /><i style={{ width: part(loans) }} /><i style={{ width: part(due) }} /></span>
+        <span className="mw-parts">
+          <span><small>{t('Market value')}</small>{short(value, cur)}</span>
+          <span><small>{t('Loans left')}</small>{loans ? `−${short(loans, cur)}` : short(0, cur)}</span>
+          <span><small>{t('Still to pay')}</small>{due ? `−${short(due, cur)}` : short(0, cur)}</span>
+        </span>
         <ChevronRight />
       </Link>
       <div className="g2">
@@ -83,11 +91,8 @@ export default function Overview() {
           ))}</div>
         </section>
         <section className="card attn" id="attention">
-          <div className="ch"><h2>{t('Needs attention')}</h2><span className="sub">{att.length} {t('items')}</span></div>
-          <div className="att">{att.length ? att.map((x, i) => {
-            const Icon = ATTN_ICONS[x.icon], p = byId[x.propId];
-            return <Link key={i} to={`/properties/${encodeURIComponent(p.code)}`}><Icon /><div><div className="t">{x.title}</div><div className="m">{x.text}</div></div><span className="tag">{p.code}</span></Link>;
-          }) : <p className="sec">{t('Nothing open. Rent is in and no documents expire soon')}</p>}</div>
+          <div className="ch"><h2>{t('Needs attention')}</h2><Link className="sub" to="/attention">{att.items.length} {t('items')}</Link></div>
+          <AttentionList {...att} />
         </section>
       </div>
     </div>

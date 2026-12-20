@@ -2,12 +2,12 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import { clearIndexedDbPersistence, collection, doc, limit, onSnapshot, orderBy, query, terminate, where, type DocumentData, type Query } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
-import type { Booking, Doc, Fx, Level, Portfolio, PropType, Property, Role, Tx } from '@keyring/shared';
+import { defaultCats, type Booking, type Category, type Doc, type Fx, type Level, type Portfolio, type PropType, type Property, type Role, type Tenant, type Tx } from '@keyring/shared';
 import { getDownloadURL, ref } from 'firebase/storage';
 import { auth, db, fns, storage } from '../firebase';
 import { getTheme, setTheme } from '../theme';
 import { applyLang } from '../lang';
-import { seedTypes } from './write';
+import { seedCats, seedTypes } from './write';
 import { t } from '@keyring/shared';
 
 export type Member = { id: string; name: string; email: string; phone?: string; photoPath?: string | null; photoUrl?: string; roles: string[]; notif?: Record<string, boolean>; displayCurrency?: string; mustChangePassword?: boolean; theme?: 'light' | 'dark' | 'system'; lang?: 'en' | 'fr' };
@@ -17,8 +17,8 @@ export type Phase = 'loading' | 'signedOut' | 'joining' | 'noInvite' | 'settingU
 type State = {
   phase: Phase; user: User | null; error: string;
   me: Member | null; levels: Record<string, Level>; admin: boolean;
-  portfolios: Portfolio[]; props: Property[]; txs: Tx[]; bookings: Booking[]; docs: Doc[];
-  roles: Role[]; members: Member[]; activity: Activity[]; fx: Fx | null; types: PropType[]; typesSynced?: boolean;
+  portfolios: Portfolio[]; props: Property[]; txs: Tx[]; bookings: Booking[]; docs: Doc[]; tenants: Tenant[];
+  roles: Role[]; members: Member[]; activity: Activity[]; fx: Fx | null; types: PropType[]; typesSynced?: boolean; cats: Category[]; catsSynced?: boolean;
 };
 type Store = State & {
   level: (pf: string) => Level; live: (pf: string) => boolean; inScope: (pf: string) => boolean; curOf: (pf: string) => string; propCur: (p: Property) => string; pfName: (pf: string) => string; prop: (code: string) => Property | undefined; typeName: (id?: string) => string;
@@ -39,7 +39,7 @@ function listen<T>(make: (ids: string[]) => Query, ids: string[], set: (v: T[]) 
   return () => unsubs.forEach(u => u());
 }
 
-const empty: State = { phase: 'loading', user: null, error: '', me: null, levels: {}, admin: false, portfolios: [], props: [], txs: [], bookings: [], docs: [], roles: [], members: [], activity: [], fx: null, types: [] };
+const empty: State = { phase: 'loading', user: null, error: '', me: null, levels: {}, admin: false, portfolios: [], props: [], txs: [], bookings: [], docs: [], tenants: [], roles: [], members: [], activity: [], fx: null, types: [], cats: [] };
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [s, setS] = useState<State>(empty), [scope, setScope] = useState('all');
@@ -83,6 +83,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       onSnapshot(doc(db, 'config', 'fx'), f => patch({ fx: f.exists() ? (f.data() as Fx) : null })),
       onSnapshot(collection(db, 'roles'), r => patch({ roles: rows<Role>(r) })),
       onSnapshot(collection(db, 'types'), r => patch({ types: rows<PropType>(r).sort((a, b) => a.order - b.order), typesSynced: !r.metadata.fromCache })),
+      onSnapshot(collection(db, 'categories'), r => patch({ cats: rows<Category>(r), catsSynced: !r.metadata.fromCache })),
       onSnapshot(collection(db, 'members'), r => patch({ members: rows<Member>(r) })),
     ];
     return () => u.forEach(f => f());
@@ -102,6 +103,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       listen<Tx>(by('transactions'), ids, txs => patch({ txs })),
       listen<Booking>(by('bookings'), ids, bookings => patch({ bookings })),
       listen<Doc>(by('documents'), ids, docs => patch({ docs })),
+      listen<Tenant>(by('tenants'), ids, tenants => patch({ tenants: tenants.sort((a, b) => `${a.first} ${a.last}`.localeCompare(`${b.first} ${b.last}`)) })),
     );
     if (!ids.length) patch({ portfolios: [] });
     return () => u.forEach(f => f());
@@ -139,6 +141,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   // Workspaces made before property types existed have none, and the Type field is required: an admin's visit adds the
   // standard list. Only on the server's answer, never an empty offline copy, and with fixed ids so a second admin's write is the same.
   useEffect(() => { if (s.admin && s.typesSynced && !s.types.length) seedTypes().catch(() => undefined); }, [s.admin, s.typesSynced, s.types.length]);
+  // The same for transaction categories, which used to be built in.
+  useEffect(() => { if (s.admin && s.catsSynced && !s.cats.length) seedCats().catch(() => undefined); }, [s.admin, s.catsSynced, s.cats.length]);
 
   const value = useMemo<Store>(() => {
     const pfMap = Object.fromEntries(s.portfolios.map(p => [p.id, p]));
@@ -146,6 +150,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const sc = scope !== 'all' && (s.levels[scope] ?? 0) >= 1 ? scope : 'all';
     return {
       ...s,
+      // Until an admin's visit stores the standard categories, everyone picks from them as before.
+      cats: s.cats.length ? s.cats : defaultCats(),
       me: s.me && withPhoto(s.me),
       members: s.members.map(withPhoto),
       // An archived portfolio is read-only for everyone (the rules agree), so its level stops at View.

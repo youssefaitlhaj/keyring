@@ -23,7 +23,7 @@ export default function Worth() {
   const raw = (id: string) => s.props.find(p => p.id === id)!;
   return (
     <View>
-      <Head title={t('Net worth')} sub={t('What your {length} properties are worth today, minus loans and what is still to pay on purchases', { length: ps.length })}><Scope /></Head>
+      <Head title={t('Net worth')}><Scope /></Head>
       <FxNote scope={sc} />
       <div className="stats">
         <Stat k={t('Net worth')} v={short(nw, cur)} d={t('{v1} of market value is yours', { v1: pct(nw / (v || 1)) })} />

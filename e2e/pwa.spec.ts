@@ -32,7 +32,7 @@ test('every screen fits a 390px phone in dark mode', async ({ browser }) => {
   await signIn(page, 'owner@example.com');
   await ready(page);
   const wide: string[] = [];
-  for (const path of ['/', '/properties', '/properties/LIS-01', '/properties/ALG-03', '/worth', '/calendar', '/money', '/documents', '/access', '/settings', '/more']) {
+  for (const path of ['/', '/properties', '/properties/LIS-01', '/properties/ALG-03', '/worth', '/calendar', '/money', '/documents', '/access', '/settings', '/tenants', '/more']) {
     await page.goto(path);
     await ready(page);
     await page.waitForTimeout(300);
@@ -117,4 +117,89 @@ test('on a phone, the + records a payment toward the price, and what is left goe
   await ready(page);
   await expect(page.locator('tr', { hasText: 'Payment' }).first()).toContainText('€5,000');
   await expect(page.getByRole('button', { name: 'Add payment' })).toBeVisible();
+});
+
+test('on a phone, the edit page scrolls with its parts and keeps Save above the tab bar', async ({ browser }) => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await signIn(page, 'owner@example.com');
+  await ready(page);
+  await page.goto('/properties/ALG-02/edit');
+  const pe = page.locator('form.pedit'), save = pe.getByRole('button', { name: 'Save changes' });
+  await expect(pe.locator('[name=name]')).toHaveValue('Marina Residence 3B');
+  await expect(page.locator('.pe-nav')).toBeHidden();
+  const bar = (await save.boundingBox())!, tabs = (await page.locator('.tabbar').boundingBox())!;
+  expect(bar.y + bar.height).toBeLessThanOrEqual(tabs.y);
+  await page.screenshot({ path: test.info().outputPath('edit-top.png') });
+  // A closed part takes only its header; the open one after it shows all its fields, down to the last one
+  await pe.locator('summary', { hasText: 'Loan' }).click();
+  await expect(pe.locator('[name=lender]')).toBeHidden();
+  await pe.locator('[name=link]').scrollIntoViewIfNeeded();
+  await expect(pe.locator('[name=link]')).toBeInViewport();
+  const link = (await pe.locator('[name=link]').boundingBox())!;
+  expect(link.y + link.height).toBeLessThanOrEqual(bar.y);
+  await page.screenshot({ path: test.info().outputPath('edit-bottom.png') });
+  await pe.getByRole('button', { name: 'Check-in', exact: true }).click();
+  await expect(page.locator('.pop:popover-open[aria-label="Check-in"]')).toBeInViewport();
+  await page.screenshot({ path: test.info().outputPath('edit-date.png') });
+});
+
+test('on a phone, filters fold into dropdowns and forms open in the page', async ({ browser }) => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await signIn(page, 'owner@example.com');
+  await ready(page);
+  const form = page.locator('.pageform'), list = page.locator('.pop:popover-open');
+
+  // Documents: the categories are one dropdown
+  await page.goto('/documents');
+  await ready(page);
+  await expect(page.getByRole('button', { name: /^Deed/ })).toBeHidden();
+  await page.getByRole('button', { name: 'Category', exact: true }).click();
+  await list.getByRole('option', { name: /^Deed/ }).click();
+  await expect(page.getByRole('button', { name: 'Category', exact: true })).toHaveText('Deed');
+
+  // Calendar: several kinds ticked in one list, which stays open while ticking
+  await page.goto('/calendar');
+  await ready(page);
+  const kinds = page.getByRole('button', { name: 'Show', exact: true });
+  await expect(kinds).toHaveText('All events');
+  await kinds.click();
+  await list.getByRole('option', { name: 'Rent' }).click();
+  await list.getByRole('option', { name: 'Guest stays' }).click();
+  await expect(list.getByRole('option', { name: 'Rent' })).toHaveAttribute('aria-selected', 'false');
+  await expect(kinds).toHaveText('4 of 6');
+
+  // Tenants: the top bar keeps its height, and adding opens in the page, not over it
+  await page.goto('/tenants');
+  await ready(page);
+  expect((await page.locator('.side').boundingBox())!.height).toBeLessThan(80);
+  await page.getByRole('button', { name: 'Add tenant' }).click();
+  await expect(page.locator('#dlg')).toBeHidden();
+  await form.locator('[name=first]').fill('Nadia');
+  await form.locator('[name=last]').fill('Alaoui');
+  await form.getByRole('button', { name: 'Add tenant' }).click();
+  await expect(page.locator('#toast')).toHaveText('Nadia Alaoui added');
+  await expect(form).toHaveCount(0);
+  await expect(page.locator('.tnlist')).toContainText('Nadia Alaoui');
+
+  // Money and People: the same, and Cancel goes back to the list
+  for (const [path, name] of [['/money', 'Add transaction'], ['/access', 'Add person']]) {
+    await page.goto(path);
+    await ready(page);
+    await page.locator('.view').getByRole('button', { name, exact: true }).first().click();
+    await expect(page.locator('#dlg')).toBeHidden();
+    await expect(form.getByRole('heading', { name })).toBeVisible();
+    await form.getByRole('button', { name: 'Cancel' }).click();
+    await expect(form).toHaveCount(0);
+    await expect(page.locator('.view').getByRole('button', { name, exact: true }).first()).toBeVisible();
+  }
+  // Editing too
+  for (const [path, edit, title] of [['/money', 'Edit transaction', 'Edit transaction'], ['/access', 'Edit Helena Duarte', 'Edit Helena Duarte']] as const) {
+    await page.goto(path);
+    await ready(page);
+    await page.locator('.view').getByRole('button', { name: edit }).first().click();
+    await expect(page.locator('#dlg')).toBeHidden();
+    await expect(form.getByRole('heading', { name: title })).toBeVisible();
+    await form.getByRole('button', { name: 'Cancel' }).click();
+    await expect(form).toHaveCount(0);
+  }
 });

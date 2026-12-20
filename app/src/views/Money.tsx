@@ -49,7 +49,7 @@ export default function Money() {
   const cats = [...new Set(T.map(t => t.cat))].sort(), set = (k: keyof typeof f) => (v: string) => setF({ ...f, [k]: v });
   return (
     <View>
-      <Head title={t('Money')} sub={t('Profit and loss per property, then every transaction. Net counts the full loan instalment as money out, so it is the cash you actually keep')}>{acts}</Head>
+      <Head title={t('Money')}>{acts}</Head>
       <FxNote scope={sc} />
       <section className="card" style={{ marginBottom: 12 }}>
         <div className="ch"><h2>{t('Profit and loss, Jan to')} {MN[months - 1]} {last.slice(0, 4)}</h2><span className="sub">{t('Net yield is annualised net on current value')}</span></div>

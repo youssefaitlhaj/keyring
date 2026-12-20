@@ -29,5 +29,6 @@ export const onPropertyWritten = onDocumentWritten('properties/{id}', async e =>
     }
     await db().recursiveDelete(db().collection(`properties/${e.params.id}/valuations`));
     await getStorage().bucket().deleteFiles({ prefix: `docs/${pf}/${e.params.id}/` }).catch(() => undefined);
+    await getStorage().bucket().deleteFiles({ prefix: `props/${e.params.id}/` }).catch(() => undefined); // its picture
   }
 });

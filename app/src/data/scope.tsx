@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { t, convert, fdate, type Booking, type Cur, type Property, type Tx } from '@keyring/shared';
+import { t, convert, type Booking, type Cur, type Property, type Tx } from '@keyring/shared';
 import { useStore } from './Store';
 
 const MONEY: (keyof Property)[] = ['price', 'value', 'loan', 'loanPay', 'rent', 'adr', 'deposit', 'worksBudget'];
@@ -39,13 +39,11 @@ export function useScope() {
   }, [s.scope, s.props, s.txs, s.bookings, s.docs, s.fx, s.displayCur, s.curOf, s.propCur, s.inScope]);
 }
 
-/** Says how totals across currencies were made, or why some are missing. */
+/** Speaks up only when totals across currencies are incomplete: rates not loaded yet, or one missing. */
 export function FxNote({ scope }: { scope: ReturnType<typeof useScope> }) {
   if (!scope.converted) return null;
   if (scope.blocked) return <p className="fxnote warn">{t('Exchange rates not loaded yet, so totals in several currencies can\'t be made')}</p>;
   const left = scope.left;
-  return (
-    <p className="fxnote">{t('Converted to')} {scope.cur} {t('at rates of')} {fdate(scope.fx!.date)}{t('. Rates by exchangerate-api.com')}{scope.missing.length > 0 && <> · <span className="warn">{t('No exchange rate for')} {scope.missing.join(', ')} {t('yet, so')} {left.join(', ')} {left.length === 1 ? 'is' : 'are'} {t('left out')}</span></>}
-    </p>
-  );
+  if (!scope.missing.length) return null;
+  return <p className="fxnote warn">{t('No exchange rate for')} {scope.missing.join(', ')} {t('yet, so')} {left.join(', ')} {left.length === 1 ? 'is' : 'are'} {t('left out')}</p>;
 }

@@ -8,6 +8,7 @@ import { Head, Tag } from '../ui/bits';
 import { Scope } from '../ui/Scope';
 import { toast } from '../ui/Toast';
 import { DOC_CATS, UploadForm } from '../forms/UploadForm';
+import { Dropdown } from '../ui/Dropdown';
 import { DocViewer, download, ext, kindOf, printDoc, sizeOf } from './DocViewer';
 import { Act, View } from './common';
 
@@ -64,18 +65,22 @@ export default function Documents() {
   const s = useStore(), { open } = useDialog(), [cat, setCat] = useState('All' /* i18n-skip: a key */), [soon, setSoon] = useState(false), [q, setQ] = useState('');
   const all = s.docs.filter(d => s.inScope(d.pf)), needle = q.trim().toLowerCase();
   const code = (id: string) => s.props.find(p => p.id === id)?.code ?? '';
+  const cats = ['All' /* i18n-skip: a key */, ...DOC_CATS].filter(c => c === 'All' || all.some(d => d.cat === c));
+  const many = (c: string) => (c === 'All' ? all.length : all.filter(d => d.cat === c).length);
   const D = all.filter(d => (cat === 'All' || d.cat === cat) && (!soon || expSoon(d)) && (!needle || `${d.name} ${code(d.propId)} ${d.cat} ${d.by ?? ''}`.toLowerCase().includes(needle)));
-  const editable = s.props.filter(p => s.level(p.pf) >= 2 && s.inScope(p.pf)), nSoon = all.filter(expSoon).length;
+  const editable = s.props.filter(p => s.level(p.pf) >= 2 && s.inScope(p.pf));
   return (
     <View>
-      <Head title={t('Documents')} sub={t('{length} files across {size} properties{v1}. Open one to read, download or print it', { length: all.length, size: new Set(all.map(d => d.propId)).size, v1: nSoon ? `, ${nSoon} expiring within 60 days` : '' })}>
+      <Head title={t('Documents')}>
         <Scope />
         <Act className="btn pri" ok={editable.length > 0} tip={t('Your roles only allow viewing')} onClick={() => open(<UploadForm props={editable} />)}><Upload />{t('Upload')}</Act>
       </Head>
       <div className="toolbar">
-        <div className="chips">{['All' /* i18n-skip: a key */, ...DOC_CATS].filter(c => c === 'All' || all.some(d => d.cat === c)).map(c => (
-          <button key={c} className="chip" aria-pressed={cat === c} onClick={() => setCat(c)}>{t(c)}<span className="n">{c === 'All' ? all.length : all.filter(d => d.cat === c).length}</span></button>
+        <div className="chips web-only">{cats.map(c => (
+          <button key={c} className="chip" aria-pressed={cat === c} onClick={() => setCat(c)}>{t(c)}<span className="n">{many(c)}</span></button>
         ))}</div>
+        {/* On a phone the categories fold into a dropdown */}
+        <div className="phone-only doc-cat"><Dropdown label={t('Category')} value={cat} onChange={setCat} options={cats.map(c => ({ v: c, l: t(c), sub: String(many(c)) }))} /></div>
         <div className="acts">
           <label className="sw"><input type="checkbox" role="switch" checked={soon} onChange={e => setSoon(e.target.checked)} />{t('Expiring within 60 days')}</label>
           <label className="search"><Search /><span className="vh">{t('Search documents')}</span><input className="ctl" type="search" placeholder={t('Search')} value={q} onChange={e => setQ(e.target.value)} /></label>

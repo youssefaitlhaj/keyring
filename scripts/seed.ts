@@ -4,7 +4,7 @@ import { initializeApp, getApps } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore, Timestamp, type WriteBatch } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
-import { DEFAULT_TYPES } from '../shared/src/types';
+import { DEFAULT_TYPES, defaultCats } from '../shared/src/types';
 
 const PROJECT = 'demo-keyring', TODAY = '2026-12-07', PASSWORD = 'keyring-dev-1', by = 'seed';
 process.env.FIRESTORE_EMULATOR_HOST ??= '127.0.0.1:8080';
@@ -156,6 +156,7 @@ export async function seed() {
   w.push(b => b.set(db.doc('config/fx'), { base: 'EUR', date: TODAY, rates: { EUR: 1, USD: 1.05, GBP: 0.86, MAD: 10.8, CHF: 0.94 }, source: 'exchangerate-api.com' }));
   for (const [id, r] of Object.entries(ROLES)) w.push(b => b.set(db.doc(`roles/${id}`), { ...r, lastBy: by }));
   DEFAULT_TYPES.forEach(([id, name], order) => w.push(b => b.set(db.doc(`types/${id}`), { name, order, lastBy: by })));
+  defaultCats().forEach(c => w.push(b => b.set(db.doc(`categories/${c.id}`), { name: c.name, type: c.type, lastBy: by })));
   for (const p of PORTFOLIOS) w.push(b => b.set(db.doc(`portfolios/${p.id}`), { name: p.name, currency: p.currency, hasTx: false, propCount: 0, createdAt: Timestamp.now(), lastBy: by }));
   for (const u of USERS) w.push(b => b.set(db.doc(`members/${u.uid}`), { name: u.name, email: u.email, phone: '', photoPath: null, roles: u.roles, notif: { week: true, rent: true }, displayCurrency: 'EUR', lastBy: by, status: 'active' }));
   await commitAll(w);

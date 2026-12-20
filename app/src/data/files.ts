@@ -35,3 +35,20 @@ export async function uploadAvatar(uid: string, f: File) {
   await uploadBytes(ref(storage, path), f, { contentType: type });
   return path;
 }
+
+/** A picture shrunk to at most 1600 px on its long side, as a JPEG: phone photos are several MB, and lists show many. */
+export async function shrink(f: File) {
+  let img: ImageBitmap;
+  try { img = await createImageBitmap(f); } catch { throw new Error(t('Use a JPG, PNG, WebP or HEIC photo')); }
+  const k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+  c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+  c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
+  img.close();
+  return new Promise<Blob>((ok, no) => c.toBlob(b => (b ? ok(b) : no(new Error(t('Use a JPG, PNG, WebP or HEIC photo')))), 'image/jpeg', 0.85));
+}
+/** Stores a property's picture under a new name each time, so a cached old one never shows in its place. */
+export async function uploadPhoto(propId: string, f: File) {
+  const path = `props/${propId}/${Date.now()}.jpg`;
+  await uploadBytes(ref(storage, path), await shrink(f), { contentType: 'image/jpeg' });
+  return path;
+}

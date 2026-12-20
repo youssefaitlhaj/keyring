@@ -54,6 +54,41 @@ describe('View, Edit and Full', () => {
     assertSucceeds(setDoc(doc(u, 'documents/dY'), { pf: 'lis', propId: 'LIS-01', name: 'y.pdf', cat: 'Other', date: '2026-12-01', path: 'docs/lis/LIS-01/dY', size: 10, contentType: 'application/pdf', lastBy: 'u' })));
 });
 
+describe('transaction categories', () => {
+  const cat = { name: 'Gardening', type: 'out', lastBy: 'o' };
+  it('anyone signed in reads them; only an admin adds one', async () => {
+    await assertSucceeds(getDocs(collection(u, 'categories')));
+    await assertFails(setDoc(doc(u, 'categories/c1'), { ...cat, lastBy: 'u' }));
+    await assertSucceeds(setDoc(doc(o, 'categories/c1'), cat));
+    await assertFails(setDoc(doc(o, 'categories/c2'), { ...cat, type: 'both' }));
+    await assertFails(setDoc(doc(o, 'categories/c3'), { ...cat, name: '' }));
+  });
+  it('renaming or removing goes through the function, never straight from the app', async () => {
+    await assertFails(updateDoc(doc(o, 'categories/c1'), { name: 'Garden' }));
+    await assertFails(deleteDoc(doc(o, 'categories/c1')));
+  });
+});
+
+describe('tenants and stays', () => {
+  const tenant = (pf: string) => ({ pf, first: 'Marta', last: 'Ribeiro', phone: '+351 912 000 000', idNo: 'AB123456', born: '1990-04-12', lastBy: 'u' });
+  it('lets Edit add a tenant to its portfolio, and View only read', async () => {
+    await assertSucceeds(setDoc(doc(u, 'tenants/tn1'), tenant('lis')));
+    await assertFails(setDoc(doc(u, 'tenants/tn2'), tenant('por')));
+  });
+  it('hides a Hidden portfolio\'s tenants', () => assertFails(getDocs(query(collection(u, 'tenants'), where('pf', '==', 'alg')))));
+  it('refuses a tenant without a first name or with a bad date of birth', async () => {
+    await assertFails(setDoc(doc(u, 'tenants/tn3'), { ...tenant('lis'), first: '' }));
+    await assertFails(setDoc(doc(u, 'tenants/tn4'), { ...tenant('lis'), born: '12/04/1990' }));
+  });
+  it('lets a property name its tenant and loan details', () =>
+    assertSucceeds(setDoc(doc(u, 'properties/autoId130'), { pf: 'lis', code: 'LIS-13', name: 'Flat', stage: 'ready', letting: 'longterm', price: 0, value: 0, loan: 50000, loanPay: 500, borrowed: 80000, lender: 'CGD', loanStart: '2024-01-05', loanEnd: '2044-01-05', tenantId: 'tn1', tenant: 'Marta Ribeiro', leaseStart: '2026-03-01', cleaningFee: 2500, lastBy: 'u' })));
+  it('accepts a stay with where it was booked and a web link, and refuses a script link', async () => {
+    const b = { pf: 'lis', propId: 'LIS-01', checkIn: '2026-12-20', nights: 7, guest: 'Claire Martin', payout: 0, site: 'Airbnb', lastBy: 'u' };
+    await assertSucceeds(setDoc(doc(u, 'bookings/bk1'), { ...b, link: 'https://www.airbnb.com/hosting/reservations/details/HM4K2X9QPA' }));
+    await assertFails(setDoc(doc(u, 'bookings/bk2'), { ...b, link: 'javascript:alert(1)' }));
+  });
+});
+
 describe('server-only records', () => {
   it('refuses writing access', () => assertFails(setDoc(doc(u, 'access/u'), { levels: { alg: 3 }, admin: true })));
   it('refuses writing activity', () => assertFails(setDoc(doc(u, 'activity/x'), { pf: 'lis', text: 'x' })));

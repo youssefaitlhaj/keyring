@@ -1,20 +1,22 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { EmailAuthProvider, reauthenticateWithCredential, updatePassword, verifyBeforeUpdateEmail } from 'firebase/auth';
-import { Monitor, Moon, Pencil, Plus, Sun, Trash2 } from 'lucide-react';
+import { Monitor, Moon, Pencil, Plus, Search, Sun, Trash2 } from 'lucide-react';
 import { auth } from '../firebase';
 import { useStore } from '../data/Store';
 import { uploadAvatar } from '../data/files';
-import { deleteType, saveType, updateProfile } from '../data/write';
+import { addCategory, deleteType, recategorize, saveType, updateProfile } from '../data/write';
 import { DForm, REQUIRED, clearMark, errorText, markMissing, useDialog } from '../ui/Dialog';
 import { Dropdown } from '../ui/Dropdown';
 import { Avatar, Head } from '../ui/bits';
 import { toast } from '../ui/Toast';
 import { chooseTheme, useTheme, type Theme } from '../theme';
 import { Act, View } from './common';
-import type { PropType } from '@keyring/shared';
+import { APP_CATS, fold, locale, type Category, type PropType } from '@keyring/shared';
 import { getLang, t, type Lang } from '@keyring/shared';
 import { applyLang } from '../lang';
+import { abc } from '../forms/fields';
 import { alertState, deviceId, disableAlerts, enableAlerts, type AlertState } from '../data/push';
+import { versionText } from '../version';
 
 const NOTIF = [['checkin', t('Guest check-ins'), t('The day before and the morning of each check-in')], ['rent', t('Rent not received'), t('The day after rent is due and nothing has arrived')],
   ['docs', t('Documents about to expire'), t('60, 30 and 7 days before insurance, licences or certificates run out')],
@@ -36,6 +38,25 @@ function TypeForm({ t: ty, order }: { t?: PropType; order: number }) {
   );
 }
 
+const FIRST = 6;
+/** A Settings list that stays short: the first six, a search over all of them, and Show all / Show fewer. */
+function ShortList<T>({ items, name, render, label, none }: { items: T[]; name: (x: T) => string; render: (x: T) => ReactNode; label: string; none: string }) {
+  const [q, setQ] = useState(''), [all, setAll] = useState(false), needle = fold(q);
+  const hits = items.filter(x => !needle || fold(name(x)).includes(needle)), shown = needle || all ? hits : hits.slice(0, FIRST);
+  return (
+    <>
+      {items.length > FIRST && <label className="search slsearch"><Search /><span className="vh">{label}</span><input className="ctl" type="search" placeholder={t('Search')} value={q} onChange={e => setQ(e.target.value)} /></label>}
+      <div className="slist">{shown.map(render)}</div>
+      {!hits.length && <p className="muted slnone">{none}</p>}
+      {!needle && hits.length > FIRST && <button type="button" className="slmore" onClick={() => setAll(!all)}>{all ? t('Show fewer') : t('Show all {n}', { n: hits.length })}</button>}
+    </>
+  );
+}
+/** One row of a Settings list: the name, how much it is used, then rename and remove at the right edge. */
+const SRow = ({ name, use, children }: { name: ReactNode; use: string; children: ReactNode }) => (
+  <div className="sli"><span className="sln">{name}</span><span className="slu">{use}</span>{children}</div>
+);
+
 /** Admins keep the list of property types; one still used by a property can't be removed. */
 function Types() {
   const { types, props } = useStore(), { open } = useDialog();
@@ -43,17 +64,72 @@ function Types() {
   const used = (k: number) => t('Used by {k} {v1}', { k, v1: k === 1 ? 'property' : 'properties' });
   return (
     <Row t={t('Property types')} d={t('The kinds of property people pick from. Only admins change this list')}>
-      <div className="tlist">{types.map(ty => (
-        <div className="trow" key={ty.id}>
-          <span>{ty.name}</span><span className="muted">{n(ty.id) ? used(n(ty.id)) : t('Not used')}</span>
+      <ShortList items={[...types].sort((a, b) => a.name.localeCompare(b.name, locale()))} name={ty => ty.name} label={t('Search property types')} none={t('No type matches')} render={ty => (
+        <SRow key={ty.id} name={ty.name} use={n(ty.id) ? used(n(ty.id)) : t('Not used')}>
           <button type="button" className="ib" aria-label={t('Rename {name}', { name: ty.name })} onClick={() => open(<TypeForm t={ty} order={ty.order} />)}><Pencil /></button>
           <Act className="ib" label={t('Remove {name}', { name: ty.name })} ok={!n(ty.id)} tip={used(n(ty.id))} onClick={() => open(
             <DForm title={t('Remove {name}?', { name: ty.name })} submit={t('Remove')} danger onSubmit={async () => { await deleteType(ty.id); toast(t('{name} removed', { name: ty.name })); }}>
               <p className="full">{t('No property uses it.')}</p>
             </DForm>)}><Trash2 /></Act>
-        </div>
-      ))}</div>
+        </SRow>
+      )} />
       <div className="sfoot"><button type="button" className="btn" onClick={() => open(<TypeForm order={Math.max(-1, ...types.map(x => x.order)) + 1} />)}><Plus />{t('Add type')}</button></div>
+    </Row>
+  );
+}
+
+/** A category's new name; transactions filed under it follow (see the recategorize function). */
+function CatForm({ c, type }: { c?: Category; type: 'in' | 'out' }) {
+  const { cats } = useStore();
+  return (
+    <DForm title={c ? t('Rename {name}', { name: t(c.name) }) : type === 'out' ? t('Add expense category') : t('Add income category')} submit={c ? t('Save') : t('Add category')} onSubmit={async f => {
+      const name = String(f.get('name') ?? '').trim();
+      if (cats.some(x => x.type === type && x.id !== c?.id && fold(x.name) === fold(name))) return t('There is already a category with that name');
+      try { await (c ? recategorize(c.id, { name }) : addCategory(name, type)); } catch (e) { return errorText(e); }
+      toast(c ? t('Renamed to {name}', { name }) : t('{name} added', { name }));
+    }}>
+      <label className="full">{t('Name')}<input className="ctl" name="name" required maxLength={40} defaultValue={c ? t(c.name) : ''} /></label>
+      {c && <p className="full sec">{t('Its transactions take the new name too.')}</p>}
+    </DForm>
+  );
+}
+
+/** Removing a category moves its transactions to another of the same kind first. */
+function RemoveCat({ c, n }: { c: Category; n: number }) {
+  const { cats } = useStore(), others = cats.filter(x => x.type === c.type && x.id !== c.id);
+  const [into, setInto] = useState((others.find(x => x.name === (c.type === 'out' ? 'Other expense' : 'Other income')) ?? others[0])?.id ?? ''); // i18n-skip: values
+  return (
+    <DForm title={t('Remove {name}?', { name: t(c.name) })} submit={n ? t('Move and remove') : t('Remove')} danger onSubmit={async () => {
+      try { await recategorize(c.id, { into }); } catch (e) { return errorText(e); }
+      toast(t('{name} removed', { name: t(c.name) }));
+    }}>
+      <p className="full sec">{n ? t('It is on {n} transactions. They move to the category you pick, then it goes.', { n }) : t('No transaction uses it.')}</p>
+      {n > 0 && <label className="full">{t('Move them to')}<Dropdown label={t('Move them to')} value={into} onChange={setInto} options={others.map(x => ({ v: x.id, l: t(x.name) })).sort(abc)} /></label>}
+    </DForm>
+  );
+}
+
+/** Admins keep the income and expense categories; the ones the app reads by name stay as they are. */
+function Categories() {
+  const { cats, txs } = useStore(), { open } = useDialog(), [type, setType] = useState<'out' | 'in'>('out');
+  const n = (c: Category) => txs.filter(x => x.type === c.type && x.cat === c.name).length;
+  const list = cats.filter(c => c.type === type).sort((a, b) => t(a.name).localeCompare(t(b.name), locale()));
+  const fixed = t('The app relies on it, so it stays as it is');
+  return (
+    <Row t={t('Transaction categories')} d={t('What income and expenses are filed under. A renamed category renames its transactions too')}>
+      <div className="seg slseg" role="group" aria-label={t('Kind')}>
+        {(['out', 'in'] as const).map(k => <button key={k} type="button" aria-pressed={type === k} onClick={() => setType(k)}>{k === 'out' ? t('Expenses') : t('Income')} <span className="muted">{cats.filter(c => c.type === k).length}</span></button>)}
+      </div>
+      <ShortList key={type} items={list} name={c => t(c.name)} label={t('Search categories')} none={t('No category matches')} render={c => {
+        const k = n(c), app = APP_CATS.includes(c.name);
+        return (
+          <SRow key={c.id} name={<>{t(c.name)}{app && <small className="muted"> · {t('Used by the app')}</small>}</>} use={k === 1 ? t('Used once') : k ? t('Used {k} times', { k }) : t('Not used')}>
+            <Act className="ib" label={t('Rename {name}', { name: t(c.name) })} ok={!app} tip={fixed} onClick={() => open(<CatForm c={c} type={c.type} />)}><Pencil /></Act>
+            <Act className="ib" label={t('Remove {name}', { name: t(c.name) })} ok={!app} tip={fixed} onClick={() => open(<RemoveCat c={c} n={k} />)}><Trash2 /></Act>
+          </SRow>
+        );
+      }} />
+      <div className="sfoot"><button type="button" className="btn" onClick={() => open(<CatForm type={type} />)}><Plus />{type === 'out' ? t('Add expense category') : t('Add income category')}</button></div>
     </Row>
   );
 }
@@ -89,7 +165,7 @@ export default function Settings() {
   const roleNames = me.roles.map(r => roles.find(x => x.id === r)?.name ?? r).join(', ');
   return (
     <View>
-      <Head title={t('Settings')} sub={t('Your profile, how Keyring looks and what it emails you about')} />
+      <Head title={t('Settings')} />
       <Row t={t('Profile')} d={t('Your photo and details, as other people on your portfolios see them')}>
         <form noValidate onInput={clearMark} onChange={clearMark} onSubmit={async e => {
           e.preventDefault();
@@ -146,6 +222,7 @@ export default function Settings() {
             <input type="checkbox" role="switch" checked={!!notif[k]} onChange={e => { const n = { ...notif, [k]: e.target.checked }; setNotif(n); updateProfile({ notif: n }).catch(x => toast(errorText(x))); }} /></label>
         ))}
       </Row>
+      {admin && <Categories />}
       {admin && <Types />}
       <Row t={t('Password')} d={hasPw ? t('At least 10 characters') : t('You sign in with Google or an email link, so there is no password to change')}>
         {hasPw ? (
@@ -171,6 +248,7 @@ export default function Settings() {
           </form>
         ) : <p className="sec">{t('Nothing to change here')}</p>}
       </Row>
+      <p className="muted appver">{versionText()}</p>
     </View>
   );
 }

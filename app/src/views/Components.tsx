@@ -41,7 +41,7 @@ function Panel({ mode }: { mode: 'light' | 'dark' }) {
 export default function Components() {
   return (
     <div className="view">
-      <Head title="Components" sub="Every control in both themes, built from the same tokens" />
+      <Head title="Components" />
       <div className="tgrid"><Panel mode="light" /><Panel mode="dark" /></div>
     </div>
   );

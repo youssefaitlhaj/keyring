@@ -1,9 +1,9 @@
-import { collection, deleteDoc, doc, serverTimestamp, setDoc, updateDoc, writeBatch } from 'firebase/firestore';
-import { DEFAULT_TYPES, pay, todayISO, type Booking, type Cur, type Doc, type Fx, type Level, type Property, type Tx } from '@keyring/shared';
+import { collection, deleteDoc, deleteField, doc, serverTimestamp, setDoc, updateDoc, writeBatch } from 'firebase/firestore';
+import { DEFAULT_TYPES, defaultCats, pay, todayISO, type Booking, type Cur, type Doc, type Fx, type Instalment, type Level, type Property, type Tenant, type Tx } from '@keyring/shared';
 import { httpsCallable } from 'firebase/functions';
 import { sendSignInLinkToEmail } from 'firebase/auth';
 import { auth, db, fns } from '../firebase';
-import { remove, upload } from './files';
+import { remove, upload, uploadPhoto } from './files';
 
 /** Every change says who made it; the rules check lastBy is the signed-in person. */
 const stamp = () => ({ lastBy: auth.currentUser!.uid, updatedAt: serverTimestamp() });
@@ -19,9 +19,19 @@ export async function saveProperty(p: Omit<Property, 'id'> & { id?: string }) {
 }
 export const deleteProperty = (id: string) => deleteDoc(doc(db, 'properties', id));
 
+/** A property's picture: the new file first, then the property points at it, then the old file goes. */
+export async function setPhoto(p: Property, f: File | null) {
+  const path = f ? await uploadPhoto(p.id, f) : null;
+  await updateDoc(doc(db, 'properties', p.id), { photo: path ?? deleteField(), ...stamp() });
+  if (p.photo) await remove(p.photo).catch(() => undefined); // an old file left behind only costs storage
+}
+
 /** Records a payment toward the property's price; see pay() for how it is spread. */
 export const addPayment = (p: Property, amount: number, date: string, cur: Cur) =>
   updateDoc(doc(db, 'properties', p.id), { sched: pay(p, amount, date, cur), ...stamp() });
+
+/** A changed or deleted payment toward the price: see repay() and unpay(). */
+export const setSched = (p: Property, sched: Instalment[]) => updateDoc(doc(db, 'properties', p.id), { sched, ...stamp() });
 
 export async function markPaid(p: Property, index: number) {
   const sched = (p.sched ?? []).map((s, i) => (i === index ? { ...s, paidAt: todayISO() } : s));
@@ -42,16 +52,31 @@ export async function addTx(p: Property, t: Omit<Tx, 'id' | 'pf' | 'propId'>, re
   await setDoc(doc(db, 'transactions', newId('transactions')), { ...clean({ ...t, receiptDocId }), pf: p.pf, propId: p.id, ...stamp() });
 }
 export const deleteTx = (id: string) => deleteDoc(doc(db, 'transactions', id));
+export const updateTx = (id: string, t: Pick<Tx, 'date' | 'type' | 'cat' | 'amount' | 'note'>) => updateDoc(doc(db, 'transactions', id), { ...t, ...stamp() });
 
 /** A guest stay, with its payout recorded as income on check-out. */
 export async function addBooking(p: Property, b: Omit<Booking, 'id' | 'pf' | 'propId'>, payoutDate: string) {
   const batch = writeBatch(db), s = stamp();
-  batch.set(doc(db, 'bookings', newId('bookings')), { ...b, pf: p.pf, propId: p.id, ...s });
+  batch.set(doc(db, 'bookings', newId('bookings')), { ...clean(b), pf: p.pf, propId: p.id, ...s });
   // i18n-skip-next: stored category and note
   if (b.payout > 0) batch.set(doc(db, 'transactions', newId('transactions')), { pf: p.pf, propId: p.id, date: payoutDate, type: 'in', cat: 'Booking payouts', amount: b.payout, note: `${b.guest}, ${b.nights} nights`, ...s });
   await batch.commit();
 }
 export const deleteBooking = (id: string) => deleteDoc(doc(db, 'bookings', id));
+/** Who stays, when, and where it was booked. The payout already recorded in Money is left as it is. */
+export const updateBooking = (id: string, b: Pick<Booking, 'guest' | 'checkIn' | 'nights'> & Partial<Pick<Booking, 'site' | 'link'>>) =>
+  updateDoc(doc(db, 'bookings', id), { ...b, site: b.site || deleteField(), link: b.link || deleteField(), ...stamp() });
+
+export const tenantName = (x: Pick<Tenant, 'first' | 'last'>) => `${x.first} ${x.last}`.trim();
+/** Saves a tenant; the properties they rent get the new name too, since they keep a copy of it. */
+export async function saveTenant(x: Omit<Tenant, 'id'> & { id?: string }, props: Property[]) {
+  const { id, ...data } = x, ref = doc(db, 'tenants', id ?? newId('tenants')), b = writeBatch(db), s = stamp();
+  b.set(ref, { ...clean(data), ...s });
+  for (const p of props.filter(p => p.tenantId === ref.id && p.tenant !== tenantName(x))) b.update(doc(db, 'properties', p.id), { tenant: tenantName(x), ...s });
+  await b.commit();
+  return ref.id;
+}
+export const deleteTenant = (id: string) => deleteDoc(doc(db, 'tenants', id));
 
 /** A new market value, kept as a dated valuation and copied onto the property. */
 export async function addValuation(p: Property, v: { value: number; date: string; source?: string }) {
@@ -105,6 +130,16 @@ export const createAccount = (a: { email: string; password: string; name: string
 export const saveType = (t: { id?: string; name: string; order: number }) =>
   t.id ? updateDoc(doc(db, 'types', t.id), { name: t.name, ...stamp() }) : setDoc(doc(collection(db, 'types')), { name: t.name, order: t.order, ...stamp() });
 export const deleteType = (id: string) => deleteDoc(doc(db, 'types', id));
+
+/** A new transaction category. Renaming or removing one moves its transactions too, so that runs on the server. */
+export const addCategory = (name: string, type: 'in' | 'out') => setDoc(doc(collection(db, 'categories')), { name, type, ...stamp() });
+export const recategorize = (id: string, change: { name: string } | { into: string }) => httpsCallable(fns, 'recategorize')({ id, ...change });
+/** The categories that used to be built in, under fixed ids, for a workspace that has none. */
+export function seedCats() {
+  const b = writeBatch(db);
+  defaultCats().forEach(c => b.set(doc(db, 'categories', c.id), { name: c.name, type: c.type, ...stamp() }));
+  return b.commit();
+}
 
 /** Archived: read-only and out of every total until restored. Admins only (rules). */
 export const archivePortfolio = (id: string, archived: boolean) => updateDoc(doc(db, 'portfolios', id), { archived, ...stamp() });

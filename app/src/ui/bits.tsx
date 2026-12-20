@@ -11,8 +11,8 @@ export const Avatar = ({ name, photo, cls = '' }: { name: string; photo?: string
   photo ? <img className={`av ${cls}`} src={photo} alt="" /> : <span className={`av ${cls}`}>{initials(name)}</span>;
 
 /** Page title with optional subtitle and actions, as in the prototype. */
-export const Head = ({ title, sub, children }: { title: ReactNode; sub?: ReactNode; children?: ReactNode }) => (
-  <div className="ph"><div><h1>{title}</h1>{sub && <p>{sub}</p>}</div><div className="acts">{children}</div></div>
+export const Head = ({ title, children }: { title: ReactNode; children?: ReactNode }) => (
+  <div className="ph"><h1>{title}</h1><div className="acts">{children}</div></div>
 );
 
 export const ATTN_ICONS: Record<string, LucideIcon> = {

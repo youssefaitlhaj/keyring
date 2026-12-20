@@ -1,17 +1,19 @@
 import { Link } from 'react-router-dom';
-import { ChevronRight, FolderOpen, Landmark, LogOut, Settings, ShieldCheck, Wallet } from 'lucide-react';
+import { ChevronRight, FolderOpen, Landmark, LogOut, Settings, ShieldCheck, Users, Wallet } from 'lucide-react';
 import { t } from '@keyring/shared';
 import { useStore } from '../data/Store';
 import { chooseTheme, useTheme } from '../theme';
 import { Avatar, Head } from '../ui/bits';
 import { THEMES } from '../ui/Shell';
 import { View } from './common';
+import { versionText } from '../version';
 
 /** The phone's More tab: the sections that don't fit the tab bar, the theme and signing out. */
 export default function More() {
   const s = useStore(), theme = useTheme();
   const roles = s.me?.roles.map(r => s.roles.find(x => x.id === r)?.name).filter(Boolean).join(', ');
   const links = [
+    ['/tenants', Users, t('Tenants'), t('{n} people', { n: s.tenants.length })],
     ['/worth', Landmark, t('Net worth'), t('Value after loans and payments still due')],
     ['/money', Wallet, t('Money'), t('Every transaction, exports to CSV')],
     ['/documents', FolderOpen, t('Documents'), t('{n} files', { n: s.docs.length })],
@@ -35,6 +37,7 @@ export default function More() {
           </div>
         </div>
         <button type="button" className="btn danger" onClick={() => s.signOut()}><LogOut />{t('Sign out')}</button>
+        <p className="muted appver">{versionText()}</p>
       </div>
     </View>
   );

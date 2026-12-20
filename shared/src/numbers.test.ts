@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { stage, active, paid, owed, nextInst, worth, pay, io, series, pl, occupancy, grossYield, overdue, status } from './numbers';
+import { stage, active, paid, owed, nextInst, worth, pay, unpay, repay, io, series, pl, occupancy, grossYield, overdue, status } from './numbers';
 import { LIS01, LIS02, LIS03, ALG01, POR01, POR03, ALG03, TXS, BOOKINGS, TODAY, cur } from './fixtures.test-data';
 import { txCsv } from './csv';
 import type { Property } from './types';
@@ -85,4 +85,35 @@ describe('a payment toward the price', () => {
     expect(pay(p, 300000, D)).toEqual([{ due: D, label: 'Payment', amount: 300000, paidAt: D }, { due: '2027-06-01', label: 'Rest on delivery', amount: 700000, paidAt: null }]);
   });
   it('refuses a delivered property with nothing left to pay', () => expect(() => pay(LIS01, 100, D)).toThrow());
+});
+
+describe('changing or deleting a payment toward the price', () => {
+  const D = '2026-12-16', withPay = { ...ALG03, sched: pay(ALG03, 100000, D) }, at = withPay.sched.findIndex(s => s.label === 'Payment');
+  it('deleting a payment puts its amount back on the next instalment', () => {
+    const q = { ...ALG03, sched: unpay(withPay, at) };
+    expect(q.sched).toHaveLength(ALG03.sched!.length);
+    expect(paid(q)).toBe(paid(ALG03));
+    expect(owed(q)).toBe(owed(ALG03));
+    expect(nextInst(q)!.amount).toBe(nextInst(ALG03)!.amount);
+  });
+  it('deleting a milestone marked paid makes it due again', () => {
+    const q = { ...ALG03, sched: unpay(ALG03, 0) };
+    expect(q.sched[0]).toEqual({ ...ALG03.sched![0], paidAt: null });
+    expect(paid(q)).toBe(0);
+  });
+  it('a payment that cleared everything comes back as the rest due on delivery', () => {
+    const p: Property = { ...ALG03, sched: [{ due: D, label: 'Payment', amount: 500, paidAt: D }], price: 500, delivery: '2027-06-01' };
+    expect(unpay(p, 0)).toEqual([{ due: '2027-06-01', label: 'Rest on delivery', amount: 500, paidAt: null }]);
+  });
+  it('a new date alone keeps the amount', () => {
+    const q = { ...ALG03, sched: repay(withPay, at, 100000, '2026-12-01') };
+    expect(q.sched[at]).toEqual({ due: '2026-12-01', label: 'Payment', amount: 100000, paidAt: '2026-12-01' });
+    expect(owed(q)).toBe(owed(withPay));
+  });
+  it('a new amount keeps price, paid and left adding up', () => {
+    const q = { ...ALG03, sched: repay(withPay, at, 250000, D) };
+    expect(paid(q)).toBe(paid(ALG03) + 250000);
+    expect(paid(q) + owed(q)).toBe(ALG03.price);
+  });
+  it('refuses an amount above what was left before the payment', () => expect(() => repay(withPay, at, owed(ALG03) + 1, D)).toThrow());
 });

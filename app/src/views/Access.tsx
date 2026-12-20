@@ -31,8 +31,8 @@ export default function Access() {
   const adminTip = t('Only someone with Full access on every portfolio can change this');
   return (
     <View>
-      <Head title={t('People and access')} sub={t('Each person has one or more roles. Each role sets one of four levels per portfolio. When roles disagree, the most generous level wins. {ex}', { ex })}>
-        <Act className="btn pri" ok={adm} tip={t('Only someone with Full access on every portfolio can add people')} onClick={() => open(<PersonForm />)}><UserPlus />{t('Add person')}</Act>
+      <Head title={t('People and access')}>
+        <Act className="btn pri" ok={adm} tip={t('Only someone with Full access on every portfolio can add people')} onClick={() => open(<PersonForm />, { page: true })}><UserPlus />{t('Add person')}</Act>
       </Head>
       <div className="lvls">{LD.map(([Icon, n, d]) => <div className="card" key={n}><h3><Icon />{n}</h3><p>{d}</p></div>)}</div>
 
@@ -94,7 +94,7 @@ export default function Access() {
                 <td>{m.roles.map(r => <span key={r} className="rolechip">{byId[r]?.name ?? r}</span>)}</td>
                 {pfs.map(f => { const v = lvl(m, f.id); return <td key={f.id}><span className={`lv l${v}`}>{LV[v]}</span>{v > 0 && m.roles.length > 1 && <div className="muted" style={{ fontSize: 12 }}>{t('via')} {viaRole(m.roles, byId, f.id)}</div>}</td>; })}
                 <td className="r nw">{adm && <>
-                  <button className="ib" aria-label={t('Edit {name}', { name: m.name })} onClick={() => open(<PersonForm m={m} />)}><Pencil /></button>
+                  <button className="ib" aria-label={t('Edit {name}', { name: m.name })} onClick={() => open(<PersonForm m={m} />, { page: true })}><Pencil /></button>
                   {m.id !== s.me?.id && <button className="ib" aria-label={t('Remove {name}', { name: m.name })} onClick={() => confirm(t('Remove {name}?', { name: m.name }), t('They lose access to every portfolio at once. Their past changes stay in the log.'), () => removeMember(m.id).then(() => toast(t('{name} removed', { name: m.name }))))}><Trash2 /></button>}
                 </>}</td>
               </tr>

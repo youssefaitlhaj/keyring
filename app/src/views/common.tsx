@@ -31,5 +31,5 @@ export function AddTxButton({ prop, label = t('Add transaction'), className = 'b
   const { props, level, inScope, live, scope, pfName } = useStore(), { open } = useDialog();
   const editable = prop ? (level(prop.pf) >= 2 ? [prop] : []) : props.filter(p => level(p.pf) >= 2 && inScope(p.pf));
   const tip = !live(prop?.pf ?? scope) ? t('{v1} is archived', { v1: pfName(prop?.pf ?? scope) }) : prop ? lockTip(pfName(prop.pf), level(prop.pf)) : t('Your roles only allow viewing');
-  return <Act className={className} label={iconOnly ? label : undefined} ok={editable.length > 0} tip={tip} onClick={() => open(quick ? <AddSheet props={editable} initial={prop?.id} pay={pay} /> : <TxForm props={editable} initial={prop?.id} />)}><Plus />{!iconOnly && label}</Act>;
+  return <Act className={className} label={iconOnly ? label : undefined} ok={editable.length > 0} tip={tip} onClick={() => open(quick ? <AddSheet props={editable} initial={prop?.id} pay={pay} /> : <TxForm props={editable} initial={prop?.id} />, { page: !quick })}><Plus />{!iconOnly && label}</Act>;
 }

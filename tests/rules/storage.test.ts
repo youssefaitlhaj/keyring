@@ -41,3 +41,14 @@ it('refuses deleting a file in an archived portfolio until it is restored', asyn
   await archive(false);
   await assertSucceeds(deleteObject(ref(o, 'docs/lis/LIS-01/delme')));
 });
+
+it('lets Edit set a property\'s picture as a JPEG, and View only look at it', async () => {
+  const JPG = { contentType: 'image/jpeg' };
+  await assertSucceeds(uploadBytes(ref(u, 'props/LIS-01/p1'), new Uint8Array(1024), JPG));
+  await assertSucceeds(getBytes(ref(u, 'props/LIS-01/p1')));
+  await assertFails(uploadBytes(ref(u, 'props/LIS-01/p2'), new Uint8Array(1024), PDF));
+  await assertFails(uploadBytes(ref(u, 'props/LIS-01/p3'), new Uint8Array(6 * 1024 * 1024), JPG));
+  await assertFails(uploadBytes(ref(u, 'props/POR-01/p1'), new Uint8Array(1024), JPG));
+  await assertFails(uploadBytes(ref(u, 'props/ALG-01/p1'), new Uint8Array(1024), JPG));
+  await assertSucceeds(deleteObject(ref(u, 'props/LIS-01/p1')));
+});

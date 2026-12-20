@@ -15,6 +15,8 @@ service cloud.firestore {
     function cents(v) { return v is int && v >= 0; }
     function text(k, max) { let v = request.resource.data.get(k, null); return v is string && v.size() <= max; }
     function optText(k, max) { let v = request.resource.data.get(k, null); return v == null || (v is string && v.size() <= max); }
+    // A web address the app shows as a link: only http(s), so it can never run script.
+    function optLink(k) { let v = request.resource.data.get(k, null); return v == null || (v is string && v.size() <= 500 && v.matches('^https?://[^ ]+$')); }
     // The record's property must exist and be in the same portfolio.
     function ownProp() { let p = /databases/$(db)/documents/properties/$(request.resource.data.propId); return exists(p) && get(p).data.pf == request.resource.data.pf; }
 
@@ -30,8 +32,9 @@ service cloud.firestore {
         return text('code', 20) && text('name', 200) && optText('address', 200) && optText('city', 100) && optText('type', 40) && request.resource.data.get('currency', 'EUR').matches('^[A-Z]{3}$')
           && request.resource.data.stage in ['ready', 'reno', 'plan'] && request.resource.data.letting in ['longterm', 'holiday', 'none']
           && cents(request.resource.data.price) && cents(request.resource.data.value) && cents(request.resource.data.loan) && cents(request.resource.data.loanPay)
-          && optCents('rent') && optCents('adr') && optCents('deposit') && optCents('worksBudget')
-          && optDate('leaseEnd') && optDate('vacantSince') && optDate('delivery') && optDate('valuedAt') && optDate('signedAt')
+          && optCents('rent') && optCents('adr') && optCents('deposit') && optCents('worksBudget') && optCents('borrowed') && optCents('cleaningFee')
+          && optText('tenant', 200) && optText('tenantId', 64) && optText('lender', 100) && optDate('loanStart') && optDate('loanEnd') && optDate('leaseStart')
+          && optText('photo', 200) && optDate('leaseEnd') && optDate('vacantSince') && optDate('delivery') && optDate('valuedAt') && optDate('signedAt')
           && (!('rentDay' in request.resource.data) || (request.resource.data.rentDay is int && request.resource.data.rentDay >= 1 && request.resource.data.rentDay <= 28))
           && (!('sched' in request.resource.data) || (request.resource.data.sched is list && request.resource.data.sched.size() <= 40));
       }
@@ -60,7 +63,8 @@ service cloud.firestore {
 
     match /bookings/{id} {
       function validBooking() {
-        return isDate(request.resource.data.checkIn) && request.resource.data.nights is int && request.resource.data.nights >= 1 && request.resource.data.nights <= 365 && text('guest', 100) && cents(request.resource.data.payout) && ownProp();
+        return isDate(request.resource.data.checkIn) && request.resource.data.nights is int && request.resource.data.nights >= 1 && request.resource.data.nights <= 365 && text('guest', 100) && cents(request.resource.data.payout) && ownProp()
+          && optText('site', 40) && optLink('link');
       }
       allow read: if canRead();
       allow create: if canCreate() && validBooking();
@@ -77,6 +81,18 @@ service cloud.firestore {
       allow read: if canRead();
       allow create: if canCreate() && validDoc(id);
       allow update: if canUpdate() && validDoc(id) && request.resource.data.path == resource.data.path;
+      allow delete: if canDelete();
+    }
+
+    match /tenants/{id} {
+      function validTenant() {
+        return text('first', 60) && request.resource.data.first.size() > 0 && text('last', 60) && optText('phone', 40) && optText('email', 120) && optText('idNo', 40)
+          && optDate('born') && optText('nationality', 60) && optText('prevAddress', 200) && optText('employer', 120) && optText('guarantor', 120)
+          && optText('guarantorPhone', 40) && optText('notes', 2000);
+      }
+      allow read: if canRead();
+      allow create: if canCreate() && validTenant();
+      allow update: if canUpdate() && validTenant();
       allow delete: if canDelete();
     }
 
@@ -128,6 +144,13 @@ service cloud.firestore {
       allow read: if member();
       allow create, update: if admin() && text('name', 40) && request.resource.data.name.size() > 0 && request.resource.data.order is int;
       allow delete: if admin();
+    }
+    // Transactions keep a category's name, so renaming or removing one goes through the recategorize function.
+    match /categories/{c} {
+      allow read: if member();
+      allow create: if admin() && request.resource.data.keys().hasOnly(['name', 'type', 'updatedAt', 'lastBy'])
+        && text('name', 40) && request.resource.data.name.size() > 0 && request.resource.data.type in ['in', 'out'];
+      allow update, delete: if false;
     }
     match /roles/{r} {
       allow read: if member();

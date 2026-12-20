@@ -15,6 +15,13 @@ service firebase.storage {
       allow create: if lv(pf) >= 2 && live(pf) && request.resource.size <= 25 * 1024 * 1024 && docType();
       allow delete: if lv(pf) == 3 && live(pf);
     }
+    // A property's picture: its level comes from the property's portfolio, so moving the property keeps it.
+    match /props/{prop}/{file} {
+      function pf() { return firestore.get(/databases/(default)/documents/properties/$(prop)).data.pf; }
+      allow read: if lv(pf()) >= 1;
+      allow create: if lv(pf()) >= 2 && live(pf()) && request.resource.size <= 5 * 1024 * 1024 && request.resource.contentType == 'image/jpeg';
+      allow delete: if lv(pf()) >= 2;
+    }
     match /users/{uid}/avatar {
       allow read: if request.auth != null;
       allow create, update: if request.auth != null && request.auth.uid == uid && request.resource.size <= 5 * 1024 * 1024

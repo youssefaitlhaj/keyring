@@ -165,7 +165,8 @@ test('an account is created ready to use when no password change is asked, and a
 test('owner archives Porto; it leaves the totals and becomes read-only', async ({ page }) => {
   await signIn(page, 'owner@example.com');
   await ready(page);
-  const worth = page.getByRole('link', { name: /^Net worth / });
+  const worth = page.locator('.stats .stat', { hasText: 'Net worth' });
+  await page.goto('/worth');
   const before = await worth.textContent();
   await page.goto('/access');
   await page.getByRole('button', { name: 'Archive Porto' }).click();
@@ -173,9 +174,11 @@ test('owner archives Porto; it leaves the totals and becomes read-only', async (
   await expect(page.locator('#toast')).toHaveText('Porto archived');
   await expect(page.getByRole('button', { name: 'Restore Porto' })).toBeVisible();
 
-  await page.goto('/');
+  await page.goto('/worth');
   await ready(page);
   await expect(worth).not.toHaveText(before!);
+  await page.goto('/');
+  await ready(page);
   await page.getByRole('button', { name: 'Portfolio', exact: true }).click();
   await expect(page.locator('.pop:popover-open .og')).toHaveText('Archived');
   await page.locator('.pop:popover-open .opt[data-v=por]').click();
@@ -190,5 +193,7 @@ test('owner archives Porto; it leaves the totals and becomes read-only', async (
   await ready(page);
   await page.getByRole('button', { name: 'Portfolio', exact: true }).click();
   await page.locator('.pop:popover-open .opt[data-v=all]').click();
+  await page.goto('/worth');
+  await ready(page);
   await expect(worth).toHaveText(before!);
 });
