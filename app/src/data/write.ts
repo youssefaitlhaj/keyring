@@ -23,7 +23,7 @@ export const deleteProperty = (id: string) => deleteDoc(doc(db, 'properties', id
 export async function setPhoto(p: Property, f: File | null) {
   const path = f ? await uploadPhoto(p.id, f) : null;
   await updateDoc(doc(db, 'properties', p.id), { photo: path ?? deleteField(), ...stamp() });
-  if (p.photo) await remove(p.photo).catch(() => undefined); // an old file left behind only costs storage
+  if (p.photo?.startsWith(`props/${p.id}/`)) await remove(p.photo).catch(() => undefined); // only ever this property's own picture // an old file left behind only costs storage
 }
 
 /** Records a payment toward the property's price; see pay() for how it is spread. */

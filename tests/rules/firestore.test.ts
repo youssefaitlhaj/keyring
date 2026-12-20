@@ -47,6 +47,12 @@ describe('View, Edit and Full', () => {
     // Formatting money with a malformed code throws, which would break every page showing it
     for (const currency of ['eu', 'eur', '€', 3]) await assertFails(setDoc(doc(u, 'properties/autoId125'), { ...p, code: 'LIS-12', currency }));
   });
+  it('keeps a property\'s picture in its own folder, so replacing it can never delete another file', async () => {
+    const p = { pf: 'lis', code: 'LIS-14', name: 'Rua Velha 2', stage: 'ready', letting: 'none', price: 0, value: 0, loan: 0, loanPay: 0, lastBy: 'u' };
+    await assertSucceeds(setDoc(doc(u, 'properties/autoId140'), { ...p, photo: 'props/autoId140/1734567890123.jpg' }));
+    for (const photo of ['docs/ALG-01/deed.pdf', 'props/autoId999/1.jpg', 'props/autoId140/../x.jpg', 'props/autoId140/1.png'])
+      await assertFails(updateDoc(doc(u, 'properties/autoId140'), { photo, lastBy: 'u' }));
+  });
   it('lets Full delete', () => assertSucceeds(deleteDoc(doc(u, 'transactions/t2'))));
   it('refuses a document record that points at another portfolio\'s file', () =>
     assertFails(setDoc(doc(u, 'documents/dX'), { pf: 'lis', propId: 'LIS-01', name: 'x.pdf', cat: 'Other', date: '2026-12-01', path: 'docs/alg/ALG-01/dAlg', lastBy: 'u' })));
