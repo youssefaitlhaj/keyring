@@ -86,7 +86,7 @@ export function AddSheet({ props, initial, pay = false }: { props: Property[]; i
         {KEYS.map(k => <button key={k} type="button" aria-label={k === 'del' ? t('Delete') : k === '.' ? t('Decimal point') : undefined} onClick={() => setDigits(d => press(d, k))}>{k === 'del' ? <Delete /> : k}</button>)}
       </div>
       <p className="err" role="alert">{err}</p>
-      <button type="button" className="btn pri save" disabled={!(amount > 0) || busy} onClick={save}>
+      <button type="button" className="btn pri save" disabled={!(amount > 0) || busy} aria-busy={busy} onClick={save}>
         {!(amount > 0) ? t('Enter an amount') : type === 'out' ? t('Save expense of {amount}', { amount: shown }) : type === 'in' ? t('Save income of {amount}', { amount: shown }) : t('Save payment of {amount}', { amount: shown })}
       </button>
     </div>

@@ -67,6 +67,13 @@ Do these once, in this order:
    gcloud storage buckets update gs://YOUR-PROJECT.firebasestorage.app --cors-file=storage.cors.json
    ```
    The bucket name is shown at the top of Storage in the console.
+
+   Then let Storage read Firestore. The Storage rules look up each person's access level in Firestore, and Google refuses every upload until Storage has this role. `firebase deploy` only offers to grant it when it runs in a terminal and the Storage rules have changed, never from GitHub:
+   ```sh
+   N=$(gcloud projects describe YOUR-PROJECT --format='value(projectNumber)')
+   gcloud projects add-iam-policy-binding YOUR-PROJECT --condition=None \
+     --member serviceAccount:service-$N@gcp-sa-firebasestorage.iam.gserviceaccount.com --role roles/firebaserules.firestoreServiceAgent
+   ```
 8. **Sign in straight away.** Open your site, choose **Create one**, and sign up with your own email and a password. The first person to sign in becomes the Owner, with Full access on everything, and the workspace starts with one portfolio, "My properties", in euros. Then add everyone else from **People and access** with **Add person** (see below).
 
 If a deploy stops with "Ruleset is too complex to compile", run it again: Google's rules service sometimes times out and reports it that way, even for small rule files. On a brand-new project, the first deploy of the server functions can also fail while Google finishes setting up; wait a few minutes and run it again.

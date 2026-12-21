@@ -157,7 +157,7 @@ function Alerts() {
 
 export default function Settings() {
   const { me, roles, fx, admin } = useStore(), theme = useTheme(), user = auth.currentUser!;
-  const [lang, setLang] = useState<Lang>(getLang()), [cur, setCur] = useState(me?.displayCurrency ?? 'EUR'), [err, setErr] = useState(''), [pwErr, setPwErr] = useState('');
+  const [lang, setLang] = useState<Lang>(getLang()), [cur, setCur] = useState(me?.displayCurrency ?? 'EUR'), [err, setErr] = useState(''), [pwErr, setPwErr] = useState(''), [upping, setUpping] = useState(false);
   const [notif, setNotif] = useState<Record<string, boolean>>(me?.notif ?? {});
   if (!me) return null;
   const hasPw = user.providerData.some(p => p.providerId === 'password');
@@ -186,10 +186,11 @@ export default function Settings() {
         }}>
           <div className="photo"><Avatar name={me.name} photo={me.photoUrl} cls="lg" /><div>
             <div className="acts">
-              <label className="btn"><input className="vh" type="file" name="photo" accept="image/png,image/jpeg,image/webp" onChange={async e => {
+              <label className="btn" aria-busy={upping}><input className="vh" type="file" name="photo" accept="image/png,image/jpeg,image/webp" disabled={upping} onChange={async e => {
                 const f = e.target.files?.[0]; e.target.value = '';
                 if (!f) return;
-                try { await updateProfile({ photoPath: await uploadAvatar(user.uid, f) }); toast(t('Photo updated')); } catch (x) { toast(errorText(x)); }
+                setUpping(true);
+                try { await updateProfile({ photoPath: await uploadAvatar(user.uid, f) }); toast(t('Photo updated')); } catch (x) { toast(errorText(x)); } finally { setUpping(false); }
               }} />{me.photoPath ? t('Replace photo') : t('Upload photo')}</label>
               {me.photoPath && <button type="button" className="btn ghost" onClick={() => updateProfile({ photoPath: null }).then(() => toast(t('Photo removed')))}>{t('Remove')}</button>}
             </div>

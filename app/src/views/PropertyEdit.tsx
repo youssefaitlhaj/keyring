@@ -152,7 +152,7 @@ function EditForm({ p }: { p?: Property }) {
           <div className="pe-bar">
             <p className="err" role="alert">{err}</p>
             <button type="button" className="btn ghost" onClick={() => nav(back)}>{t('Cancel')}</button>
-            <button className="btn pri" disabled={busy}>{p ? t('Save changes') : t('Add property')}</button>
+            <button className="btn pri" disabled={busy} aria-busy={busy}>{p ? t('Save changes') : t('Add property')}</button>
           </div>
         </div>
         <div className="pe-body">

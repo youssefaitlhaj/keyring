@@ -99,7 +99,7 @@ export function DForm({ title, submit, danger, aside, onSubmit, children }: {
       <footer>
         {aside && <div className="aside">{aside}</div>}
         <button type="button" className="btn ghost" onClick={close}>{t('Cancel')}</button>
-        <button className={`btn ${danger ? 'danger' : 'pri'}`} disabled={busy}>{submit}</button>
+        <button className={`btn ${danger ? 'danger' : 'pri'}`} disabled={busy} aria-busy={busy}>{submit}</button>
       </footer>
     </form>
   );
