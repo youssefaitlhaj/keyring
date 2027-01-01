@@ -35,7 +35,7 @@ jobs:
       - run: npm test
       - run: npm run test:rules
 
-      - uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed # v2.1.13, pinned: it handles the deploy credentials
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v2.1.13, pinned: it handles the deploy credentials
         with:
           workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
           service_account: ${{ vars.GCP_DEPLOY_SA }}
